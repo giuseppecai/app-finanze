@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountText, formatEuro, keypadBackspace, keypadPress, parseEuro, stepCents, type KeypadKey } from '../money';
+import { amountText, formatEuro, keypadCents, keypadDelete, keypadDisplay, keypadText, keypadType, parseEuro, stepCents, type KeypadKey } from '../money';
 
 const M = '−';
 /** gli spazi negli importi sono non separabili (U+00A0): niente a capo tra € e cifra */
@@ -62,24 +62,56 @@ describe('R1 · parseEuro', () => {
   });
 });
 
-describe('R1 · tastierino', () => {
-  const type = (keys: KeypadKey[]) => keys.reduce(keypadPress, 0);
-  it('digitare 4, 8, 0 → 480 (€ 4,80)', () => {
-    expect(type(['4', '8', '0'])).toBe(480);
-    expect(formatEuro(type(['4', '8', '0']), { decimals: 'always' })).toBe(nb('€ 4,80'));
+describe('R1 · tastierino (come Revolut: euro interi, decimali dopo la virgola)', () => {
+  const type = (keys: KeypadKey[], from = '') => keys.reduce(keypadType, from);
+  it('5, 0, 0, 0 → € 5.000 (non € 50,00)', () => {
+    expect(type(['5', '0', '0', '0'])).toBe('5000');
+    expect(keypadCents('5000')).toBe(500000);
+    expect(keypadDisplay('5000')).toBe('5.000');
   });
-  it('tasto 00', () => {
-    expect(type(['1', '2', '00'])).toBe(1200);
-    expect(type(['00'])).toBe(0);
+  it('1, 2, virgola, 5 → € 12,50; con 2 decimali → € 12,45', () => {
+    expect(type(['1', '2', ',', '5'])).toBe('12,5');
+    expect(keypadCents('12,5')).toBe(1250);
+    expect(keypadCents(type(['1', '2', ',', '4', '5']))).toBe(1245);
   });
-  it('tasto cancella', () => {
-    expect(keypadBackspace(480)).toBe(48);
-    expect(keypadBackspace(4)).toBe(0);
-    expect(keypadBackspace(0)).toBe(0);
+  it('la virgola si vede appena premuta e vale come intero', () => {
+    expect(type(['1', '2', ','])).toBe('12,');
+    expect(keypadDisplay('12,')).toBe('12,');
+    expect(keypadCents('12,')).toBe(1200);
   });
-  it('massimo 7 cifre', () => {
-    expect(type(['1', '2', '3', '4', '5', '6', '7', '8'])).toBe(1234567);
-    expect(type(['1', '2', '3', '4', '5', '6', '00'])).toBe(1234560);
+  it('virgola come primo tasto → 0, ; una sola virgola; al massimo 2 decimali', () => {
+    expect(type([',', '5'])).toBe('0,5');
+    expect(keypadCents(type([',', '0', '5']))).toBe(5);
+    expect(type(['1', ',', ',', '2'])).toBe('1,2');
+    expect(type(['1', ',', '2', '3', '4'])).toBe('1,23');
+  });
+  it('zeri iniziali non si ripetono: 0, 0, 7 → 7', () => {
+    expect(type(['0', '0', '7'])).toBe('7');
+    expect(type(['0'])).toBe('0');
+  });
+  it('al massimo 6 cifre intere (€ 999.999)', () => {
+    expect(type(['1', '2', '3', '4', '5', '6', '7'])).toBe('123456');
+    expect(keypadDisplay('123456')).toBe('123.456');
+  });
+  it('cancella toglie l\'ultimo carattere, anche la virgola', () => {
+    expect(keypadDelete('12,5')).toBe('12,');
+    expect(keypadDelete('12,')).toBe('12');
+    expect(keypadDelete('1')).toBe('');
+    expect(keypadDelete('')).toBe('');
+  });
+  it('vuoto → 0 (€ 0)', () => {
+    expect(keypadCents('')).toBe(0);
+    expect(keypadDisplay('')).toBe('0');
+  });
+  it('importo già pronto in centesimi → testo modificabile', () => {
+    expect(keypadText(1200)).toBe('12');
+    expect(keypadText(1240)).toBe('12,40');
+    expect(keypadText(5)).toBe('0,05');
+    expect(keypadText(0)).toBe('');
+    expect(keypadCents(keypadText(123456))).toBe(123456);
+  });
+  it('formatEuro con decimali sempre resta per il pulsante Salva: € 4,80', () => {
+    expect(formatEuro(keypadCents(type(['4', ',', '8'])), { decimals: 'always' })).toBe(nb('€ 4,80'));
   });
 });
 

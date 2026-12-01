@@ -62,26 +62,61 @@ export function parseEuro(input: string): Cents | null {
   return Number(intPart) * 100 + Number(decPart.padEnd(2, '0'));
 }
 
-/** Il tastierino lavora in centesimi e accetta al massimo 7 cifre. */
-export const KEYPAD_MAX_DIGITS = 7;
+// ── R1 · Tastierino (come Revolut) ──────────────────────────────────────────
+// Si digitano euro interi; i decimali solo dopo la virgola: 5, 0, 0, 0 → € 5.000; 1, 2, ",", 5 → € 12,50.
+// Lo stato è il testo digitato ("12", "12,", "12,5"), così si vede la virgola appena premuta.
 
-export type KeypadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '00';
+/** Cifre massime della parte intera (fino a € 999.999). */
+export const KEYPAD_MAX_INT_DIGITS = 6;
 
-/** Digitare 4, 8, 0 → 480 (€ 4,80). Le cifre oltre il massimo vengono ignorate. */
-export function keypadPress(cents: Cents, key: KeypadKey): Cents {
-  const digits = cents === 0 ? '' : String(cents);
-  let next = digits;
-  for (const ch of key) {
-    if (next.length >= KEYPAD_MAX_DIGITS) break;
-    next += ch;
+/** Massimo per un importo arrivato già in centesimi (parametro `importo`, scorciatoie): € 999.999,99. */
+export const KEYPAD_MAX_CENTS = 99_999_999;
+
+export type KeypadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',';
+
+/**
+ * Un tasto premuto. Senza virgola le cifre si accodano agli euro (lo zero iniziale non si ripete);
+ * la virgola si mette una volta sola (da vuoto diventa "0,"), poi al massimo 2 decimali.
+ * I tasti oltre il massimo vengono ignorati.
+ */
+export function keypadType(text: string, key: KeypadKey): string {
+  const comma = text.indexOf(',');
+  if (key === ',') {
+    if (comma >= 0) return text;
+    return (text === '' ? '0' : text) + ',';
   }
-  const value = Number(next.replace(/^0+/, '') || '0');
-  return value;
+  if (comma >= 0) return text.length - comma - 1 >= 2 ? text : text + key;
+  if (text === '0') return key;
+  if (text.length >= KEYPAD_MAX_INT_DIGITS) return text;
+  if (text === '' && key === '0') return '0';
+  return text + key;
 }
 
-/** Tasto cancella: toglie l'ultima cifra. */
-export function keypadBackspace(cents: Cents): Cents {
-  return Math.floor(cents / 10);
+/** Tasto cancella: toglie l'ultimo carattere (cifra o virgola). */
+export function keypadDelete(text: string): string {
+  return text.slice(0, -1);
+}
+
+/** Centesimi del testo digitato: "12" → 1200, "12," → 1200, "12,5" → 1250, "0,05" → 5, "" → 0. */
+export function keypadCents(text: string): Cents {
+  const [euros = '', dec = ''] = text.split(',');
+  return Number(euros || '0') * 100 + Number(dec.padEnd(2, '0').slice(0, 2));
+}
+
+/** Testo di partenza per un importo già pronto (modifica, Confronta): 1200 → "12", 1240 → "12,40", 0 → "". */
+export function keypadText(cents: Cents): string {
+  if (cents <= 0) return '';
+  const euros = Math.floor(cents / 100);
+  const rest = cents % 100;
+  return rest === 0 ? String(euros) : `${euros},${String(rest).padStart(2, '0')}`;
+}
+
+/** Come si vede sopra il tastierino, senza "€": migliaia col punto, quello che hai digitato dopo la virgola. "" → "0". */
+export function keypadDisplay(text: string): string {
+  if (text === '') return '0';
+  const [euros = '0', ...rest] = text.split(',');
+  const grouped = groupThousands(Number(euros || '0'));
+  return rest.length > 0 ? `${grouped},${rest[0]}` : grouped;
 }
 
 /** Stepper "agganciato" al passo: da € 140,49 il + porta a € 145 e il − a € 140; da € 140 a 145 / 135. */

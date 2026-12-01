@@ -48,7 +48,7 @@ Tre sezioni con titolo grande e una riga di spiegazione, ognuna con un aspetto d
 - Spesa/Rimborso: **"In quale busta?"** griglia 3 × 2 (nome breve + residuo; residuo negativo in arancione), ordinate per uso (R12).
 - Prestito: **"A chi lo presti?"** pulsanti persona con "ti deve € X" + "+ Persona" (crea al volo, chiede solo il nome) e riquadro informativo "Non è una spesa: non tocca le buste. Dopo il salvataggio sposta € X da Risparmi a Quotidiano."
 - Campo **Nota** (in Prestito si chiama **Motivo**, placeholder "es. monete Homescapes").
-- **Tastierino** 3 × 4: 1–9, 00, 0, cancella.
+- **Tastierino** 3 × 4 come Revolut: 1–9, **virgola**, 0, cancella (R1). Senza niente digitato l'importo è uno "0" grigio.
 - Pulsante principale: "Salva € 4,80 in Vita" / "Rimborso di € 4,80 in Vita" / "Presta € 4,80 a Mamma". Disabilitato con importo 0.
 - Usata anche per **modificare** un movimento esistente (da Movimenti): stessi campi precompilati + pulsante "Elimina movimento" in fondo.
 

@@ -24,7 +24,7 @@ import { addDays, formatShortDate } from '../../domain/dates';
 import { preselectedEnvelope, sortEnvelopesForPicker, validateEntry } from '../../domain/entry';
 import { barFill, summarizePeriod } from '../../domain/envelopes';
 import { balanceWith } from '../../domain/loans';
-import { formatEuro, KEYPAD_MAX_DIGITS } from '../../domain/money';
+import { formatEuro, KEYPAD_MAX_CENTS, keypadCents, keypadDisplay, keypadText } from '../../domain/money';
 import { entryFeedback } from '../../domain/movements';
 import { potDeltaOf, potLines, refundPots, type PotLine } from '../../domain/pots';
 import type { Card, Cents, Envelope, ISODate, Loan, LoanDirection, Period, Person, Settings, Transaction } from '../../domain/types';
@@ -118,7 +118,8 @@ type FormProps = {
 
 function initialAmount(params: URLSearchParams): Cents {
   const raw = params.get('importo');
-  if (!raw || !/^\d+$/.test(raw) || raw.length > KEYPAD_MAX_DIGITS) return 0;
+  // l'importo nell'indirizzo è in centesimi (Confronta, scorciatoie): ?importo=1240 → € 12,40
+  if (!raw || !/^\d+$/.test(raw) || Number(raw) > KEYPAD_MAX_CENTS) return 0;
   return Number(raw);
 }
 
@@ -131,7 +132,9 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
     if (editing) return editing.type === 'income' || editing.type === 'refund' ? editing.type : 'expense';
     return TYPE_PARAM[params.get('tipo') ?? ''] ?? 'expense';
   });
-  const [amount, setAmount] = useState<Cents>(() => editing?.amount ?? initialAmount(params));
+  /** testo del tastierino ("12", "12,", "12,5"): l'importo in centesimi si ricava da qui */
+  const [amountInput, setAmountInput] = useState(() => keypadText(editing?.amount ?? initialAmount(params)));
+  const amount: Cents = keypadCents(amountInput);
   const [envelopeId, setEnvelopeId] = useState<string | null>(
     () => editing?.envelopeId ?? preselectedEnvelope(sorted, settings.lastEnvelopeId)?.id ?? null,
   );
@@ -297,7 +300,8 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
         {type === 'refund' ? <p className="entry__hint">{it.entry.refundHint}</p> : null}
         {isIncome ? <p className="entry__hint">{it.entry.incomeHint}</p> : null}
         <p className="entry__amount" aria-live="polite">
-          {type === 'refund' || isIncome ? '+ ' : ''}<span className="cur">€</span>{amountText.replace('€\u00a0', '')}
+          {type === 'refund' || isIncome ? '+ ' : ''}<span className="cur">€</span>
+          <span className={amountInput === '' ? 'is-empty' : undefined}>{keypadDisplay(amountInput)}</span>
           <span className="caret" aria-hidden="true" />
         </p>
         <div className="entry__effects">
@@ -403,9 +407,9 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
       </div>
 
       <Keypad
-        value={amount}
+        value={amountInput}
         replaceOnNextDigit={!amountTouched}
-        onChange={(cents) => { setAmount(cents); setAmountTouched(true); }}
+        onChange={(text) => { setAmountInput(text); setAmountTouched(true); }}
       />
 
       {error ? <p className="entry__error" role="alert">{error}</p> : null}

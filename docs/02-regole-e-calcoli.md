@@ -12,7 +12,7 @@ Questo è il documento di riferimento per la logica. **Ogni esempio numerico dev
   - se i centesimi sono zero, niente decimali nelle liste (`€ 57`); con decimali se presenti (`€ 20,50`);
   - opzione `{ decimals: 'always' }` per tastierino, confronto e importi appena digitati (`€ 4,80`, `€ 12,00`);
   - negativi con il segno meno tipografico U+2212 e spazio: `− € 8`.
-- Il tastierino lavora in centesimi: digitare `4`,`8`,`0` → `480` → `€ 4,80`. Tasto `00`, tasto cancella. Massimo 7 cifre.
+- Il tastierino funziona **come Revolut**: le cifre sono euro interi, i decimali solo dopo la virgola. `5`,`0`,`0`,`0` → **€ 5.000** (non € 50,00); `1`,`2`,`,`,`5` → **€ 12,50**. Tasti 1–9, virgola, 0, cancella. La virgola si vede appena premuta (`12,`) e vale come intero; virgola per prima → `0,`; una sola virgola, al massimo 2 decimali, al massimo 6 cifre intere (€ 999.999); gli zeri iniziali non si ripetono. Cancella toglie l'ultimo carattere, virgola compresa. Un importo già pronto (modifica, Confronta) si mostra come `12` o `12,40` e il primo tasto lo sostituisce. Il parametro `?importo=` dell'indirizzo resta in centesimi.
 
 ## R2 · Periodi (mese da stipendio a stipendio)
 

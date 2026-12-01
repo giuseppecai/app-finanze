@@ -136,6 +136,7 @@ export const it = {
     saveEdit: 'Salva le modifiche',
     delete: 'Elimina movimento',
     confirmDelete: 'Eliminare questo movimento?',
+    decimalComma: 'Virgola per i decimali',
     backspace: 'Cancella',
     noPeriod: 'Prima inizia il mese: i movimenti si registrano nel mese in corso.',
     noPeriodAction: 'Inizia il mese →',

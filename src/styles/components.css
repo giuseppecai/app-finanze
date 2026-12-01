@@ -382,6 +382,8 @@
   white-space: nowrap;
 }
 .entry__amount .cur { margin-right: 6px; color: var(--text-muted); font-weight: 520; }
+/* niente digitato: lo 0 è un segnaposto grigio, come su Revolut */
+.entry__amount .is-empty { color: var(--text-muted); }
 
 .entry__feedback { font-size: 13px; max-width: 320px; }
 .entry__feedback--muted { color: var(--text-muted); }
@@ -463,6 +465,8 @@
 }
 .keypad__key--fn { background: transparent; }
 .keypad__key--fn:active { background: var(--surface-sunk) !important; }
+/* la virgola è un segno piccolo: più grande e più marcato, alzata sulla riga perché non sembri un punto in basso */
+.keypad__key--comma { font-size: 34px; font-weight: 700; line-height: 1; padding-bottom: 10px; }
 
 .keypad__key:active { background: var(--surface-press); }
 
