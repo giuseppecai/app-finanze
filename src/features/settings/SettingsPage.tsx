@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useBills, useCurrentPeriod, useEnvelopes, usePeriods, usePeriodTransactions, usePots, useRecurring, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
 import { BottomSheet } from '../../components/BottomSheet';
+import { ConfirmPanel } from '../../components/ConfirmPanel';
+import { DestinationPicker } from '../../components/DestinationPicker';
 import { IconChevronRight, IconCompare, IconEnvelopes, IconPlus, IconSparkles } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { Tile } from '../../components/Symbol';
@@ -132,6 +134,9 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
   const [target, setTarget] = useState<CapTarget | null>(null);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Tetti abbassati a mese aperto: prima di salvare si chiede dove vanno i soldi liberati.
+  const [askFreed, setAskFreed] = useState(false);
+  const [freedTo, setFreedTo] = useState<FundsDestination>(DEFAULT_DESTINATION);
   // Gli abbonamenti non passano più da una busta (R16): nessuna busta è "degli abbonamenti".
   const recurringEnvelope: string | null = null;
   // Da Storico/Chiusura: "Porta il tetto a € 60" apre qui il pannello della busta con € 60 già scritto.
@@ -165,8 +170,12 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
         ? (done ? it.settings.transferUp : it.settings.previewUp)(formatEuro(c.transfer.amount))
         : (done ? it.settings.transferDown : it.settings.previewDown)(formatEuro(c.transfer.amount))
       : null,
-    ...c.moves.filter((m) => m.to !== UNASSIGNED).map((m) => it.funds.move(formatEuro(m.amount), destName(m.to))),
+    ...c.moves.map((m) => (m.to === UNASSIGNED
+      ? (done ? it.settings.keptUnassigned(formatEuro(m.amount)) : null)
+      : it.funds.move(formatEuro(m.amount), destName(m.to)))),
   ].filter(Boolean).join(' ');
+  /** soldi che si liberano abbassando i tetti (al netto di quelli alzati e delle buste tolte): si sceglie dove vanno */
+  const freed = preview.capsFreed;
   const total = Object.values(allCaps).reduce((s, v) => s + v, 0);
   const before = active.reduce((s, e) => s + e.cap, 0);
   const diff = total - before;
@@ -176,12 +185,20 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
     [active, caps, periods],
   );
 
-  async function save() {
+  function requestSave() {
+    if (freed > 0) {
+      setFreedTo(DEFAULT_DESTINATION);
+      setAskFreed(true);
+    } else void save(DEFAULT_DESTINATION);
+  }
+
+  async function save(freedDest: FundsDestination) {
+    setAskFreed(false);
     setSaving(true);
     setMessage(null);
     try {
       const settings = await db.settings.get('settings');
-      const change = await saveEnvelopes(db, { caps: changedCaps, added, removed, destinations: removedDest, icons: changedIcons, periodStartDay: settings?.periodStartDay ?? 27 });
+      const change = await saveEnvelopes(db, { caps: changedCaps, added, removed, destinations: removedDest, freedTo: freedDest, icons: changedIcons, periodStartDay: settings?.periodStartDay ?? 27 });
       setMessage(transferText(change, true) || it.settings.saved);
       setAdded([]);
       setRemoved([]);
@@ -313,14 +330,30 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
         <div className="save-bar" role="region" aria-label={it.settings.unsaved}>
           <p className="save-bar__text">
             <IconCompare size={18} />
-            <span>{transferText(preview, false) || it.settings.unsaved}</span>
+            <span>{freed > 0 ? [it.settings.previewFreed(formatEuro(freed)), transferText({ ...preview, transfer: preview.savingsDelta > freed ? { from: 'budget', to: 'savings', amount: preview.savingsDelta - freed } : null }, false)].filter(Boolean).join(' ') : transferText(preview, false) || it.settings.unsaved}</span>
           </p>
           <div className="save-bar__actions">
             <button type="button" className="save-bar__discard" onClick={discard}>{it.settings.discard}</button>
-            <button type="button" className="save-bar__save" disabled={saving} onClick={() => void save()}>{it.settings.save}</button>
+            <button type="button" className="save-bar__save" disabled={saving} onClick={requestSave}>{it.settings.save}</button>
           </div>
         </div>
       ) : null}
+
+      <BottomSheet open={askFreed} onClose={() => setAskFreed(false)} title={it.settings.freedTitle}>
+        {askFreed ? (
+          <ConfirmPanel
+            danger={false}
+            message={it.settings.freedMessage(formatEuro(freed))}
+            confirmLabel={freedTo === UNASSIGNED
+              ? it.settings.freedKeep(formatEuro(freed))
+              : it.funds.removeAndMove('Salva', formatEuro(freed), destName(freedTo))}
+            onConfirm={() => void save(freedTo)}
+            onCancel={() => setAskFreed(false)}
+          >
+            <DestinationPicker amount={freed} options={destinations} balances={balances} value={freedTo} onChange={setFreedTo} />
+          </ConfirmPanel>
+        ) : null}
+      </BottomSheet>
 
       <EnvelopeCapSheet
         target={target}

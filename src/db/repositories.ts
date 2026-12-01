@@ -761,6 +761,8 @@ export interface SaveEnvelopesInput {
   removed?: string[];
   /** dove va il residuo di ogni busta tolta a mese aperto (default Risparmi) */
   destinations?: Record<string, FundsDestination>;
+  /** dove vanno i soldi liberati abbassando i tetti a mese aperto (default Risparmi) */
+  freedTo?: FundsDestination;
   /** simboli cambiati delle buste esistenti (id → nome icona) */
   icons?: Record<string, string>;
   periodStartDay: number;
@@ -793,7 +795,7 @@ export async function saveEnvelopes(db: FinanzeDB, input: SaveEnvelopesInput): P
       : Object.fromEntries(removedIds.map((id) => [id, null]));
     const caps = { ...input.caps, ...Object.fromEntries(newEnvelopes.map((e) => [e.id, e.cap])) };
     for (const id of removedIds) delete caps[id];
-    const change = planCapsChange([...envelopes, ...newEnvelopes], caps, current, removed, input.destinations ?? {});
+    const change = planCapsChange([...envelopes, ...newEnvelopes], caps, current, removed, input.destinations ?? {}, input.freedTo);
     for (const [id, cap] of Object.entries(caps)) if (id in input.caps) await db.envelopes.update(id, { cap });
     for (const [id, icon] of Object.entries(input.icons ?? {})) if (!removedIds.includes(id)) await db.envelopes.update(id, { icon });
     if (newEnvelopes.length > 0) await db.envelopes.bulkAdd(newEnvelopes);

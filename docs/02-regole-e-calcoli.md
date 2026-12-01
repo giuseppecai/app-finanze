@@ -502,6 +502,8 @@ Se dopo aver assegnato si cancella l'entrata, `daAssegnare` diventa negativo: la
 
 Busta tolta da Imposta a mese aperto: i soldi assegnati contano come il riporto, restano nella busta (si libera solo il tetto).
 
+**Tetto abbassato a mese aperto.** Quello che si libera abbassando i tetti (`capsFreed` = soldi liberati al netto dei tetti alzati, esclusi i residui delle buste tolte, che hanno già la loro destinazione) va dove sceglie l'utente al salvataggio: **Risparmi** (proposto, giroconto Budget del mese → Risparmi), un'**altra Pocket** (giroconto verso quella Pocket), oppure **Budget del mese**: nessun giroconto, i soldi restano su Revolut nel Budget e diventano "da assegnare". Esempio: Regali 100 → 50 e "Budget del mese" → da assegnare + 50, Risparmi invariato. Se nel complesso i tetti salgono non c'è niente da scegliere: servono soldi da Risparmi come prima.
+
 Esempio (fixture Novembre): entrata Interessi € 1,12 → da assegnare € 1,12. Assegno € 1,00 a Trasporti (tetto 100, speso 62) → messo **101**, residuo **39**, da assegnare **€ 0,12**, Puoi ancora spendere **€ 232,12** come prima. Assegnare € 1,13 → rifiutato.
 
 ## Nomi (R7, R16 · glossario)

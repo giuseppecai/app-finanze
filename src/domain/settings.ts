@@ -16,6 +16,8 @@ export interface CapsChange {
   allocations: Record<string, Cents> | null;
   /** residui delle buste tolte mandati altrove (un salvadanaio diverso da Risparmi o "da assegnare") */
   moves: FundsMove[];
+  /** soldi liberati abbassando i tetti (al netto di quelli alzati; esclusi i residui delle buste tolte), 0 se nessuno */
+  capsFreed: Cents;
 }
 
 /** Dove vanno i soldi di qualcosa che si toglie: l'id di un salvadanaio, o "da assegnare" nel mese aperto. */
@@ -40,6 +42,8 @@ export function planCapsChange(
   removed: Readonly<Record<string, Cents | null>> = {},
   /** dove va il residuo di ogni busta tolta (default Risparmi) */
   destinations: Readonly<Record<string, FundsDestination>> = {},
+  /** dove vanno i soldi liberati abbassando i tetti, se nel complesso se ne liberano (default Risparmi) */
+  freedTo: FundsDestination = DEFAULT_DESTINATION,
 ): CapsChange {
   const isRemoved = (id: string) => id in removed;
   const active = (id: string) => envelopes.find((e) => e.id === id)?.archived !== true && !isRemoved(id);
@@ -47,7 +51,7 @@ export function planCapsChange(
     + envelopes.filter((e) => !e.archived && !isRemoved(e.id) && !(e.id in caps)).reduce((s, e) => s + e.cap, 0);
   if (!current) {
     const before = envelopes.filter((e) => !e.archived).reduce((s, e) => s + e.cap, 0);
-    return { before, after, diff: after - before, transfer: null, savingsDelta: 0, allocations: null, moves: [] };
+    return { before, after, diff: after - before, transfer: null, savingsDelta: 0, allocations: null, moves: [], capsFreed: 0 };
   }
   const allocations = { ...current.allocations };
   for (const [id, cap] of Object.entries(caps)) {
@@ -62,20 +66,29 @@ export function planCapsChange(
   const diff = total - before;
   // Il residuo liberato da ogni busta tolta va dove ha scelto l'utente; il resto passa da Risparmi.
   const byDest = new Map<FundsDestination, Cents>();
+  let removedToSavings = 0;
   for (const [id, left] of Object.entries(removed)) {
     const dest = destinations[id] ?? DEFAULT_DESTINATION;
     const freed = (current.allocations[id] ?? 0) - (left ?? 0);
+    if (dest === DEFAULT_DESTINATION) removedToSavings += freed;
     if (dest === DEFAULT_DESTINATION || freed === 0) continue;
     byDest.set(dest, (byDest.get(dest) ?? 0) + freed);
   }
+  let savingsDelta = -diff - [...byDest.values()].reduce((s, v) => s + v, 0);
+  // Tetti abbassati: quello che si libera va dove sceglie l'utente (Risparmi, un'altra Pocket, o resta da assegnare).
+  // I residui delle buste tolte hanno già la loro destinazione e non si toccano.
+  const capsFreed = Math.max(0, savingsDelta - removedToSavings);
+  if (capsFreed > 0 && freedTo !== DEFAULT_DESTINATION) {
+    byDest.set(freedTo, (byDest.get(freedTo) ?? 0) + capsFreed);
+    savingsDelta -= capsFreed;
+  }
   const moves = [...byDest].map(([to, amount]) => ({ to, amount }));
-  const savingsDelta = -diff - moves.reduce((s, m) => s + m.amount, 0);
   const transfer = savingsDelta < 0
     ? { from: 'savings' as const, to: 'budget' as const, amount: -savingsDelta }
     : savingsDelta > 0
       ? { from: 'budget' as const, to: 'savings' as const, amount: savingsDelta }
       : null;
-  return { before, after: total, diff, transfer, savingsDelta, allocations, moves };
+  return { before, after: total, diff, transfer, savingsDelta, allocations, moves, capsFreed };
 }
 
 /** Nome breve di default per una busta nuova: la prima parola. */
