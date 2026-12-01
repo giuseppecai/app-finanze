@@ -75,7 +75,7 @@ Barra (dal redesign di novembre 2026): **mostra quanto resta**, `larghezza = max
 | `expense` (spesa) | − importo sulla busta | — | anche quelle generate dagli abbonamenti (`source: 'recurring'`) |
 | `refund` (rimborso) | + importo sulla busta | — | reso, cashback, soldi restituiti da un negozio |
 | `refund` in una Pocket | nessuno | quella Pocket + importo | un regalo o soldi da mettere da parte (`potId`, `envelopeId: null`) |
-| `income` (entrata) | + importo su `daAssegnare` del periodo | — | tipicamente interessi trovati col Confronta |
+| `income` (entrata) | + importo su `daAssegnare` del periodo | — | tipicamente interessi trovati col Confronta; si mette in una busta con R26 |
 | `loan` (prestito) | nessuno | Risparmi − importo | l'app ricorda di spostare l'importo da Risparmi alla carta |
 | `loanRepayment` (restituzione) | nessuno | Risparmi + importo | l'app ricorda di rimettere l'importo in Risparmi |
 | `debt` (debito, R9-bis) | nessuno | Risparmi + importo | soldi tuoi che spettano a un'altra persona |
@@ -487,6 +487,22 @@ Il suggerimento di R6 (busta sforata in almeno 3 degli ultimi 5 periodi chiusi) 
 - **Tieni € Y**: mostra le **3 spese più grandi** della busta negli **ultimi 3 periodi** (alla chiusura: il periodo che si chiude e i 2 chiusi prima; nello Storico: gli ultimi 3 chiusi), dalla più grande (a parità, la più recente), con data, nota e importo, e il messaggio "Per stare nel tetto servono € sforo medio in meno al mese". Da quel momento il suggerimento per quella busta non compare più finché non si chiude un altro periodo (`Settings.capKept[busta] = id dell'ultimo periodo chiuso`, o del periodo che si sta chiudendo).
 
 Esempio Spesa alimentare (tetto 50, sforo medio 7,80): ultimi 3 periodi con spese 24, 34, 31, 12, 40, 9 → **40, 34, 31**; "servono **€ 8** in meno al mese".
+
+## R26 · Assegnare i soldi "da assegnare"
+
+`daAssegnare = quota iniziale (opzione C) + Σ entrate del periodo − Σ Period.assigned`. In Home, sotto "Puoi ancora spendere", compare la riga **"Da assegnare: € X · Assegna →"** solo quando `daAssegnare ≠ 0`.
+
+Toccandola si sceglie una busta (non archiviata) e un importo (proposto: tutto il da assegnare; > 0 e ≤ `daAssegnare`). L'importo si somma a `Period.assigned[busta]` **solo per il mese in corso**:
+- il **tetto** della busta non cambia (né `Envelope.cap` né `allocations`), il mese dopo riparte dal tetto;
+- `messo(busta) = tetto + riportato + assegnati`, quindi il residuo cresce di X;
+- "Puoi ancora spendere", il totale del Confronta e il netto della chiusura **non cambiano**: i soldi passano da "da assegnare" a una busta;
+- più assegnazioni alla stessa busta si sommano.
+
+Se dopo aver assegnato si cancella l'entrata, `daAssegnare` diventa negativo: la riga lo mostra in arancione ("hai cancellato un'entrata già assegnata") senza pulsante, e riduce "Puoi ancora spendere".
+
+Busta tolta da Imposta a mese aperto: i soldi assegnati contano come il riporto, restano nella busta (si libera solo il tetto).
+
+Esempio (fixture Novembre): entrata Interessi € 1,12 → da assegnare € 1,12. Assegno € 1,00 a Trasporti (tetto 100, speso 62) → messo **101**, residuo **39**, da assegnare **€ 0,12**, Puoi ancora spendere **€ 232,12** come prima. Assegnare € 1,13 → rifiutato.
 
 ## Nomi (R7, R16 · glossario)
 

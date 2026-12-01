@@ -40,6 +40,10 @@ export const it = {
     settings: 'Impostazioni',
     salaryIn: (days: number) => (days <= 0 ? 'Stipendio in arrivo' : days === 1 ? 'Stipendio domani' : `Stipendio tra ${days} giorni`),
     canSpend: 'Puoi ancora spendere',
+    unassigned: (amount: string) => `Da assegnare: ${amount}`,
+    unassignedAction: 'Assegna',
+    unassignedLabel: (amount: string) => `Da assegnare: ${amount}. Assegna a una busta`,
+    unassignedNegative: 'hai cancellato un’entrata già assegnata',
     closeMonth: 'Stipendio arrivato? Chiudi il mese →',
     lastReconcile: (when: string) => `Confrontato con Revolut ${when}`,
     neverReconciled: 'Mai confrontato con Revolut',
@@ -354,6 +358,16 @@ export const it = {
     error: 'Non sono riuscito a registrare. Riprova.',
   },
 
+  assign: {
+    title: 'Assegna a una busta',
+    intro: (amount: string) => `Hai ${amount} da assegnare. Vanno nella busta solo per questo mese: il tetto non cambia.`,
+    envelope: 'Busta',
+    amount: 'Importo',
+    save: (amount: string, name: string) => `Metti ${amount} in ${name}`,
+    saveIdle: 'Assegna',
+    tooMuch: (amount: string) => `Puoi assegnare al massimo ${amount}.`,
+    error: 'Non sono riuscito a salvare. Riprova.',
+  },
   reconcile: {
     open: 'Confronta',
     title: 'Confronta con Revolut',

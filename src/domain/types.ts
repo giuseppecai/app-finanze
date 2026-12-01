@@ -69,6 +69,8 @@ export interface Period {
   allocations: Record<string, Cents>;
   carryIn: Record<string, Cents>;
   unassigned: Cents;
+  /** R26: soldi "da assegnare" messi in una busta per questo mese (envelopeId → importo); assente = nessuno */
+  assigned?: Record<string, Cents>;
   /** importi delle voci fisse usati a inizio periodo (id voce → importo), R7 · v3 */
   quotas: Record<string, Cents>;
   closedAt: string | null;

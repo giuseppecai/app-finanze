@@ -3,16 +3,16 @@ import { diffDays } from './dates';
 import type { EnvelopeBalance } from './envelopes';
 import type { Cents, Envelope, ISODate, Period, Transaction } from './types';
 
-type ClosedPeriod = Pick<Period, 'id' | 'allocations' | 'carryIn' | 'leftovers' | 'closedAt'>;
+type ClosedPeriod = Pick<Period, 'id' | 'allocations' | 'carryIn' | 'leftovers' | 'closedAt'> & Partial<Pick<Period, 'assigned'>>;
 
 /** Periodi chiusi, dal più recente. */
 export function closedPeriodsRecentFirst<P extends ClosedPeriod>(periods: readonly P[]): P[] {
   return periods.filter((p) => p.closedAt !== null && p.leftovers !== null).sort((a, b) => (a.id < b.id ? 1 : -1));
 }
 
-/** messo = assegnato + riportato */
-export function putIn(period: Pick<Period, 'allocations' | 'carryIn'>, envelopeId: string): Cents {
-  return (period.allocations[envelopeId] ?? 0) + (period.carryIn[envelopeId] ?? 0);
+/** messo = tetto + riportato + assegnati nel mese (R26) */
+export function putIn(period: Pick<Period, 'allocations' | 'carryIn'> & Partial<Pick<Period, 'assigned'>>, envelopeId: string): Cents {
+  return (period.allocations[envelopeId] ?? 0) + (period.carryIn[envelopeId] ?? 0) + (period.assigned?.[envelopeId] ?? 0);
 }
 
 /** Speso netto (spese − rimborsi) di una busta in un periodo chiuso, dalla fotografia degli avanzi. */

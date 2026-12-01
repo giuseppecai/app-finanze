@@ -26,6 +26,7 @@ Dall'alto:
 1. **Intestazione**: nome del periodo ("Novembre") e sotto "Stipendio tra 8 giorni · 27 ott – 26 nov". Nessun pulsante di modifica: si modifica solo dalla scheda **Imposta**.
 2. **Card scura**:
    - "Puoi ancora spendere", importo grande (R3: € 174);
+   - sotto, solo se non è zero, **"Da assegnare: € X · Assegna →"** (R26): apre il pannello "Assegna a una busta" (scelta busta, importo proposto = tutto, pulsante "Metti € X in ‹busta›");
    - a destra, sulla stessa riga, pulsante pillola **Confronta** (apre il pannello del Confronta);
    - riga in basso: se è ora di chiudere (R2) il link "Stipendio arrivato? Chiudi il mese →", altrimenti "Ultimo confronto con Revolut: 3 giorni fa" (o "Mai confrontato").
 Tre sezioni con titolo grande e una riga di spiegazione, ognuna con un aspetto diverso:

@@ -170,6 +170,7 @@ export function billsAsEnvelope(bills: readonly Bill[], potBalance: Cents): Enve
     envelope: { id: 'bills', name: 'Bollette', shortName: 'Bollette', kind: 'committed', cap: target, order: 0, archived: false },
     allocated: target,
     carryIn: 0,
+    assigned: 0,
     put: target,
     spent: Math.max(0, target - potBalance),
     remaining: potBalance,

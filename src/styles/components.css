@@ -176,6 +176,30 @@
   white-space: nowrap;
 }
 .hero .pill-btn { position: absolute; right: 16px; top: 16px; }
+/* R26 · "Da assegnare: € X · Assegna →" sotto l'importo grande */
+.hero-unassigned {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-on-ink-muted);
+}
+.hero-unassigned.is-over { color: #F3B89E; }
+.hero-unassigned--button {
+  min-height: var(--touch);
+  margin: -6px 0 -10px;
+  padding: 0;
+  border: none;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-on-ink-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.hero-unassigned__action { font-weight: 600; color: var(--link-on-ink); white-space: nowrap; }
 .hero__amount { font-size: 36px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; }
 .hero__status { font-size: 13px; color: var(--text-on-ink-muted); }
 

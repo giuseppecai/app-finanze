@@ -15,6 +15,7 @@ import { chargeToTransaction, dueCharges, recurringQuota, savedSubscriptions } f
 import { otherAccountsRecurring } from '../domain/accounts';
 import { cleanIntention } from '../domain/insights';
 import { potDeltaOf } from '../domain/pots';
+import { assignToEnvelope } from '../domain/envelopes';
 import {
   applyRepayment, canDeleteLoan, createLoanEntry, deleteLoanEntry, savingsEffect, undoRepayment as undoLoanAllocations,
 } from '../domain/loans';
@@ -121,6 +122,22 @@ async function applyFundCharges(db: FinanzeDB, txs: readonly Transaction[], sign
     if (r) await db.recurring.update(r.id, { fund: (r.fund ?? 0) + sign * t.amount });
     await adjustPot(db, 'bills', sign * t.amount);
   }
+}
+
+/**
+ * R26 · Mette nel mese aperto `amount` dei soldi "da assegnare" nella busta `envelopeId`.
+ * Rilegge mese, movimenti e buste dentro la transazione: il controllo "non più di quanto c'è" è sui dati veri.
+ */
+export async function assignUnassigned(db: FinanzeDB, envelopeId: string, amount: Cents): Promise<void> {
+  await db.transaction('rw', [db.periods, db.transactions, db.envelopes], async () => {
+    const period = await getCurrentPeriod(db);
+    if (!period) throw new Error('Nessun mese aperto');
+    const txs = await getPeriodTransactions(db, period.id);
+    const envelopes = await db.envelopes.toArray();
+    const result = assignToEnvelope(period, txs, envelopes, envelopeId, amount);
+    if ('error' in result) throw new Error(result.error);
+    await db.periods.update(period.id, { assigned: result.assigned });
+  });
 }
 
 // ── Abbonamenti ───────────────────────────────────────────────────────────────

@@ -20,6 +20,7 @@ import { daysUntilSalary, isTimeToClose } from '../../domain/periods';
 import { nextUpcomingCharge, recurringRows } from '../../domain/recurring';
 import type { Bill, Envelope, Period, Settings } from '../../domain/types';
 import { it } from '../../i18n/it';
+import { AssignSheet } from './AssignSheet';
 import { BackupReminder } from './BackupReminder';
 import { PaceStrip } from './PaceStrip';
 import { ReconcileSheet } from './ReconcileSheet';
@@ -95,6 +96,24 @@ function HeroAmount({ cents }: { cents: number }) {
   );
 }
 
+/**
+ * R26 · "Da assegnare: € X" sotto "Puoi ancora spendere", solo quando non è zero.
+ * Positivo → si tocca e si mette in una busta; negativo (entrata cancellata dopo averla assegnata) → solo avviso.
+ */
+function UnassignedLine({ cents, onAssign }: { cents: number; onAssign: () => void }) {
+  if (cents === 0) return null;
+  const amount = formatEuro(cents, { decimals: 'always' });
+  if (cents < 0) {
+    return <p className="hero-unassigned is-over">{it.home.unassigned(amount)} · {it.home.unassignedNegative}</p>;
+  }
+  return (
+    <button type="button" className="hero-unassigned hero-unassigned--button" onClick={onAssign} aria-label={it.home.unassignedLabel(amount)}>
+      <span>{it.home.unassigned(amount)}</span>
+      <span className="hero-unassigned__action">{it.home.unassignedAction} →</span>
+    </button>
+  );
+}
+
 function NoPeriod() {
   return (
     <>
@@ -112,6 +131,7 @@ function NoPeriod() {
 
 function CurrentPeriod({ period, envelopes, cardReserve, pots }: { period: Period; envelopes: Envelope[]; cardReserve: number | null; pots: PotLine[] }) {
   const [reconcileOpen, setReconcileOpen] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
   const txs = usePeriodTransactions(period.id);
   const lastReconciliation = useLastReconciliation();
   if (!txs || lastReconciliation === undefined) return null;
@@ -132,6 +152,7 @@ function CurrentPeriod({ period, envelopes, cardReserve, pots }: { period: Perio
       <section className="hero" aria-label={it.home.canSpend}>
         <p className="hero-label">{it.home.canSpend}</p>
         <HeroAmount cents={summary.spendable} />
+        <UnassignedLine cents={summary.unassigned} onAssign={() => setAssignOpen(true)} />
         <button type="button" className="pill-btn" onClick={() => setReconcileOpen(true)}>
           <IconCompare />
           {it.reconcile.open}
@@ -175,6 +196,13 @@ function CurrentPeriod({ period, envelopes, cardReserve, pots }: { period: Perio
           ))}
         </ul>
       </section>
+
+      <AssignSheet
+        open={assignOpen && summary.unassigned > 0}
+        onClose={() => setAssignOpen(false)}
+        unassigned={summary.unassigned}
+        balances={summary.balances}
+      />
 
       <ReconcileSheet
         open={reconcileOpen}
