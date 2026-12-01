@@ -5,6 +5,7 @@ import { routes } from '../../app/routes';
 import { EnvelopeRow } from '../../components/EnvelopeRow';
 import { IconCalendar, IconCompare } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
+import { useCountUp } from '../../components/motion';
 import { PotsCard } from '../../components/PotsCard';
 import { Tile } from '../../components/Symbol';
 import { billsToRegister } from '../../domain/bills';
@@ -85,13 +86,18 @@ function SectionHead({ id, title, tag }: { id: string; title: string; tag?: stri
   );
 }
 
-/** "€ 232,12" con i centesimi più piccoli, come nella card principale del redesign. */
+/**
+ * "€ 232,12" con i centesimi più piccoli, come nella card principale del redesign.
+ * Dopo una spesa scorre dal valore visto prima al nuovo (lo screen reader legge subito quello vero).
+ */
 function HeroAmount({ cents }: { cents: number }) {
-  const text = formatEuro(cents, { decimals: 'always' });
+  const shown = useCountUp('home:spendable', cents);
+  const text = formatEuro(shown, { decimals: 'always' });
   const [whole, dec] = text.split(',');
   return (
     <p className={cents < 0 ? 'hero-amount is-over' : 'hero-amount'}>
-      {whole}<span className="cents">,{dec}</span>
+      <span className="visually-hidden">{formatEuro(cents, { decimals: 'always' })}</span>
+      <span aria-hidden="true">{whole}<span className="cents">,{dec}</span></span>
     </p>
   );
 }

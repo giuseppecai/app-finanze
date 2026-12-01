@@ -4,6 +4,7 @@ import { formatEuro } from '../domain/money';
 import { symbolFor } from '../domain/symbols';
 import { it } from '../i18n/it';
 import { IconChevronRight } from './icons';
+import { useCountUp, useFromLast } from './motion';
 import { Tile } from './Symbol';
 
 type Props = {
@@ -29,6 +30,10 @@ export function EnvelopeRow({ balance, to, committed = false, meta = null }: Pro
         : state === 'empty' ? it.home.emptyOf(put)
           : it.home.ofCap(put);
   const label = it.home.envelopeLabel(balance.envelope.name, formatEuro(balance.remaining), put, state === 'over');
+  // Dopo una spesa il residuo scorre e la barra si accorcia dal valore visto prima (250 ms, come da regole).
+  const key = `${committed ? 'c' : 'e'}:${balance.envelope.id}`;
+  const remaining = useCountUp(`${key}:rest`, balance.remaining);
+  const fill = useFromLast(`${key}:bar`, barFill(balance));
   return (
     <li>
       <Link to={to} className={`${committed ? 'crow' : 'env'} is-${state}`} aria-label={label}>
@@ -36,11 +41,11 @@ export function EnvelopeRow({ balance, to, committed = false, meta = null }: Pro
         <span className="env-body">
           <span className="env-top">
             <span className="env-name">{balance.envelope.name}</span>
-            <span className="env-amt">{formatEuro(balance.remaining)}</span>
+            <span className="env-amt">{formatEuro(remaining)}</span>
           </span>
           <span className="env-bot">
             <span className="bar" aria-hidden="true">
-              <i style={{ width: `${barFill(balance) * 100}%` }} />
+              <i style={{ width: `${fill * 100}%` }} />
             </span>
             <span className="env-of">{of}</span>
           </span>

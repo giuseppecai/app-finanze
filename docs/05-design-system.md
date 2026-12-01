@@ -45,9 +45,12 @@ Negli importi lo spazio dopo "€" e dopo il "−" è **non separabile** (`forma
 ## Movimento
 
 - Risposta al tocco entro 90 ms (`:active`: sfondo `--surface-press`, card `scale(.98)`, ＋ `scale(.92)`).
-- Pannelli e schermate a tutto schermo salgono in 220 ms, le barre si accorciano in 250 ms.
+- Pannelli e schermate a tutto schermo salgono in 220 ms (`--t-base`, `--ease-out`) e **scendono** chiudendosi nello stesso tempo (`--ease-in`), con il velo che sfuma. Mentre un pannello scende mostra ancora il suo contenuto.
+- Schermate a tutto schermo: salgono solo arrivando dalle schede (la scheda resta ferma sotto); chiudendole scendono sopra la scheda che torna. Tra due schermate a tutto schermo, e all'avvio dell'app, nessuna animazione.
+- **Trascinare giù** un pannello dalla maniglia o dal titolo: segue il dito; si chiude oltre il 30% della sua altezza (al massimo 160 px) o con un lancio veloce (≥ 0,5 px/ms), altrimenti torna su in 150 ms. Verso l'alto resiste (al massimo 12 px). Esc chiude come la X.
+- Dopo un salvataggio, tornando in Home, **"Puoi ancora spendere" e il residuo delle buste scorrono** dal valore visto prima al nuovo in 450 ms, e le barre si accorciano in 250 ms partendo da dove erano. Lo screen reader legge subito il valore vero.
 - Tra le schede nessuna animazione.
-- Con `prefers-reduced-motion` le durate vanno a 0.
+- Con `prefers-reduced-motion` le durate vanno a 0: niente scorrimenti né salite/discese (il trascinamento funziona, la chiusura è immediata).
 
 ## Regole d'uso
 

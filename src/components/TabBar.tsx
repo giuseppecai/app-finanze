@@ -1,11 +1,12 @@
+import type { Ref } from 'react';
 import { NavLink } from 'react-router-dom';
 import { routes } from '../app/routes';
 import { it } from '../i18n/it';
 import { IconChart, IconEnvelopes, IconList, IconPlus, IconSettings } from './icons';
 
-export function TabBar() {
+export function TabBar({ ref }: { ref?: Ref<HTMLElement> }) {
   return (
-    <nav className="tabbar" aria-label={it.nav.main}>
+    <nav ref={ref} className="tabbar" aria-label={it.nav.main}>
       <NavLink to={routes.home} end className="tabbar__item">
         <IconEnvelopes />
         {it.tabs.envelopes}

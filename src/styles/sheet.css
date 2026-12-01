@@ -23,12 +23,31 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 
 .sheet[open] { animation: sheet-in var(--t-base) var(--ease-out); }
 .sheet[open]::backdrop { animation: veil-in var(--t-fast) ease-out; }
+/* chiusura: scende (da dove l'ha lasciato il dito, se trascinato) e il velo sfuma; poi components/BottomSheet chiude il dialog */
+.sheet.is-closing[open] { animation: sheet-out var(--t-base) var(--ease-in) forwards; }
+.sheet.is-closing[open]::backdrop { animation: veil-out var(--t-base) ease-in forwards; }
+/* lasciato prima della soglia: torna su morbido; mentre il dito lo tiene, segue senza ritardo */
+.sheet { transition: transform var(--t-fast) var(--ease-out); }
+.sheet.is-dragging { transition: none; }
 
+/* zona da trascinare: maniglia + titolo (anche il margine sopra la maniglia) */
+.sheet__grab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: -18px;
+  padding-top: 8px;
+  touch-action: none;
+  cursor: grab;
+}
+.sheet.is-dragging .sheet__grab { cursor: grabbing; }
 /* maniglia in alto */
-.sheet__body::before { content: ""; display: block; width: 36px; height: 5px; margin: -10px auto 0; border-radius: 3px; background: #D6D4CD; }
+.sheet__grab::before { content: ""; display: block; width: 36px; height: 5px; margin: 0 auto; border-radius: 3px; background: #D6D4CD; }
 
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheet-out { from { transform: translateY(var(--sheet-from, 0px)); } to { transform: translateY(100%); } }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes veil-out { from { opacity: 1; } to { opacity: 0; } }
 
 .sheet__body {
   display: flex;

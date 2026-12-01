@@ -13,9 +13,32 @@
 }
 
 .screen--full {
+  position: relative;
+  z-index: 1; /* sopra la copia delle schede mentre sale */
   padding-top: calc(var(--safe-top) + 12px);
   padding-bottom: calc(var(--safe-bottom) + 24px);
+  background: var(--bg);
 }
+
+/* Movimento tra schede e schermate a tutto schermo (05-design-system: salgono in 220 ms).
+   Le copie le crea components/motion.ts; con "Riduci movimento" non vengono create. */
+.screen--full.is-entering { animation: screen-in var(--t-base) var(--ease-out); box-shadow: var(--shadow-sheet); }
+.route-ghost {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+.route-ghost__page { will-change: transform; }
+.route-ghost--under { z-index: 0; }
+.route-ghost--exit {
+  z-index: 60;
+  box-shadow: var(--shadow-sheet);
+  animation: screen-out var(--t-base) var(--ease-in) forwards;
+}
+@keyframes screen-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes screen-out { from { transform: none; } to { transform: translateY(100%); } }
 
 .screen-header {
   display: flex;
