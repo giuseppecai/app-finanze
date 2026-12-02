@@ -49,5 +49,6 @@ export function buildSeed(newId: () => string, now: string): DataSet {
     ].map(withDefaultSymbol),
     reconciliations: [],
     bills: [],
+    goals: [],
   };
 }

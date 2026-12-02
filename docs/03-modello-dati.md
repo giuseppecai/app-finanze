@@ -237,6 +237,24 @@ interface Bill {
 
 Nessuna bolletta nel seed: si creano dalla schermata Casa & Servizi (o in un passo dell'onboarding, se non ancora fatto). Le transazioni che toccano bolletta, movimenti, prestiti e salvadanai sono un'unica transazione Dexie.
 
+### v7 · Obiettivi (R27)
+
+```ts
+interface Goal {
+  id: string;
+  name: string;
+  icon?: string;
+  target: Cents;          // quanto costa
+  dueMonth: PeriodId;     // il mese entro cui ('2027-03')
+  saved: Cents;           // prenotato: è DENTRO il saldo della Pocket Risparmi
+  createdAt: string;
+  doneAt: string | null;  // comprato / chiuso
+  spent?: Cents;          // quanto è costato davvero
+}
+```
+
+`db.version(7).stores({ goals: 'id, doneAt' })`, senza migrazioni (tabella nuova, vuota). Il backup passa a `schemaVersion: 6` con l'elenco `goals`; un backup v1–v5 si importa con zero obiettivi. "Aggiungi", "Togli" ed "Elimina" cambiano solo `saved` (il saldo Risparmi no); "L'ho comprato" toglie il prezzo dalla Pocket Risparmi nella stessa transazione Dexie. Quote e avanzi prenotati si scrivono dentro la transazione di "Inizia il mese".
+
 ## Dati iniziali (seed al primo avvio)
 
 - `Settings`: periodStartDay 27, cardReserve null, monthlyItems Viaggi (pot, 5000) e Regali & Imprevisti (pot, 2500).

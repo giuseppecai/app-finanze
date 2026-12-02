@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useBills, useCurrentPeriod, useEnvelopes, useLastReconciliation, useLoans, usePeriods, usePeriodTransactions, usePots, useRecurring, useSettings } from '../../app/data';
+import { useBills, useCurrentPeriod, useEnvelopes, useGoals, useLastReconciliation, useLoans, usePeriods, usePeriodTransactions, usePots, useRecurring, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
 import { EnvelopeRow } from '../../components/EnvelopeRow';
+import { GoalRow } from '../../components/GoalRow';
 import { IconCalendar, IconCompare } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { useCountUp } from '../../components/motion';
@@ -12,6 +13,8 @@ import { billsToRegister } from '../../domain/bills';
 import { today } from '../../domain/clock';
 import { formatShortRange } from '../../domain/dates';
 import { reviewDue } from '../../domain/insights';
+import { freeSavings, openGoals, reservedTotal } from '../../domain/goals';
+import { calendarPeriodFor } from '../../domain/periods';
 import { summarizePeriod } from '../../domain/envelopes';
 import { totalDebt, totalOwed } from '../../domain/loans';
 import { potLines, type PotLine } from '../../domain/pots';
@@ -19,7 +22,7 @@ import { formatEuro } from '../../domain/money';
 import { daysAgo } from '../../domain/movements';
 import { daysUntilSalary, isTimeToClose } from '../../domain/periods';
 import { nextUpcomingCharge, recurringRows } from '../../domain/recurring';
-import type { Bill, Envelope, Period, Settings } from '../../domain/types';
+import type { Bill, Envelope, Goal, Period, Settings } from '../../domain/types';
 import { it } from '../../i18n/it';
 import { AssignSheet } from './AssignSheet';
 import { BackupReminder } from './BackupReminder';
@@ -39,7 +42,8 @@ export function HomePage() {
   const settings = useSettings();
   const periods = usePeriods();
   const bills = useBills();
-  if (period === undefined || !envelopes || !pots || !loans || !settings || !periods || !bills) return null;
+  const goals = useGoals();
+  if (period === undefined || !envelopes || !pots || !loans || !settings || !periods || !bills || !goals) return null;
   // Due soli concetti: le buste (soldi del Budget del mese) e le Pocket (soldi messi da parte, Bollette compresa).
   const lines = potLines(pots, settings.monthlyItems);
   // Primo avvio: prima la configurazione in 3 passi.
@@ -49,7 +53,8 @@ export function HomePage() {
     <>
       <BackupReminder settings={settings} periods={periods} />
       {period ? <CurrentPeriod period={period} envelopes={envelopes} cardReserve={settings.cardReserve} pots={lines} /> : <NoPeriod />}
-      <PotsSection period={period} lines={lines} bills={bills} settings={settings} loansOwed={totalOwed(loans)} debtsOwed={totalDebt(loans)} />
+      <GoalsSection goals={goals} current={period?.id ?? calendarPeriodFor(today(), settings.periodStartDay).id} savings={pots.find((p) => p.id === 'savings')?.balance ?? 0} />
+      <PotsSection period={period} lines={lines} bills={bills} settings={settings} loansOwed={totalOwed(loans)} debtsOwed={totalDebt(loans)} reserved={reservedTotal(goals)} />
     </>
   );
 }
@@ -58,7 +63,7 @@ export function HomePage() {
  * "Messi da parte": Risparmi, salvadanai e Spese fisse (apre le spese fisse: bollette da registrare,
  * altrimenti il prossimo addebito automatico).
  */
-function PotsSection({ period, lines, bills, settings, loansOwed, debtsOwed }: { period: Period | null; lines: PotLine[]; bills: Bill[]; settings: Settings; loansOwed: number; debtsOwed: number }) {
+function PotsSection({ period, lines, bills, settings, loansOwed, debtsOwed, reserved }: { period: Period | null; lines: PotLine[]; bills: Bill[]; settings: Settings; loansOwed: number; debtsOwed: number; reserved: number }) {
   const txs = usePeriodTransactions(period?.id ?? null);
   const recurring = useRecurring();
   if (!txs || !recurring) return null;
@@ -73,7 +78,44 @@ function PotsSection({ period, lines, bills, settings, loansOwed, debtsOwed }: {
       : next
         ? it.home.nextCharge(next.recurring.name, formatEuro(next.recurring.amount), next.status.inDays <= 0 ? it.recurring.status.today : next.status.inDays === 1 ? it.recurring.status.tomorrow : it.recurring.status.inDays(next.status.inDays))
         : bills.some((b) => b.active && b.frequency === 1) ? it.home.billsAllRegistered : null;
-  return <PotsCard lines={lines} loansOwed={loansOwed} debtsOwed={debtsOwed} links={{ bills: routes.bills }} hints={{ bills: hint }} />;
+  return (
+    <PotsCard
+      lines={lines}
+      loansOwed={loansOwed}
+      debtsOwed={debtsOwed}
+      links={{ bills: routes.bills, ...(reserved > 0 ? { savings: routes.goals } : {}) }}
+      hints={{ bills: hint, savings: reserved > 0 ? it.goals.homeHint(formatEuro(reserved)) : null }}
+    />
+  );
+}
+
+/**
+ * R27 · Obiettivi: cose da comprare con una parte dei Risparmi. Ogni riga apre l'obiettivo;
+ * senza obiettivi una sola riga tratteggiata per crearne uno.
+ */
+function GoalsSection({ goals, current, savings }: { goals: Goal[]; current: string; savings: number }) {
+  const active = openGoals(goals);
+  const free = freeSavings(savings, goals);
+  return (
+    <section className="sec" aria-labelledby="goals-title">
+      <SectionHead id="goals-title" title={it.goals.title} tag={it.goals.homeTag} />
+      <ul className="goal-list">
+        {active.map((g) => (
+          <li key={g.id}><GoalRow goal={g} current={current} to={`${routes.goals}?obiettivo=${encodeURIComponent(g.id)}`} /></li>
+        ))}
+        <li>
+          <Link to={`${routes.goals}?nuovo=1`} className="goal-add">
+            <Tile symbol="plus" tone="goal" />
+            <span className="goal-add__text">
+              <span className="goal-add__title">{active.length === 0 ? it.goals.emptyTitle : it.goals.newGoal}</span>
+              {active.length === 0 ? <span className="goal-add__detail">{it.goals.emptyDetail}</span> : null}
+            </span>
+          </Link>
+        </li>
+      </ul>
+      {free < 0 && active.length > 0 ? <p className="goals-warn" role="status">{it.goals.notEnough(formatEuro(-free))}</p> : null}
+    </section>
+  );
 }
 
 /** Intestazione di sezione: titolo a sinistra, etichetta a destra ("quanto resta"). */

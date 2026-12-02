@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useCurrentPeriod, useEnvelopes, usePeriods, usePeriodTransactions, useRecurring } from '../../app/data';
+import { useCurrentPeriod, useEnvelopes, useGoals, usePeriods, usePeriodTransactions, useRecurring } from '../../app/data';
 import { routes } from '../../app/routes';
+import { AmountField } from '../../components/AmountField';
 import { CapSuggestionCard } from '../../components/CapSuggestionCard';
 import { InfoBox } from '../../components/InfoBox';
 import { MonthHeader } from '../../components/MonthHeader';
@@ -13,9 +14,10 @@ import { setEnvelopeCaps } from '../../db/repositories';
 import { planClosing, type ClosingOption } from '../../domain/closing';
 import { formatLongRange, nextMonthId } from '../../domain/dates';
 import { INTENTION_MAX, recentClosedIds } from '../../domain/insights';
-import { formatEuro } from '../../domain/money';
+import { encodeGoalAmounts, openGoals } from '../../domain/goals';
+import { formatEuro, parseEuro } from '../../domain/money';
 import { closingPreview, suggestionsAtClosing } from '../../domain/monthEnd';
-import type { Envelope, IntentionOutcome, Period, Recurring, Transaction } from '../../domain/types';
+import type { Envelope, Goal, IntentionOutcome, Period, Recurring, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
 
 export function ClosingPage() {
@@ -24,7 +26,8 @@ export function ClosingPage() {
   const periods = usePeriods();
   const recurring = useRecurring();
   const txs = usePeriodTransactions(period?.id ?? null);
-  if (period === undefined || !envelopes || !periods || !recurring || !txs) return null;
+  const goals = useGoals();
+  if (period === undefined || !envelopes || !periods || !recurring || !txs || !goals) return null;
   if (!period) {
     return (
       <>
@@ -36,16 +39,16 @@ export function ClosingPage() {
       </>
     );
   }
-  return <Closing period={period} envelopes={envelopes} periods={periods} recurring={recurring} txs={txs} />;
+  return <Closing period={period} envelopes={envelopes} periods={periods} recurring={recurring} txs={txs} goals={openGoals(goals)} />;
 }
 
-type Props = { period: Period; envelopes: Envelope[]; periods: Period[]; recurring: Recurring[]; txs: Transaction[] };
+type Props = { period: Period; envelopes: Envelope[]; periods: Period[]; recurring: Recurring[]; txs: Transaction[]; /** R27: obiettivi aperti */ goals: Goal[] };
 
 function signed(cents: number): string {
   return formatEuro(cents, { sign: 'always' });
 }
 
-function Closing({ period, envelopes, periods, recurring, txs }: Props) {
+function Closing({ period, envelopes, periods, recurring, txs, goals }: Props) {
   const navigate = useNavigate();
   const [option, setOption] = useState<ClosingOption>('toSavings');
   const [raised, setRaised] = useState<string[]>([]);
@@ -54,6 +57,8 @@ function Closing({ period, envelopes, periods, recurring, txs }: Props) {
   /** R24: com'è andato il proposito di questo mese e quello per il mese nuovo */
   const [outcome, setOutcome] = useState<IntentionOutcome | null>(null);
   const [intention, setIntention] = useState('');
+  /** R27: quanto della parte che va a Risparmi prenotare per ogni obiettivo (id → testo) */
+  const [goalTexts, setGoalTexts] = useState<Record<string, string>>({});
 
   const preview = closingPreview(envelopes, period, txs, recurring);
   const plan = planClosing(preview.leftovers, preview.unassigned, option);
@@ -63,12 +68,24 @@ function Closing({ period, envelopes, periods, recurring, txs }: Props) {
   const month = period.name.toLowerCase();
   const nextMonth = it.months.long[Number(nextMonthId(period.id).slice(5, 7)) - 1] ?? '';
   const keepPeriods = [period.id, ...recentClosedIds(periods.filter((p) => p.id !== period.id), 2)];
+  // R27: con "Tutto in Risparmi" o "Metà e metà" una parte di quello che va a Risparmi si può prenotare per gli obiettivi.
+  const toSavings = net > 0 ? Math.max(0, plan.savingsDelta) : 0;
+  const goalAmounts: Record<string, number | null> = Object.fromEntries(
+    goals.map((g) => [g.id, (goalTexts[g.id] ?? '').trim() === '' ? 0 : parseEuro(goalTexts[g.id]!)]),
+  );
+  const goalsTotal = Object.values(goalAmounts).reduce<number>((s, v) => s + (v ?? 0), 0);
+  const goalsInvalid = Object.values(goalAmounts).some((v) => v === null) || goalsTotal > toSavings;
+  const showGoals = goals.length > 0 && toSavings > 0;
 
   function next() {
     const q = new URLSearchParams({ scelta: net > 0 ? option : 'toSavings' });
     if (intention.trim()) q.set('proposito', intention.trim());
     if (outcome) q.set('esito', outcome);
     if (kept.length > 0) q.set('tieni', kept.join(','));
+    if (showGoals && !goalsInvalid) {
+      const encoded = encodeGoalAmounts(goalAmounts as Record<string, number>);
+      if (encoded) q.set('obiettivi', encoded);
+    }
     navigate(`${routes.opening}?${q.toString()}`);
   }
 
@@ -147,6 +164,26 @@ function Closing({ period, envelopes, periods, recurring, txs }: Props) {
         <InfoBox>{it.closing.evenTitle}</InfoBox>
       )}
 
+      {showGoals ? (
+        <section className="card goal-closing" aria-labelledby="goal-closing-title">
+          <h2 id="goal-closing-title" className="section-title">{it.goals.closingTitle(formatEuro(toSavings))}</h2>
+          <p className="muted-note">{it.goals.closingHint}</p>
+          {goals.map((g) => (
+            <AmountField
+              key={g.id}
+              id={`goal-left-${g.id}`}
+              label={it.goals.closingField(g.name, formatEuro(g.saved), formatEuro(g.target))}
+              placeholder="0"
+              value={goalTexts[g.id] ?? ''}
+              onChange={(v) => setGoalTexts((t) => ({ ...t, [g.id]: v }))}
+              invalid={goalAmounts[g.id] === null}
+            />
+          ))}
+          {goalsTotal > toSavings ? <p className="outcome outcome--info" role="alert">{it.goals.closingTooMuch(formatEuro(toSavings))}</p> : null}
+          {goalsTotal > 0 && goalsTotal <= toSavings ? <p className="goal-preview">{it.goals.closingSummary(formatEuro(goalsTotal), formatEuro(toSavings - goalsTotal))}</p> : null}
+        </section>
+      ) : null}
+
       {suggestions.map((s) => {
         const envelope = envelopes.find((e) => e.id === s.envelopeId);
         if (!envelope) return null;
@@ -188,7 +225,7 @@ function Closing({ period, envelopes, periods, recurring, txs }: Props) {
       </section>
 
       <div className="flow__spacer" />
-      <button type="button" className="primary-button" onClick={next}>
+      <button type="button" className="primary-button" onClick={next} disabled={showGoals && goalsInvalid}>
         {it.closing.continue}
       </button>
     </div>

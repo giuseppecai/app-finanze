@@ -2,7 +2,7 @@
 // importate una per una (solo queste finiscono nel pacchetto dell'app).
 import {
   Apple, Baby, Beer, Bike, BookOpen, Bus, Car, Cat, Coffee, CreditCard, Dog, Droplet, Dumbbell, Film, Flame, Fuel, Gamepad2, Gift, GraduationCap, HandCoins, Heart, House, KeyRound, Lamp, Landmark, MapPin, Music, Palette, PartyPopper, PiggyBank, Pill, Pizza, Plane, Receipt, Repeat, Scissors, Shield, Shirt, ShoppingBag, ShoppingBasket, ShoppingCart, Smartphone, Sofa, Sparkles, Star, Stethoscope, Sun, Tag, Ticket, TrainFront, Tv, Umbrella, Utensils, Wallet, Wifi, Wine, Wrench, Zap,
-  Download, LayoutGrid, Lightbulb,
+  Download, LayoutGrid, Lightbulb, Plus, Target,
   type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import { FALLBACK_SYMBOL } from '../domain/symbols';
@@ -70,6 +70,8 @@ const ICONS: Record<string, LucideIcon> = {
   'download': Download,
   'layout-grid': LayoutGrid,
   'lightbulb': Lightbulb,
+  'plus': Plus,
+  'target': Target,
 };
 
 type IconProps = Omit<LucideProps, 'ref'> & { id: string };
@@ -80,7 +82,7 @@ export function SymbolIcon({ id, size = 19, strokeWidth = 2, ...rest }: IconProp
   return <Icon size={size} strokeWidth={strokeWidth} aria-hidden="true" focusable="false" {...rest} />;
 }
 
-export type TileTone = 'spend' | 'committed' | 'save-1' | 'save-2' | 'save-3' | 'neutral';
+export type TileTone = 'spend' | 'committed' | 'save-1' | 'save-2' | 'save-3' | 'neutral' | 'goal';
 
 type TileProps = { symbol: string; tone?: TileTone; size?: 'sm' | 'md' | 'l'; className?: string };
 

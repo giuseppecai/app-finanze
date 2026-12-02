@@ -16,6 +16,7 @@ export async function replaceAll(db: FinanzeDB, data: DataSet): Promise<void> {
     await db.pots.bulkPut(data.pots);
     await db.reconciliations.bulkPut(data.reconciliations);
     await db.bills.bulkPut(data.bills);
+    await db.goals.bulkPut(data.goals ?? []);
   });
 }
 
@@ -35,6 +36,7 @@ export async function readAll(db: FinanzeDB): Promise<DataSet> {
       pots: await db.pots.toArray(),
       reconciliations: await db.reconciliations.toArray(),
       bills: await db.bills.orderBy('order').toArray(),
+      goals: await db.goals.toArray(),
     };
   });
 }

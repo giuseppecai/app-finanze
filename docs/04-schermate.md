@@ -32,7 +32,8 @@ Dall'alto:
 Tre sezioni con titolo grande e una riga di spiegazione, ognuna con un aspetto diverso:
 3. **Da spendere** ("Le buste per le spese di tutti i giorni"): una scheda per busta *da spendere* (Casa & Servizi compresa). Ogni riga: nome, residuo, "di € tetto" (o "oltre il tetto"), barra. Tocco → Movimenti filtrati per quella busta.
 4. **Messi da parte** (Pocket): Risparmi, salvadanai delle voci fisse e **Spese fisse** (riga che apre `/bollette`, con "N da registrare questo mese" o il prossimo addebito automatico). Bollette e abbonamenti non sono tra le buste (R16): Home ha solo **Buste** e **Messi da parte**.
-5. **Messi da parte** ("Le Pocket su Revolut", totale a destra): riquadro lilla, barra divisa in tonalità (Risparmi in accento, gli altri salvadanai in viola chiaro), elenco con importi; ultima riga "Prestiti da riavere · € 55 ›" → Prestiti (nascosta se 0; con debiti aperti aggiunge "· devi € Y"). Bollette qui non compare.
+5. **Obiettivi** ("dentro Risparmi", R27), tra le buste e Messi da parte: una riga per obiettivo aperto, con simbolo su verde chiaro, nome, "€ 20 di € 80", barra **verde che si riempie** verso il traguardo e lo stato ("€ 15 al mese fino a marzo 2027", "Raggiunto: puoi comprarlo", "Scaduto…"). Tocco → schermata Obiettivi con l'obiettivo aperto. In fondo una riga tratteggiata "+ Nuovo obiettivo" (senza obiettivi: "Metti da parte per qualcosa"). Se i Risparmi non bastano per i prenotati, avviso ambra. Nella card Messi da parte, Risparmi dice "di cui € X negli obiettivi" e apre la schermata Obiettivi.
+6. **Messi da parte** ("Le Pocket su Revolut", totale a destra): riquadro lilla, barra divisa in tonalità (Risparmi in accento, gli altri salvadanai in viola chiaro), elenco con importi; ultima riga "Prestiti da riavere · € 55 ›" → Prestiti (nascosta se 0; con debiti aperti aggiunge "· devi € Y"). Bollette qui non compare.
 
 **Pannello Confronta** (bottom sheet): sottotitolo con la data dell'ultimo confronto, campi importo in tre gruppi — **Buste** (Budget del mese), **Carte** (Quotidiano, Extra), **Pocket** (tutte quelle di "Messi da parte", ognuna con "nell'app € X" sotto il nome), riga "Su Revolut € X · Nell'app € Y", riquadro esito secondo R5 con le azioni. Al primo confronto: calibrazione della riserva.
 
@@ -75,6 +76,7 @@ Movimenti di esempio (periodo Novembre): 19 Pranzo con colleghi (Vita, 22) · 19
 - Card "Com'è andata": avanzo totale e una riga per busta (+/−).
 - "Cosa fai con i € 96?": 3 opzioni radio (R6), con dettaglio sotto il titolo. Se netto ≤ 0, al posto delle opzioni il messaggio di copertura da Risparmi.
 - Segnalazione suggerimento tetto (se applicabile) con pulsante "Porta il tetto a € 60" → Imposta.
+- Con "Tutto in Risparmi" o "Metà e metà" e almeno un obiettivo: card **"Agli obiettivi: dei € X che vanno a Risparmi"** con un campo per obiettivo (proposto vuoto = 0), riepilogo "€ Y agli obiettivi, € Z restano liberi nei Risparmi"; oltre € X avviso e Continua disattivato (R27).
 - Pulsante "Continua: assegna lo stipendio" → Inizio del mese.
 
 ## 6 · Inizio del mese (`InizioMese.dc.html`)
@@ -84,7 +86,7 @@ Percorso a **5 passi** (indicatore "Stipendio · Spese · Pocket · Buste · Gir
 1. **Stipendio**: "Quanto è arrivato?", campo "Stipendio arrivato il 27". Avanti solo con un importo valido.
 2. **Spese fisse del mese**: elenco di abbonamenti e bollette con la quota di questo mese (R16; tag Abbonamento/Bolletta, frequenza per i non mensili), riga di totale "Abbonamenti e bollette". Sotto, **Uscite fisse** (affitto) a parte, con l'importo modificabile per questo mese. In fondo "In tutto, spese fisse e uscite € X".
 3. **Le tue Pocket**: per ogni Pocket di "Messi da parte" (Risparmi, Viaggi, Regali, Spese fisse, altre) il **saldo adesso** da ricopiare da Revolut (precompilato con quello dell'app) e **questo mese**: modificabile per le Pocket con quota (Viaggi, Regali…), calcolato per Spese fisse (al netto di quello che c'è già, "Servono € X, € Y sono già nella Pocket"), "il resto" per Risparmi. "+ Aggiungi una voce fissa". Budget del mese non c'è: le buste si decidono al passo dopo.
-4. **Quanto metti nelle buste**: card scura "Ti restano per le buste € X" (= stipendio − giroconto Spese fisse − uscite − quote delle Pocket), sotto ogni busta con lo stepper, partendo dai tetti di Imposta. In fondo "Quello che avanza va a Risparmi € Y" (arancione "Le buste superano lo stipendio di € Y" se negativo). I tetti scelti diventano quelli di Imposta.
+4. **Quanto metti nelle buste**: card scura "Ti restano per le buste € X" (= stipendio − giroconto Spese fisse − uscite − quote delle Pocket), sotto ogni busta con lo stepper, partendo dai tetti di Imposta. In fondo "Quello che avanza va a Risparmi € Y" (arancione "Le buste superano lo stipendio di € Y" se negativo). I tetti scelti diventano quelli di Imposta. Sotto "Prima metti da parte", con obiettivi aperti, la card **Obiettivi**: un campo per obiettivo con la quota del mese già calcolata (R27), modificabile o 0; le quote si sottraggono da "Ti restano per le buste" come il risparmio di R21.
 5. **Giroconti da fare su Revolut**: con lo stipendio su un altro conto, prima "Lascia su Isybank € X" (nota: affitto, rata…) e "Isybank → Revolut € Y" (R17); poi righe spuntabili (R7) con destinazione, nota e importo; nota sulle carte a € 100. Pulsante "Giroconti fatti: N di M" → con tutto spuntato "Fatto: inizia il mese" (aggiorna i saldi delle Pocket a quelli ricopiati, salva i tetti, crea il periodo, R7) → Home.
 
 ## 7 · Imposta (`ModificaBuste.dc.html`, rivista)
@@ -152,3 +154,10 @@ Poi "Inizio del mese" per creare il primo periodo, e suggerimento di aggiungere 
 - **Inizia il mese, passo Spese**: un solo elenco (abbonamenti, bollette, pagamenti) in sola lettura, con totale "In tutto". In alto il pulsante **Modifica**: ogni voce diventa toccabile e apre il suo pannello (anche quelle con quota 0 questo mese e quelle sospese), più "Aggiungi una spesa fissa"; **Fine** torna all'elenco. Nessun campo importo sparso nella pagina. Le modifiche valgono da subito (anche per i mesi dopo).
 - Al passo **Pocket** "Aggiungi una Pocket" crea solo Pocket.
 - Storico, "Tutto lo stipendio": quattro parti (Spese fisse con l'affitto dentro, Pocket, Buste, Risparmi).
+
+## 11 · Obiettivi (`/obiettivi`, R27 — non c'è mockup, stesso stile)
+
+Schermata a tutto schermo. Titolo "Obiettivi" con la pillola "dentro Risparmi"; sotto "Risparmi € X · prenotati € Y · liberi € Z" (avviso ambra se i liberi sono negativi). Elenco degli obiettivi aperti (stesse righe della Home, dal più vicino alla scadenza), riga tratteggiata "+ Nuovo obiettivo", nota "Una parte dei Risparmi prenotata… Su Revolut i soldi restano in Risparmi". In fondo **Completati** ("Comprato a € 25 · 2 dic").
+
+- **Nuovo obiettivo** (pannello): simbolo modificabile (suggerito dal nome), "Cosa vuoi comprare", "Quanto costa", "Entro" (mese, dal mese aperto per 3 anni; proposto fra 3 mesi), "Metti già da parte (facoltativo)" con "Dai Risparmi liberi: € X"; anteprima verde "Circa € 30 al mese per 3 mesi, fino a febbraio 2027". Pulsante "Crea l'obiettivo".
+- **Pannello dell'obiettivo**: simbolo, nome, "€ 20 di € 80 · entro marzo 2027", barra; **Aggiungi / Togli** (importo, nota "Liberi nei Risparmi: € X. Su Revolut non sposti niente"), poi **L'ho comprato** (prezzo proposto = prenotato; "Su Revolut sposta € X da Risparmi alla carta", con cosa esce dai liberi o torna libero), **Modifica** (stesso modulo, senza "Metti già da parte"), **Elimina** (conferma: "I € 20 prenotati tornano liberi nei Risparmi").

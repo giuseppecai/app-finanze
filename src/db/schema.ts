@@ -5,10 +5,10 @@ import { DEFAULT_MONTHLY_ITEMS } from '../domain/pots';
 import { symbolFor } from '../domain/symbols';
 import { envelopeInUse } from '../domain/settings';
 import type {
-  Bill, Envelope, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction,
+  Bill, Envelope, Goal, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction,
 } from '../domain/types';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export type FinanzeDB = Dexie & {
   settings: EntityTable<Settings, 'id'>;
@@ -21,6 +21,7 @@ export type FinanzeDB = Dexie & {
   pots: EntityTable<Pot, 'id'>;
   reconciliations: EntityTable<Reconciliation, 'id'>;
   bills: EntityTable<Bill, 'id'>;
+  goals: EntityTable<Goal, 'id'>;
 };
 
 export function openDatabase(name: string): FinanzeDB {
@@ -112,6 +113,8 @@ export function openDatabase(name: string): FinanzeDB {
         });
       }
     });
+  // v7 (R27 · Obiettivi): parti dei Risparmi prenotate per una cosa da comprare entro un mese.
+  db.version(7).stores({ goals: 'id, doneAt' });
   return db;
 }
 
@@ -155,5 +158,5 @@ export function migratePeriodV3(p: Record<string, unknown>): Record<string, unkn
 
 /** Tutte le tabelle, per transazioni che le toccano tutte (seed, demo, backup). */
 export function allTables(db: FinanzeDB) {
-  return [db.settings, db.envelopes, db.periods, db.transactions, db.recurring, db.people, db.loans, db.pots, db.reconciliations, db.bills];
+  return [db.settings, db.envelopes, db.periods, db.transactions, db.recurring, db.people, db.loans, db.pots, db.reconciliations, db.bills, db.goals];
 }

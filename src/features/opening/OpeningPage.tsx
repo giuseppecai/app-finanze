@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useBills, useCurrentPeriod, useEnvelopes, useLoans, usePeople, usePeriods, usePeriodTransactions, usePots, useRecurring, useSettings } from '../../app/data';
+import { useBills, useCurrentPeriod, useEnvelopes, useGoals, useLoans, usePeople, usePeriodTransactions, usePeriods, usePots, useRecurring, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
 import { AmountField } from '../../components/AmountField';
 import { CheckRow } from '../../components/CheckRow';
@@ -27,7 +27,8 @@ import { potLines, type PotLine } from '../../domain/pots';
 import { symbolFor } from '../../domain/symbols';
 import { frequencyOf, mainRecurringEnvelope, recurringDateInPeriod, recurringQuota, savedSubscriptions } from '../../domain/recurring';
 import { accountPayments, otherAccountsRecurring, salaryAccountPlan } from '../../domain/accounts';
-import type { Bill, Cents, Envelope, IntentionOutcome, Loan, MonthlyItem, Period, Person, Recurring, Settings, Transaction } from '../../domain/types';
+import { openGoals, parseGoalAmounts, suggestedQuota } from '../../domain/goals';
+import type { Bill, Cents, Envelope, Goal, IntentionOutcome, Loan, MonthlyItem, Period, Person, Recurring, Settings, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
 import { MonthlyItemSheet } from '../settings/MonthlyItemSheet';
 
@@ -45,7 +46,8 @@ export function OpeningPage() {
   const pots = usePots();
   const people = usePeople();
   const loans = useLoans();
-  if (current === undefined || !periods || !envelopes || !settings || !recurring || !txs || !bills || !pots || !people || !loans) return null;
+  const goals = useGoals();
+  if (current === undefined || !periods || !envelopes || !settings || !recurring || !txs || !bills || !pots || !people || !loans || !goals) return null;
 
   const raw = params.get('scelta');
   const option = OPTIONS.find((o) => o === raw) ?? null;
@@ -65,10 +67,12 @@ export function OpeningPage() {
       pots={potLines(pots, settings.monthlyItems)}
       people={people}
       loans={loans}
+      goals={openGoals(goals)}
       fromClosing={{
         intention: params.get('proposito'),
         outcome: (['done', 'partly', 'no'] as const).find((o) => o === params.get('esito')) ?? null,
         keepCaps: (params.get('tieni') ?? '').split(',').filter(Boolean),
+        goalLeftovers: parseGoalAmounts(params.get('obiettivi')),
       }}
     />
   );
@@ -86,8 +90,10 @@ type Props = {
   pots: PotLine[];
   people: Person[];
   loans: Loan[];
-  /** R24, R25: quello che si è deciso alla chiusura, da salvare quando il mese inizia davvero */
-  fromClosing: { intention: string | null; outcome: IntentionOutcome | null; keepCaps: string[] };
+  /** R27: obiettivi aperti */
+  goals: Goal[];
+  /** R24, R25, R27: quello che si è deciso alla chiusura, da salvare quando il mese inizia davvero */
+  fromClosing: { intention: string | null; outcome: IntentionOutcome | null; keepCaps: string[]; goalLeftovers: Record<string, Cents> };
 };
 
 /** I passi dell'Inizio del mese: prima i numeri, poi le scelte, i giroconti solo alla fine. */
@@ -102,7 +108,7 @@ function parse(text: string, allowNegative = false): { cents: Cents | null; ok: 
   return { cents: cents === null ? null : neg ? -cents : cents, ok: cents !== null };
 }
 
-function Opening({ current, option, periods, envelopes, settings, recurring, txs, bills, pots, people, loans, fromClosing }: Props) {
+function Opening({ current, option, periods, envelopes, settings, recurring, txs, bills, pots, people, loans, goals, fromClosing }: Props) {
   const navigate = useNavigate();
   const now = today();
   const startDay = settings.periodStartDay;
@@ -125,6 +131,8 @@ function Opening({ current, option, periods, envelopes, settings, recurring, txs
   const [checked, setChecked] = useState<Set<string>>(new Set());
   /** R21: prima i risparmi (vuoto = nessun obiettivo) */
   const [goalText, setGoalText] = useState(() => (settings.savingsGoal ? amountText(settings.savingsGoal) : ''));
+  /** R27: quota di questo mese per ogni obiettivo (id → testo); assente = quella proposta */
+  const [goalQuotaTexts, setGoalQuotaTexts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -198,7 +206,17 @@ function Opening({ current, option, periods, envelopes, settings, recurring, txs
   const capsTotal = Object.values(caps).reduce((s, c) => s + c, 0);
   const goalParsed = goalText.trim() === '' ? { cents: 0, ok: true } : parse(goalText);
   const goal = goalParsed.ok ? goalParsed.cents ?? 0 : 0;
-  const goalCheck = savingsGoalCheck(available, goal, capsTotal);
+  // R27: la quota proposta tiene conto di quello che hai già prenotato, anche dagli avanzi di questa chiusura.
+  const goalQuotaRows = goals.map((g) => {
+    const proposed = suggestedQuota({ ...g, saved: g.saved + (fromClosing.goalLeftovers[g.id] ?? 0) }, target.id);
+    const text = goalQuotaTexts[g.id];
+    const parsed = text === undefined ? { cents: proposed, ok: true } : text.trim() === '' ? { cents: 0, ok: true } : parse(text);
+    return { goal: g, proposed, text: text ?? (proposed > 0 ? amountText(proposed) : ''), cents: parsed.ok ? parsed.cents ?? 0 : 0, ok: parsed.ok };
+  });
+  const goalQuotasTotal = goalQuotaRows.reduce((s, r) => s + r.cents, 0);
+  const goalQuotasOk = goalQuotaRows.every((r) => r.ok);
+  // Le quote degli obiettivi sono "prima metti da parte" come R21: stanno dentro quello che va a Risparmi.
+  const goalCheck = savingsGoalCheck(available, goal + goalQuotasTotal, capsTotal);
   const toSavings = goalCheck.savings;
 
   // 5 · Giroconti
@@ -217,7 +235,7 @@ function Opening({ current, option, periods, envelopes, settings, recurring, txs
     window.scrollTo({ top: 0 });
   }, [step]);
   const canNext =
-    step === 'salary' ? salaryOk : step === 'fixed' ? !itemInvalid : step === 'pots' ? !balancesInvalid && !itemInvalid : step === 'envelopes' ? goalParsed.ok : true;
+    step === 'salary' ? salaryOk : step === 'fixed' ? !itemInvalid : step === 'pots' ? !balancesInvalid && !itemInvalid : step === 'envelopes' ? goalParsed.ok && goalQuotasOk : true;
 
   function titleOf(item: ChecklistItem): string {
     if (item.kind === 'leave') return it.opening.leaveTitle(salaryAccount?.account.name ?? '');
@@ -262,6 +280,8 @@ function Opening({ current, option, periods, envelopes, settings, recurring, txs
         intention: fromClosing.intention,
         intentionOutcome: fromClosing.outcome,
         keepCaps: fromClosing.keepCaps,
+        goalQuotas: Object.fromEntries(goalQuotaRows.filter((r) => r.cents > 0).map((r) => [r.goal.id, r.cents])),
+        goalLeftovers: fromClosing.goalLeftovers,
       });
       navigate(routes.home, { replace: true });
     } catch (e) {
@@ -428,13 +448,30 @@ function Opening({ current, option, periods, envelopes, settings, recurring, txs
             />
             <p className="goal-field__hint">{it.insights.goalHint}</p>
           </div>
+          {goalQuotaRows.length > 0 ? (
+            <div className="card goal-field goal-quotas">
+              <p className="goal-field__title">{it.goals.openingTitle}</p>
+              {goalQuotaRows.map((r) => (
+                <AmountField
+                  key={r.goal.id}
+                  id={`goal-quota-${r.goal.id}`}
+                  label={it.goals.openingField(r.goal.name, formatEuro(r.goal.saved + (fromClosing.goalLeftovers[r.goal.id] ?? 0)), formatEuro(r.goal.target), it.goals.month(r.goal.dueMonth))}
+                  placeholder="0"
+                  value={r.text}
+                  onChange={(v) => setGoalQuotaTexts((t) => ({ ...t, [r.goal.id]: v }))}
+                  invalid={!r.ok}
+                />
+              ))}
+              <p className="goal-field__hint">{it.goals.openingHint}</p>
+            </div>
+          ) : null}
           <section className="hero" aria-label={it.opening.availableLabel}>
             <p className="hero__label">{it.opening.availableLabel}</p>
             <p className={goalCheck.forEnvelopes < 0 ? 'hero__amount hero__amount--medium is-over' : 'hero__amount hero__amount--medium'}>{formatEuro(goalCheck.forEnvelopes)}</p>
             <div className="hero-foot">
               <span>
-                {goal > 0
-                  ? it.insights.availableFootGoal(formatEuro(salary ?? 0), formatEuro(billsInfo.amount + otherRecurring + quotas.reduce((s, q) => s + q.amount, 0)), formatEuro(goal))
+                {goal + goalQuotasTotal > 0
+                  ? it.insights.availableFootGoal(formatEuro(salary ?? 0), formatEuro(billsInfo.amount + otherRecurring + quotas.reduce((s, q) => s + q.amount, 0)), formatEuro(goal + goalQuotasTotal))
                   : it.opening.availableFoot(formatEuro(salary ?? 0), formatEuro(billsInfo.amount + otherRecurring + quotas.reduce((s, q) => s + q.amount, 0)))}
               </span>
             </div>

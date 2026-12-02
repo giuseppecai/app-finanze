@@ -6,6 +6,7 @@ import { ToastHost } from './components/Toast';
 import { BillsPage } from './features/bills/BillsPage';
 import { ClosingPage } from './features/closing/ClosingPage';
 import { EntryPage } from './features/entry/EntryPage';
+import { GoalsPage } from './features/goals/GoalsPage';
 import { HistoryPage } from './features/history/HistoryPage';
 import { HomePage } from './features/home/HomePage';
 import { LoansPage } from './features/loans/LoansPage';
@@ -35,6 +36,7 @@ export function App() {
           <Route path={routes.onboarding} element={<OnboardingPage />} />
           <Route path={routes.bills} element={<BillsPage />} />
           <Route path={routes.backup} element={<BackupPage />} />
+          <Route path={routes.goals} element={<GoalsPage />} />
           <Route path={routes.howItWorks} element={<HowItWorksPage />} />
           <Route path={routes.casa} element={<Navigate to={routes.bills} replace />} />
         </Route>

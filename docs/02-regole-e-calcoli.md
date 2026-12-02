@@ -506,6 +506,36 @@ Busta tolta da Imposta a mese aperto: i soldi assegnati contano come il riporto,
 
 Esempio (fixture Novembre): entrata Interessi € 1,12 → da assegnare € 1,12. Assegno € 1,00 a Trasporti (tetto 100, speso 62) → messo **101**, residuo **39**, da assegnare **€ 0,12**, Puoi ancora spendere **€ 232,12** come prima. Assegnare € 1,13 → rifiutato.
 
+## R27 · Obiettivi
+
+Un **obiettivo** è una cosa da comprare entro un mese ("Videogioco, € 80, entro marzo"). Non è una busta né una Pocket: è una **parte dei Risparmi prenotata** per quella cosa. Su Revolut i soldi restano nella Pocket Risparmi (nessuna Pocket nuova, nessun giroconto in più); l'app tiene il conto di quanto è prenotato.
+
+`Goal`: nome, simbolo, `target` (quanto costa), `dueMonth` (il mese entro cui, cioè l'id del periodo: "marzo 2027" = `2027-03`), `saved` (quanto è già prenotato), `doneAt` (comprato o chiuso).
+
+```
+prenotati       = Σ saved degli obiettivi aperti
+Risparmi liberi = saldo Risparmi nell'app − prenotati
+mesi            = mesi da P a dueMonth compresi = monthsBetween(P, dueMonth) + 1     (P = il mese che inizia)
+mancano         = max(0, target − saved)
+quota proposta  = 0 se mancano = 0 o mesi < 1 (scaduto);
+                  altrimenti min(mancano, ceil all'euro(mancano / mesi))
+```
+
+**Come entrano i soldi** (sempre dentro Risparmi, cambia solo la prenotazione):
+- **Quota del mese**, a "Inizia il mese", passo Buste, sotto "Prima metti da parte": una riga per obiettivo con la quota proposta, modificabile (anche 0). Le quote fanno parte di quello che va a Risparmi: `restano per le buste = disponibile − prima metti da parte − Σ quote`, e se le buste se le mangiano vale l'avviso di R21 (`eroso = max(0, prima metti da parte + Σ quote − Risparmi)`). Se un mese metti di più, la quota dei mesi dopo scende da sola; se salti, sale.
+- **Avanzi delle buste**, alla chiusura: con "Tutto in Risparmi" o "Metà e metà", per ogni obiettivo si sceglie quanto della parte che va a Risparmi prenotare (proposto 0). `Σ ≤ parte che va a Risparmi`. Con "Lascia nel Budget" o in deficit non si prenota niente.
+- **Quando vuoi**, dall'obiettivo: **Aggiungi** (da Risparmi liberi, al massimo quanto sono liberi) e **Togli** (torna libero, al massimo `saved`).
+
+**Stato** (con C = il mese aperto): `raggiunto` se `saved ≥ target`; `scaduto` se `C > dueMonth` e non raggiunto (l'app propone di spostare la data); altrimenti `€ quota al mese fino a ‹mese›`, con la quota proposta per il mese dopo C.
+
+**L'ho comprato**: si scrive quanto è costato davvero (proposto `saved`). Il saldo Risparmi nell'app scende di quell'importo, l'obiettivo si chiude (`doneAt`, `spent`) e passa tra i completati. Se è costato più di `saved`, la differenza esce dai Risparmi liberi; se meno, l'avanzo torna libero. Su Revolut: "Sposta € X da Risparmi alla carta". Non è un movimento delle buste: non tocca "speso", Movimenti né Storico.
+
+**Elimina**: l'obiettivo sparisce e i suoi soldi tornano liberi nei Risparmi (il saldo non cambia).
+
+Se i Risparmi scendono sotto i prenotati (per un prestito, un Confronta…), in Home compare "I Risparmi non bastano per gli obiettivi: mancano € X".
+
+Esempio: a dicembre crei "Videogioco", € 80, entro marzo 2027, e prenoti subito € 20 dai Risparmi liberi. A "Inizia gennaio": mesi = gennaio, febbraio, marzo = 3, mancano 60 → **quota € 20**. Se a gennaio metti € 30 → a febbraio mancano 30, mesi 2 → **€ 15**. Con € 80 e niente prenotato: mancano 80, mesi 3 → 26,67 → **€ 27** (poi 27, poi l'ultimo mese **€ 26**). Alla chiusura di gennaio, con € 96 di avanzi e "Tutto in Risparmi", puoi prenotarne fino a 96. Comprato a € 75 con 80 prenotati → Risparmi − 75, e i 5 in più tornano liberi.
+
 ## Nomi (R7, R16 · glossario)
 
 Da M10 l'app usa un nome solo per ogni cosa:
@@ -516,5 +546,6 @@ Da M10 l'app usa un nome solo per ogni cosa:
 | **Pocket** | soldi messi da parte su Revolut (Risparmi, Spese fisse, Viaggi…); una Pocket può avere una **quota** mensile | "voce fissa" di tipo salvadanaio |
 | **Spese fisse** | tutto quello che si paga ogni mese: bollette e abbonamenti (dalla Pocket Spese fisse) e **pagamenti** come l'affitto (direttamente dallo stipendio) | per l'affitto: "uscite fisse", "voce fissa" di tipo uscita |
 | **Risparmi** | la Pocket di quello che resta (e dell'obiettivo, R21) | — |
+| **Obiettivo** | una cosa da comprare entro un mese: una parte dei Risparmi prenotata, con una quota al mese (R27) | — |
 
 "Voce fissa" non compare più nell'interfaccia (nel codice resta `MonthlyItem`). In Imposta, **Come funziona** spiega il modello in 5 righe con questo glossario.

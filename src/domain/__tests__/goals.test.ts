@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyGoalReservations, doneGoals, freeSavings, goalProgress, goalStatus, monthsLeft, moveGoalMoney, openGoals,
+  planPurchase, reservedTotal, suggestedQuota, validateGoal,
+} from '../goals';
+import type { Goal } from '../types';
+
+const goal = (over: Partial<Goal> = {}): Goal => ({
+  id: 'g', name: 'Videogioco', target: 8000, dueMonth: '2027-03', saved: 0, createdAt: '2026-12-02T10:00:00Z', doneAt: null, ...over,
+});
+
+describe('R27 · Obiettivi', () => {
+  it('mesi da gennaio a marzo compresi = 3; scaduto se il mese è dopo', () => {
+    expect(monthsLeft('2027-03', '2027-01')).toBe(3);
+    expect(monthsLeft('2027-03', '2027-03')).toBe(1);
+    expect(monthsLeft('2027-03', '2027-04')).toBe(0);
+  });
+
+  it('esempio: € 80 entro marzo, 20 già prenotati → a gennaio quota € 20', () => {
+    expect(suggestedQuota(goal({ saved: 2000 }), '2027-01')).toBe(2000);
+  });
+
+  it('esempio: a gennaio ne metti 30 → a febbraio mancano 30 su 2 mesi → € 15', () => {
+    expect(suggestedQuota(goal({ saved: 5000 }), '2027-02')).toBe(1500);
+  });
+
+  it('esempio: € 80 da zero → 27, 27, poi l\'ultimo mese 26 (all\'euro per eccesso, mai oltre quanto manca)', () => {
+    const jan = suggestedQuota(goal(), '2027-01');
+    const feb = suggestedQuota(goal({ saved: jan }), '2027-02');
+    const mar = suggestedQuota(goal({ saved: jan + feb }), '2027-03');
+    expect([jan, feb, mar]).toEqual([2700, 2700, 2600]);
+  });
+
+  it('quota 0 se raggiunto o scaduto', () => {
+    expect(suggestedQuota(goal({ saved: 8000 }), '2027-01')).toBe(0);
+    expect(suggestedQuota(goal(), '2027-04')).toBe(0);
+  });
+
+  it('stato: raggiunto, scaduto, "€ X al mese" per il mese dopo quello aperto', () => {
+    expect(goalStatus(goal({ saved: 8000 }), '2027-01')).toEqual({ kind: 'reached' });
+    expect(goalStatus(goal(), '2027-04')).toEqual({ kind: 'overdue' });
+    // a dicembre, con 20 prenotati: gennaio–marzo, 60 / 3 = 20
+    expect(goalStatus(goal({ saved: 2000 }), '2026-12')).toEqual({ kind: 'saving', quota: 2000, months: 3 });
+    // marzo è il mese aperto: manca tutto adesso
+    expect(goalStatus(goal({ saved: 5000 }), '2027-03')).toEqual({ kind: 'saving', quota: 3000, months: 0 });
+  });
+
+  it('prenotati e Risparmi liberi (solo gli obiettivi aperti contano)', () => {
+    const goals = [goal({ saved: 2000 }), goal({ id: 'h', saved: 1000 }), goal({ id: 'x', saved: 5000, doneAt: '2027-01-01' })];
+    expect(reservedTotal(goals)).toBe(3000);
+    expect(freeSavings(229899, goals)).toBe(226899);
+    expect(freeSavings(2000, goals)).toBe(-1000);
+  });
+
+  it('aggiungi dai liberi, togli fino a quanto prenotato', () => {
+    expect(moveGoalMoney({ saved: 2000 }, 1000, 'add', 5000)).toEqual({ saved: 3000 });
+    expect(moveGoalMoney({ saved: 2000 }, 6000, 'add', 5000)).toEqual({ error: 'notEnoughFree' });
+    expect(moveGoalMoney({ saved: 2000 }, 2000, 'remove', 0)).toEqual({ saved: 0 });
+    expect(moveGoalMoney({ saved: 2000 }, 2001, 'remove', 0)).toEqual({ error: 'notEnoughSaved' });
+    expect(moveGoalMoney({ saved: 2000 }, 0, 'add', 5000)).toEqual({ error: 'invalidAmount' });
+  });
+
+  it('esempio: comprato a € 75 con 80 prenotati → Risparmi − 75, 5 tornano liberi', () => {
+    expect(planPurchase({ saved: 8000 }, 7500)).toEqual({ savingsDelta: -7500, fromFree: 0, backToFree: 500 });
+    expect(planPurchase({ saved: 8000 }, 9000)).toEqual({ savingsDelta: -9000, fromFree: 1000, backToFree: 0 });
+  });
+
+  it('prenotazioni a inizio mese: quote + avanzi, avanzi non oltre quanto va a Risparmi', () => {
+    const goals = [goal({ saved: 2000 }), goal({ id: 'h', saved: 0 }), goal({ id: 'x', doneAt: '2027-01-01' })];
+    expect(applyGoalReservations(goals, { g: 2000 }, { g: 1000, h: 500 }, 9600)).toEqual({ g: 5000, h: 500 });
+    expect(applyGoalReservations(goals, { x: 500 }, {}, 0)).toEqual({});
+    expect(() => applyGoalReservations(goals, {}, { g: 9700 }, 9600)).toThrow();
+    expect(() => applyGoalReservations(goals, {}, { g: 100 }, -500)).toThrow();
+    expect(() => applyGoalReservations(goals, { g: -1 }, {}, 0)).toThrow();
+  });
+
+  it('ordine: aperti dal più vicino alla scadenza, completati dal più recente', () => {
+    const goals = [goal({ id: 'a', dueMonth: '2027-06' }), goal({ id: 'b', dueMonth: '2027-02' }), goal({ id: 'c', doneAt: '2027-01-02' }), goal({ id: 'd', doneAt: '2027-02-02' })];
+    expect(openGoals(goals).map((g) => g.id)).toEqual(['b', 'a']);
+    expect(doneGoals(goals).map((g) => g.id)).toEqual(['d', 'c']);
+  });
+
+  it('controlli: nome, costo > 0, mese non passato', () => {
+    expect(validateGoal({ name: ' ', target: 100, dueMonth: '2027-03' }, '2026-12')).toBe('name');
+    expect(validateGoal({ name: 'X', target: 0, dueMonth: '2027-03' }, '2026-12')).toBe('target');
+    expect(validateGoal({ name: 'X', target: 100, dueMonth: '2026-11' }, '2026-12')).toBe('dueMonth');
+    expect(validateGoal({ name: 'X', target: 100, dueMonth: '2026-12' }, '2026-12')).toBeNull();
+  });
+
+  it('barra: saved / target, tra 0 e 1', () => {
+    expect(goalProgress(goal({ saved: 2000 }))).toBe(0.25);
+    expect(goalProgress(goal({ saved: 9000 }))).toBe(1);
+  });
+});
+
+describe('R27 · avanzi agli obiettivi nell\'indirizzo', () => {
+  it('andata e ritorno; zeri e pezzi non validi si ignorano', async () => {
+    const { encodeGoalAmounts, parseGoalAmounts } = await import('../goals');
+    expect(encodeGoalAmounts({ 'goal-a': 1000, b: 0, 'c-1': 500 })).toBe('goal-a:1000,c-1:500');
+    expect(parseGoalAmounts('goal-a:1000,c-1:500')).toEqual({ 'goal-a': 1000, 'c-1': 500 });
+    expect(parseGoalAmounts('x:abc,y:-5,:3,z:0')).toEqual({});
+    expect(parseGoalAmounts(null)).toEqual({});
+  });
+});

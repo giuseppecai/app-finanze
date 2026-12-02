@@ -3,7 +3,7 @@
 import { calendarPeriodById } from '../domain/periods';
 import { withDefaultSymbol } from '../domain/symbols';
 import type {
-  Bill, Card, Cents, Envelope, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction,
+  Bill, Card, Cents, Envelope, Goal, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction,
 } from '../domain/types';
 
 export const DEMO_TODAY = '2026-11-19';
@@ -20,6 +20,8 @@ export interface DataSet {
   pots: Pot[];
   reconciliations: Reconciliation[];
   bills: Bill[];
+  /** R27 (schema v7): assente nei dati creati prima */
+  goals: Goal[];
 }
 
 const eur = (v: number): Cents => Math.round(v * 100);
@@ -250,6 +252,10 @@ function buildDemoDataRaw(): DataSet {
       },
     ],
     bills: demoBills(),
+    // R27: un obiettivo di esempio, € 80 entro marzo con € 20 già prenotati nei Risparmi
+    goals: [
+      { id: 'goal-videogioco', name: 'Videogioco', icon: 'gamepad-2', target: eur(80), dueMonth: '2027-03', saved: eur(20), createdAt: '2026-11-10T18:00:00.000Z', doneAt: null },
+    ],
   };
 }
 

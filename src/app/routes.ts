@@ -12,6 +12,8 @@ export const routes = {
   onboarding: '/benvenuto',
   bills: '/bollette',
   backup: '/backup',
+  /** R27 · obiettivi: cose da comprare con una parte dei Risparmi */
+  goals: '/obiettivi',
   /** il metodo in 5 righe e i nomi (M10) */
   howItWorks: '/come-funziona',
   /** vecchio indirizzo di Bollette (prima stava dentro Casa & Servizi) */

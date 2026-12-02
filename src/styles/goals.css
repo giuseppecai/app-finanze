@@ -1,0 +1,74 @@
+/* R27 · Obiettivi: verde "verso il traguardo" (la barra si RIEMPIE), diverso dalle buste (viola, si svuotano)
+   e dalle Pocket (lilla, solo saldo). */
+.tile--goal { background: var(--money-in-soft); color: var(--money-in); }
+
+.goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.goal-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 12px 12px 12px;
+  border: none;
+  border-radius: var(--r-row);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.goal-row:active { background: var(--surface-press); }
+.goal-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.goal-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.goal-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
+.goal-amt { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.goal-bar { display: block; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.goal-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--money-in); transition: width 250ms var(--ease-out); }
+.goal-status { font-size: 12.5px; color: var(--text-muted); }
+.goal-status.is-reached { color: var(--done-text); font-weight: 600; }
+.goal-status.is-overdue { color: var(--state-low-text); font-weight: 600; }
+.goal-chev { flex: none; color: var(--text-muted); }
+
+/* riga "+ Nuovo obiettivo" / vuota */
+.goal-add {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--r-row);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.goal-add:active { background: var(--surface-sunk); }
+.goal-add__text { display: flex; flex-direction: column; gap: 2px; }
+.goal-add__title { font-weight: 600; color: var(--money-in); }
+.goal-add__detail { font-size: 12.5px; color: var(--text-muted); }
+
+.goals-warn { margin-top: 8px; padding: 10px 12px; border-radius: var(--r-row); background: var(--state-low-soft); color: var(--state-low-text); font-size: 13px; font-weight: 560; }
+
+/* schermata Obiettivi */
+.goals-summary { font-size: 14px; color: var(--text-muted); }
+.goals-done { list-style: none; margin: 0; padding: 0; }
+.goals-done li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; }
+.goals-done li + li { border-top: 1px solid var(--line-soft); }
+.goals-done .goal-name { font-weight: 520; }
+.goals-done small { display: block; font-size: 12.5px; color: var(--text-muted); }
+
+/* pannello di un obiettivo */
+.goal-sheet__bar { height: 10px; }
+.goal-sheet__note { font-size: 13px; color: var(--text-muted); }
+.goal-sheet__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.goal-month { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-row, 14px); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.goal-preview { font-size: 14px; font-weight: 560; color: var(--money-in); }
+
+/* chiusura e inizio del mese: quote e avanzi per gli obiettivi */
+.goal-closing { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.goal-quotas { display: flex; flex-direction: column; gap: 12px; }
+.goal-field__title { font-size: 15px; font-weight: 640; }

@@ -16,11 +16,12 @@ import { otherAccountsRecurring } from '../domain/accounts';
 import { cleanIntention } from '../domain/insights';
 import { potDeltaOf } from '../domain/pots';
 import { assignToEnvelope } from '../domain/envelopes';
+import { applyGoalReservations, freeSavings, moveGoalMoney, planPurchase, validateGoal } from '../domain/goals';
 import {
   applyRepayment, canDeleteLoan, createLoanEntry, deleteLoanEntry, savingsEffect, undoRepayment as undoLoanAllocations,
 } from '../domain/loans';
 import type {
-  Bill, Card, Cents, Envelope, IntentionOutcome, ISODate, Loan, LoanDirection, MonthlyItem, OtherAccount, Period, Person, Pot, PotId, Reconciliation, Recurring, Settings, Transaction,
+  Bill, Card, Cents, Envelope, Goal, IntentionOutcome, ISODate, Loan, LoanDirection, MonthlyItem, OtherAccount, Period, Person, Pot, PotId, Reconciliation, Recurring, Settings, Transaction,
 } from '../domain/types';
 import type { FinanzeDB } from './schema';
 
@@ -140,6 +141,78 @@ export async function assignUnassigned(db: FinanzeDB, envelopeId: string, amount
   });
 }
 
+// ── Obiettivi (R27) ──────────────────────────────────────────────────────────
+
+export interface GoalInput {
+  id?: string;
+  name: string;
+  icon?: string;
+  target: Cents;
+  dueMonth: string;
+  /** solo creando: quanto prenotare subito dai Risparmi liberi */
+  reserveNow?: Cents;
+}
+
+async function savingsBalance(db: FinanzeDB): Promise<Cents> {
+  return (await db.pots.get('savings'))?.balance ?? 0;
+}
+
+/** Crea o modifica un obiettivo. `firstMonth` = il mese aperto (non si sceglie un mese passato). */
+export async function saveGoal(db: FinanzeDB, input: GoalInput, firstMonth: string): Promise<Goal> {
+  const error = validateGoal(input, firstMonth);
+  if (error) throw new Error(`Obiettivo non valido: ${error}`);
+  return db.transaction('rw', [db.goals, db.pots], async () => {
+    const existing = input.id ? await db.goals.get(input.id) : undefined;
+    if (existing) {
+      const patch = { name: input.name.trim(), icon: input.icon ?? existing.icon, target: input.target, dueMonth: input.dueMonth };
+      await db.goals.update(existing.id, patch);
+      return { ...existing, ...patch };
+    }
+    let saved = 0;
+    if (input.reserveNow && input.reserveNow > 0) {
+      const free = freeSavings(await savingsBalance(db), await db.goals.toArray());
+      const r = moveGoalMoney({ saved: 0 }, input.reserveNow, 'add', free);
+      if ('error' in r) throw new Error(r.error);
+      saved = r.saved;
+    }
+    const goal: Goal = {
+      id: newId(), name: input.name.trim(), icon: input.icon, target: input.target, dueMonth: input.dueMonth,
+      saved, createdAt: nowISO(), doneAt: null,
+    };
+    await db.goals.add(goal);
+    return goal;
+  });
+}
+
+/** Aggiungi (dai Risparmi liberi) o togli (tornano liberi): cambia solo la prenotazione, non il saldo. */
+export async function moveGoal(db: FinanzeDB, id: string, amount: Cents, direction: 'add' | 'remove'): Promise<void> {
+  await db.transaction('rw', [db.goals, db.pots], async () => {
+    const goal = await db.goals.get(id);
+    if (!goal || goal.doneAt !== null) throw new Error('Obiettivo mancante');
+    const free = freeSavings(await savingsBalance(db), await db.goals.toArray());
+    const r = moveGoalMoney(goal, amount, direction, free);
+    if ('error' in r) throw new Error(r.error);
+    await db.goals.update(id, { saved: r.saved });
+  });
+}
+
+/** "L'ho comprato": Risparmi scende del prezzo, l'obiettivo passa tra i completati. */
+export async function purchaseGoal(db: FinanzeDB, id: string, price: Cents): Promise<void> {
+  if (!Number.isInteger(price) || price <= 0) throw new Error('Prezzo non valido');
+  await db.transaction('rw', [db.goals, db.pots], async () => {
+    const goal = await db.goals.get(id);
+    if (!goal || goal.doneAt !== null) throw new Error('Obiettivo mancante');
+    const plan = planPurchase(goal, price);
+    await adjustPot(db, 'savings', plan.savingsDelta);
+    await db.goals.update(id, { doneAt: nowISO(), spent: price });
+  });
+}
+
+/** Elimina: i soldi prenotati tornano liberi nei Risparmi (il saldo non cambia). */
+export async function deleteGoal(db: FinanzeDB, id: string): Promise<void> {
+  await db.goals.delete(id);
+}
+
 // ── Abbonamenti ───────────────────────────────────────────────────────────────
 
 /**
@@ -185,6 +258,10 @@ export interface StartPeriodInput {
   intentionOutcome?: IntentionOutcome | null;
   /** R25: buste per cui alla chiusura si è scelto "Tieni il tetto" */
   keepCaps?: string[];
+  /** R27: quota di questo mese per ogni obiettivo (id → centesimi), prenotata nei Risparmi */
+  goalQuotas?: Record<string, Cents>;
+  /** R27: parte degli avanzi che va a Risparmi prenotata per ogni obiettivo (alla chiusura) */
+  goalLeftovers?: Record<string, Cents>;
   today: ISODate;
 }
 
@@ -217,7 +294,7 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
   }
   return db.transaction(
     'rw',
-    [db.settings, db.envelopes, db.periods, db.transactions, db.recurring, db.pots, db.bills],
+    [db.settings, db.envelopes, db.periods, db.transactions, db.recurring, db.pots, db.bills, db.goals],
     async () => {
       const [settings, envelopes, periods, recurrings, bills] = await Promise.all([
         getSettings(db),
@@ -308,6 +385,10 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
         patch.capKept = { ...(settings.capKept ?? {}), ...Object.fromEntries(input.keepCaps.map((id) => [id, closed!.id])) };
       }
       await db.settings.update('settings', patch);
+
+      // R27: quote del mese e avanzi prenotati per gli obiettivi (i soldi sono già in Risparmi).
+      const reserved = applyGoalReservations(await db.goals.toArray(), input.goalQuotas ?? {}, input.goalLeftovers ?? {}, closing?.savingsDelta ?? 0);
+      for (const [id, saved] of Object.entries(reserved)) await db.goals.update(id, { saved });
 
       // Abbonamenti già maturati nel periodo nuovo (es. un addebito il 27).
       const due = dueCharges(await db.recurring.toArray(), period, [], input.today);

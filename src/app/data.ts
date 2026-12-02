@@ -2,7 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
 import { currentPeriod } from '../domain/periods';
-import type { Bill, Envelope, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction } from '../domain/types';
+import type { Bill, Envelope, Goal, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction } from '../domain/types';
 
 /** `undefined` finché i dati non sono caricati. */
 export function useSettings(): Settings | undefined {
@@ -61,6 +61,11 @@ export function useBills(): Bill[] | undefined {
 
 export function usePots(): Pot[] | undefined {
   return useLiveQuery(() => db.pots.toArray());
+}
+
+/** R27 · tutti gli obiettivi (aperti e completati) */
+export function useGoals(): Goal[] | undefined {
+  return useLiveQuery(() => db.goals.toArray());
 }
 
 export function useLoans(): Loan[] | undefined {

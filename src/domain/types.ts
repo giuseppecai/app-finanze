@@ -211,6 +211,28 @@ export interface MonthlyItem {
   payFrom?: string | null;
 }
 
+/**
+ * R27 · Obiettivo: una cosa da comprare entro un mese. È una parte dei Risparmi prenotata
+ * (su Revolut i soldi restano nella Pocket Risparmi): `saved` è dentro il saldo di Risparmi.
+ */
+export interface Goal {
+  id: string;
+  name: string;
+  /** simbolo (nome icona Lucide) */
+  icon?: string;
+  /** quanto costa */
+  target: Cents;
+  /** il mese entro cui (id del periodo, 'YYYY-MM') */
+  dueMonth: PeriodId;
+  /** quanto è già prenotato nei Risparmi */
+  saved: Cents;
+  createdAt: string;
+  /** comprato (o chiuso): da qui è tra i completati */
+  doneAt: string | null;
+  /** quanto è costato davvero */
+  spent?: Cents;
+}
+
 export interface Pot {
   id: PotId;
   name: string;

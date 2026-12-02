@@ -64,6 +64,8 @@ export function parseBackup(text: string): BackupFile {
     pots: (pots.some((p) => p.id === 'bills') ? pots : [...pots, { id: 'bills', name: 'Spese fisse', balance: 0 }]).map(withSymbol),
     reconciliations: arr(d.reconciliations, 'confronti'),
     bills: d.bills === undefined ? [] : arr(d.bills, 'bollette').map(({ envelopeId: _unused, ...b }) => b),
+    // v5 → v6: obiettivi (R27)
+    goals: d.goals === undefined ? [] : arr(d.goals, 'obiettivi'),
   } as unknown as DataSet;
   return { app: BACKUP_APP, schemaVersion: SCHEMA_VERSION, exportedAt: String(raw.exportedAt ?? ''), data };
 }
