@@ -993,7 +993,7 @@ export const it = {
     helpTitle: 'Aiuto',
     howSteps: [
       'Lo stipendio arriva una volta al mese: a inizio mese decidi dove va ogni euro.',
-      'Prima le spese fisse (affitto, bollette, abbonamenti), i risparmi e le Pocket per i tuoi obiettivi.',
+      'Prima le spese fisse (affitto, bollette, abbonamenti), le Pocket, i risparmi e le quote per i tuoi obiettivi.',
       'Quello che resta va nelle buste: i soldi per le spese di tutti i giorni, nel Budget del mese.',
       'A ogni pagamento registri importo e busta. Una volta a settimana confronti con Revolut.',
       'A fine mese chiudi: guardi com’è andata, decidi cosa fare dell’avanzo e scegli un proposito.',
@@ -1004,7 +1004,8 @@ export const it = {
       ['Pocket', 'Soldi messi da parte su Revolut: Risparmi, Spese fisse, Viaggi… Una Pocket può avere una quota al mese.'],
       ['Spese fisse', 'Tutto quello che paghi ogni mese: bollette e abbonamenti (dalla Pocket Spese fisse, con un solo giroconto a inizio mese) e pagamenti come l’affitto (direttamente dallo stipendio).'],
       ['Risparmi', 'La Pocket di quello che resta, e del risparmio che decidi prima delle buste.'],
-      ['Da assegnare', 'Entrate del mese (interessi, metà dell’avanzo) non ancora in una busta: contano in Puoi ancora spendere.'],
+      ['Obiettivo', 'Una cosa da comprare entro un mese: una parte dei Risparmi prenotata, con una quota al mese. Su Revolut i soldi restano in Risparmi.'],
+      ['Da assegnare', 'Entrate del mese (interessi, metà dell’avanzo) non ancora in una busta: contano in Puoi ancora spendere e da Home le metti in una busta con Assegna.'],
       ['Riserva delle carte', 'La parte dei soldi sulle carte che non è di nessuna busta: serve solo al Confronta.'],
     ] as [string, string][],
   },

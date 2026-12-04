@@ -3,6 +3,12 @@
 .tile--goal { background: var(--money-in-soft); color: var(--money-in); }
 
 .goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* le righe degli obiettivi in un'unica card (come le buste); la riga per aggiungerne uno resta fuori */
+.goal-card { list-style: none; margin: 0; padding: 0; display: grid; border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.goal-card > li { position: relative; }
+.goal-card > li + li::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--line-soft); }
+.goal-card .goal-row { border-radius: 0; background: transparent; }
+.goal-card .goal-row:active { background: var(--surface-press); }
 .goal-row {
   width: 100%;
   display: flex;
@@ -72,3 +78,7 @@
 .goal-closing { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
 .goal-quotas { display: flex; flex-direction: column; gap: 12px; }
 .goal-field__title { font-size: 15px; font-weight: 640; }
+
+/* con obiettivi già presenti: un link compatto "+ Nuovo obiettivo" invece della riga grande */
+.goal-add.goal-add--compact { width: auto; margin-top: 4px; min-height: 44px; padding: 0 4px; border: none; gap: 8px; font-weight: 600; color: var(--money-in); }
+.goal-add.goal-add--compact:active { background: transparent; opacity: .7; }

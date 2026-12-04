@@ -53,22 +53,22 @@ export function GoalsPage() {
       <p className="goals-summary">{it.goals.summary(formatEuro(savings), formatEuro(reserved), formatEuro(free))}</p>
       {free < 0 ? <p className="goals-warn" role="status">{it.goals.notEnough(formatEuro(-free))}</p> : null}
 
-      <ul className="goal-list">
-        {active.map((g) => (
-          <li key={g.id}>
-            <GoalRow goal={g} current={current} onClick={() => setParams({ obiettivo: g.id }, { replace: true })} />
-          </li>
-        ))}
-        <li>
-          <button type="button" className="goal-add" onClick={() => setParams({ nuovo: '1' }, { replace: true })}>
-            <Tile symbol="plus" tone="goal" />
-            <span className="goal-add__text">
-              <span className="goal-add__title">{active.length === 0 ? it.goals.emptyTitle : it.goals.newGoal}</span>
-              <span className="goal-add__detail">{it.goals.emptyDetail}</span>
-            </span>
-          </button>
-        </li>
-      </ul>
+      {active.length > 0 ? (
+        <ul className="goal-card">
+          {active.map((g) => (
+            <li key={g.id}>
+              <GoalRow goal={g} current={current} onClick={() => setParams({ obiettivo: g.id }, { replace: true })} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <button type="button" className="goal-add" onClick={() => setParams({ nuovo: '1' }, { replace: true })}>
+        <Tile symbol="plus" tone="goal" />
+        <span className="goal-add__text">
+          <span className="goal-add__title">{active.length === 0 ? it.goals.emptyTitle : it.goals.newGoal}</span>
+          <span className="goal-add__detail">{it.goals.emptyDetail}</span>
+        </span>
+      </button>
       <p className="muted-note">{it.goals.intro}</p>
 
       {done.length > 0 ? (

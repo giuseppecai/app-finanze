@@ -92,12 +92,12 @@
 /* ── Scelta persona (inserimento in modalità Prestito) ────── */
 
 .person-picker { display: flex; flex-direction: column; gap: 8px; }
-.person-picker__list { display: flex; flex-wrap: wrap; gap: 8px; }
-.person-picker__option { min-width: 104px; }
+.person-picker__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.person-picker__option { min-width: 0; }
 
 .person-picker__add {
-  min-height: 56px;
-  padding: 0 16px;
+  min-height: 48px;
+  padding: 0 12px;
   border: 1px dashed var(--neutral-bar);
   border-radius: var(--radius-row);
   background: transparent;

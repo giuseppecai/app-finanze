@@ -4,7 +4,7 @@ import { useBills, useCurrentPeriod, useEnvelopes, useGoals, useLastReconciliati
 import { routes } from '../../app/routes';
 import { EnvelopeRow } from '../../components/EnvelopeRow';
 import { GoalRow } from '../../components/GoalRow';
-import { IconCalendar, IconCompare } from '../../components/icons';
+import { IconCalendar, IconCompare, IconPlus } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { useCountUp } from '../../components/motion';
 import { PotsCard } from '../../components/PotsCard';
@@ -99,20 +99,26 @@ function GoalsSection({ goals, current, savings }: { goals: Goal[]; current: str
   return (
     <section className="sec" aria-labelledby="goals-title">
       <SectionHead id="goals-title" title={it.goals.title} tag={it.goals.homeTag} />
-      <ul className="goal-list">
-        {active.map((g) => (
-          <li key={g.id}><GoalRow goal={g} current={current} to={`${routes.goals}?obiettivo=${encodeURIComponent(g.id)}`} /></li>
-        ))}
-        <li>
-          <Link to={`${routes.goals}?nuovo=1`} className="goal-add">
-            <Tile symbol="plus" tone="goal" />
-            <span className="goal-add__text">
-              <span className="goal-add__title">{active.length === 0 ? it.goals.emptyTitle : it.goals.newGoal}</span>
-              {active.length === 0 ? <span className="goal-add__detail">{it.goals.emptyDetail}</span> : null}
-            </span>
+      {active.length > 0 ? (
+        <>
+          <ul className="goal-card">
+            {active.map((g) => (
+              <li key={g.id}><GoalRow goal={g} current={current} to={`${routes.goals}?obiettivo=${encodeURIComponent(g.id)}`} /></li>
+            ))}
+          </ul>
+          <Link to={`${routes.goals}?nuovo=1`} className="goal-add goal-add--compact">
+            <IconPlus size={18} />{it.goals.newGoal}
           </Link>
-        </li>
-      </ul>
+        </>
+      ) : (
+        <Link to={`${routes.goals}?nuovo=1`} className="goal-add">
+          <Tile symbol="plus" tone="goal" />
+          <span className="goal-add__text">
+            <span className="goal-add__title">{it.goals.emptyTitle}</span>
+            <span className="goal-add__detail">{it.goals.emptyDetail}</span>
+          </span>
+        </Link>
+      )}
       {free < 0 && active.length > 0 ? <p className="goals-warn" role="status">{it.goals.notEnough(formatEuro(-free))}</p> : null}
     </section>
   );

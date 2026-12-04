@@ -232,7 +232,13 @@
 
 /* Riga busta "da spendere": card bianca, barra = quanto RESTA.
    Stati (classe is-*): ok · low ambra · empty svuotata · over sforata · committed (grigia) */
-.env-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* Un'unica card con filetti, come gli elenchi di Imposta e Spese fisse: pagina più corta e più calma. */
+.env-list { list-style: none; margin: 0; padding: 0; display: grid; border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+/* filetto che parte dal testo, non dal simbolo (come iOS) */
+.env-list > li { position: relative; }
+.env-list > li + li::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--line-soft); }
+.env-list .env { border-radius: 0; background: transparent; }
+.env-list .env:active { background: var(--surface-press); }
 .env {
   display: flex;
   align-items: center;
@@ -704,8 +710,8 @@
 .pace-tile__k { font-size: 13px; font-weight: 500; color: var(--text-muted); }
 .pace-tile__v { font-size: var(--fs-amount-l); font-weight: 680; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .pace-tile__n { font-size: 12.5px; color: var(--text-muted); }
-.pace-tile.is-over { background: var(--state-over-soft); }
-.pace-tile.is-over .pace-tile__k, .pace-tile.is-over .pace-tile__v { color: var(--state-over-text); }
+/* oltre la quota di oggi: l'arancione solo sull'importo, il riquadro resta bianco (non compete con "Puoi ancora spendere") */
+.pace-tile.is-over .pace-tile__v { color: var(--state-over-text); }
 .pace-tile__n.is-more { color: var(--state-low-text); }
 .intention-card { margin-top: 12px; padding: 14px 16px; background: var(--save-soft); }
 .intention-card--row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
