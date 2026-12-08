@@ -39,6 +39,7 @@ interface Period {
   allocations: Record<string, Cents>;  // envelopeId → tetto fotografato
   carryIn: Record<string, Cents>;      // envelopeId → riporto (opzione B), anche negativo
   unassigned: Cents;                   // "da assegnare" iniziale (opzione C) — le entrate si sommano a runtime
+  covered?: Record<string, Cents>;     // R28: envelopeId → soldi presi dai Risparmi per la busta in questo mese
   assigned?: Record<string, Cents>;    // R26: envelopeId → "da assegnare" messo nella busta in questo mese (si sottrae a runtime)
   travelQuota: Cents;
   giftsQuota: Cents;

@@ -15,7 +15,7 @@ import { formatShortRange } from '../../domain/dates';
 import { reviewDue } from '../../domain/insights';
 import { freeSavings, openGoals, reservedTotal } from '../../domain/goals';
 import { calendarPeriodFor } from '../../domain/periods';
-import { summarizePeriod } from '../../domain/envelopes';
+import { overTotal, summarizePeriod } from '../../domain/envelopes';
 import { totalDebt, totalOwed } from '../../domain/loans';
 import { potLines, type PotLine } from '../../domain/pots';
 import { formatEuro } from '../../domain/money';
@@ -25,6 +25,7 @@ import { nextUpcomingCharge, recurringRows } from '../../domain/recurring';
 import type { Bill, Envelope, Goal, Period, Settings } from '../../domain/types';
 import { it } from '../../i18n/it';
 import { AssignSheet } from './AssignSheet';
+import { CoverSheet } from './CoverSheet';
 import { BackupReminder } from './BackupReminder';
 import { PaceStrip } from './PaceStrip';
 import { ReconcileSheet } from './ReconcileSheet';
@@ -52,7 +53,16 @@ export function HomePage() {
   return (
     <>
       <BackupReminder settings={settings} periods={periods} />
-      {period ? <CurrentPeriod period={period} envelopes={envelopes} cardReserve={settings.cardReserve} pots={lines} /> : <NoPeriod />}
+      {period ? (
+        <CurrentPeriod
+          period={period}
+          envelopes={envelopes}
+          cardReserve={settings.cardReserve}
+          pots={lines}
+          savings={pots.find((p) => p.id === 'savings')?.balance ?? 0}
+          freeSavings={freeSavings(pots.find((p) => p.id === 'savings')?.balance ?? 0, goals)}
+        />
+      ) : <NoPeriod />}
       <GoalsSection goals={goals} current={period?.id ?? calendarPeriodFor(today(), settings.periodStartDay).id} savings={pots.find((p) => p.id === 'savings')?.balance ?? 0} />
       <PotsSection period={period} lines={lines} bills={bills} settings={settings} loansOwed={totalOwed(loans)} debtsOwed={totalDebt(loans)} reserved={reservedTotal(goals)} />
     </>
@@ -150,6 +160,18 @@ function HeroAmount({ cents }: { cents: number }) {
   );
 }
 
+/** R28 · "Buste sforate: − € X · Copri da Risparmi →", solo se almeno una busta da spendere è sotto zero. */
+function CoverLine({ over, onCover }: { over: number; onCover: () => void }) {
+  if (over <= 0) return null;
+  const amount = formatEuro(-over, { decimals: 'always' });
+  return (
+    <button type="button" className="hero-unassigned hero-unassigned--button hero-cover" onClick={onCover} aria-label={it.cover.lineLabel(amount)}>
+      <span>{it.cover.line(amount)}</span>
+      <span className="hero-unassigned__action">{it.cover.action} →</span>
+    </button>
+  );
+}
+
 /**
  * R26 · "Da assegnare: € X" sotto "Puoi ancora spendere", solo quando non è zero.
  * Positivo → si tocca e si mette in una busta; negativo (entrata cancellata dopo averla assegnata) → solo avviso.
@@ -183,9 +205,10 @@ function NoPeriod() {
   );
 }
 
-function CurrentPeriod({ period, envelopes, cardReserve, pots }: { period: Period; envelopes: Envelope[]; cardReserve: number | null; pots: PotLine[] }) {
+function CurrentPeriod({ period, envelopes, cardReserve, pots, savings, freeSavings: free }: { period: Period; envelopes: Envelope[]; cardReserve: number | null; pots: PotLine[]; savings: number; freeSavings: number }) {
   const [reconcileOpen, setReconcileOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [coverOpen, setCoverOpen] = useState(false);
   const txs = usePeriodTransactions(period.id);
   const lastReconciliation = useLastReconciliation();
   if (!txs || lastReconciliation === undefined) return null;
@@ -206,6 +229,7 @@ function CurrentPeriod({ period, envelopes, cardReserve, pots }: { period: Perio
       <section className="hero" aria-label={it.home.canSpend}>
         <p className="hero-label">{it.home.canSpend}</p>
         <HeroAmount cents={summary.spendable} />
+        <CoverLine over={overTotal(summary.balances)} onCover={() => setCoverOpen(true)} />
         <UnassignedLine cents={summary.unassigned} onAssign={() => setAssignOpen(true)} />
         <button type="button" className="pill-btn" onClick={() => setReconcileOpen(true)}>
           <IconCompare />
@@ -250,6 +274,14 @@ function CurrentPeriod({ period, envelopes, cardReserve, pots }: { period: Perio
           ))}
         </ul>
       </section>
+
+      <CoverSheet
+        open={coverOpen}
+        onClose={() => setCoverOpen(false)}
+        balances={summary.balances}
+        savings={savings}
+        free={free}
+      />
 
       <AssignSheet
         open={assignOpen && summary.unassigned > 0}

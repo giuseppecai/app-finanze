@@ -15,7 +15,7 @@ import { chargeToTransaction, dueCharges, recurringQuota, savedSubscriptions } f
 import { otherAccountsRecurring } from '../domain/accounts';
 import { cleanIntention } from '../domain/insights';
 import { potDeltaOf } from '../domain/pots';
-import { assignToEnvelope } from '../domain/envelopes';
+import { assignToEnvelope, coverFromSavings } from '../domain/envelopes';
 import { applyGoalReservations, freeSavings, moveGoalMoney, planPurchase, validateGoal } from '../domain/goals';
 import {
   applyRepayment, canDeleteLoan, createLoanEntry, deleteLoanEntry, savingsEffect, undoRepayment as undoLoanAllocations,
@@ -138,6 +138,22 @@ export async function assignUnassigned(db: FinanzeDB, envelopeId: string, amount
     const result = assignToEnvelope(period, txs, envelopes, envelopeId, amount);
     if ('error' in result) throw new Error(result.error);
     await db.periods.update(period.id, { assigned: result.assigned });
+  });
+}
+
+/**
+ * R28 · Copri da Risparmi: `amount` esce dalla Pocket Risparmi ed entra nella busta, solo per il mese aperto.
+ * Il giroconto su Revolut (Risparmi → Budget del mese) lo fa l'utente.
+ */
+export async function coverEnvelopeFromSavings(db: FinanzeDB, envelopeId: string, amount: Cents): Promise<void> {
+  await db.transaction('rw', [db.periods, db.envelopes, db.pots], async () => {
+    const period = await getCurrentPeriod(db);
+    if (!period) throw new Error('Nessun mese aperto');
+    const envelopes = await db.envelopes.toArray();
+    const result = coverFromSavings(period, envelopes, envelopeId, amount);
+    if ('error' in result) throw new Error(result.error);
+    await db.periods.update(period.id, { covered: result.covered });
+    await adjustPot(db, 'savings', result.savingsDelta);
   });
 }
 

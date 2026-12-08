@@ -536,6 +536,21 @@ Se i Risparmi scendono sotto i prenotati (per un prestito, un Confronta…), in 
 
 Esempio: a dicembre crei "Videogioco", € 80, entro marzo 2027, e prenoti subito € 20 dai Risparmi liberi. A "Inizia gennaio": mesi = gennaio, febbraio, marzo = 3, mancano 60 → **quota € 20**. Se a gennaio metti € 30 → a febbraio mancano 30, mesi 2 → **€ 15**. Con € 80 e niente prenotato: mancano 80, mesi 3 → 26,67 → **€ 27** (poi 27, poi l'ultimo mese **€ 26**). Alla chiusura di gennaio, con € 96 di avanzi e "Tutto in Risparmi", puoi prenotarne fino a 96. Comprato a € 75 con 80 prenotati → Risparmi − 75, e i 5 in più tornano liberi.
 
+## R28 · Copri da Risparmi
+
+Quando a metà mese una busta va sotto zero e i soldi su Revolut non bastano, si prendono dai Risparmi. In Home, se almeno una busta *da spendere* è sforata, sotto "Puoi ancora spendere" compare **"Buste sforate: − € X · Copri da Risparmi →"** (X = Σ dei residui negativi delle buste da spendere).
+
+Il pannello "Copri da Risparmi": si sceglie la busta (proposta: la più sforata) e l'importo (proposto: quanto manca a quella busta per tornare a zero, modificabile, > 0; cambiando busta l'importo proposto segue la busta finché non lo si modifica a mano). Effetto, **solo per il mese in corso**:
+- `Period.covered[busta] += importo` → `messo = tetto + riportato + assegnati (R26) + coperti`, il residuo cresce di importo;
+- saldo **Risparmi** nell'app − importo (anche sotto i prenotati degli obiettivi: lì vale l'avviso di R27, il pannello lo dice prima);
+- il **tetto non cambia** e "da assegnare" nemmeno;
+- "Puoi ancora spendere" sale di importo; il totale del Confronta non cambia (i soldi passano da una Pocket al Budget del mese);
+- su Revolut: "Sposta € importo da Risparmi a Budget del mese" (se non l'hai già fatto).
+
+Più coperture della stessa busta si sommano. Una busta tolta da Imposta a mese aperto tratta i coperti come i soldi assegnati (restano nella busta). Alla chiusura gli avanzi si calcolano sul residuo, coperti compresi.
+
+Esempio (dicembre di Giuseppe): Regali tetto 60, speso 167,58 → − 107,58; Shopping − 19,96; Spesa − 3,51 → "Buste sforate: − € 131,05". Copri Regali con € 43,80 → Regali messo 103,80, residuo − 63,78; Risparmi − 43,80; "Puoi ancora spendere" da − 15,73 a **€ 28,07**.
+
 ## Nomi (R7, R16 · glossario)
 
 Da M10 l'app usa un nome solo per ogni cosa:

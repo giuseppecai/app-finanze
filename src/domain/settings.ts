@@ -105,11 +105,11 @@ export function defaultShortName(name: string): string {
  */
 export function allocationAfterRemoval(
   id: string,
-  period: Pick<Period, 'allocations' | 'carryIn'> & Partial<Pick<Period, 'assigned'>>,
+  period: Pick<Period, 'allocations' | 'carryIn'> & Partial<Pick<Period, 'assigned' | 'covered'>>,
   txs: readonly Transaction[],
 ): Cents | null {
-  // i soldi assegnati nel mese (R26) contano come il riporto: restano nella busta, si libera solo il tetto
-  const carry = (period.carryIn[id] ?? 0) + (period.assigned?.[id] ?? 0);
+  // i soldi assegnati (R26) o coperti da Risparmi (R28) nel mese contano come il riporto: restano nella busta, si libera solo il tetto
+  const carry = (period.carryIn[id] ?? 0) + (period.assigned?.[id] ?? 0) + (period.covered?.[id] ?? 0);
   const allocated = period.allocations[id] ?? 0;
   if (carry === 0 && !txs.some((t) => t.envelopeId === id)) return null;
   return Math.min(allocated, Math.max(0, netSpent(id, txs) - carry));
@@ -118,13 +118,13 @@ export function allocationAfterRemoval(
 /** Una busta usata (movimenti, mesi passati) si archivia; una mai usata si cancella. */
 export function envelopeInUse(
   id: string,
-  periods: readonly (Pick<Period, 'allocations' | 'carryIn' | 'leftovers'> & Partial<Pick<Period, 'assigned'>>)[],
+  periods: readonly (Pick<Period, 'allocations' | 'carryIn' | 'leftovers'> & Partial<Pick<Period, 'assigned' | 'covered'>>)[],
   txs: readonly Pick<Transaction, 'envelopeId'>[],
   recurring: readonly Pick<Recurring, 'envelopeId'>[],
 ): boolean {
   void recurring; // R16: gli abbonamenti si pagano dalla Pocket Spese fisse, non tengono legata una busta
   return txs.some((t) => t.envelopeId === id)
-    || periods.some((p) => id in p.allocations || id in p.carryIn || id in (p.assigned ?? {}) || (p.leftovers !== null && id in p.leftovers));
+    || periods.some((p) => id in p.allocations || id in p.carryIn || id in (p.assigned ?? {}) || id in (p.covered ?? {}) || (p.leftovers !== null && id in p.leftovers));
 }
 
 /** Abbonamenti che pagano da questa busta: nessuno da R16 (si pagano dalla Pocket Spese fisse). */

@@ -9,6 +9,8 @@ export interface EnvelopeBalance {
   carryIn: Cents;
   /** R26: soldi "da assegnare" messi nella busta durante il mese */
   assigned: Cents;
+  /** R28: soldi presi dai Risparmi per coprire la busta durante il mese */
+  covered: Cents;
   /** messo = tetto + riportato + assegnati nel mese */
   put: Cents;
   /** spese − rimborsi */
@@ -19,7 +21,15 @@ export interface EnvelopeBalance {
 
 export type BarState = 'over' | 'empty' | 'low' | 'committed' | 'ok';
 
-type PeriodAmounts = Pick<Period, 'allocations' | 'carryIn' | 'unassigned'> & Partial<Pick<Period, 'assigned'>>;
+/** Soldi messi in una busta durante il mese, oltre al tetto e al riporto (R26 assegnati, R28 coperti). */
+export type PeriodExtras = Partial<Pick<Period, 'assigned' | 'covered'>>;
+
+/** assegnati + coperti da Risparmi per una busta nel mese */
+export function extraIn(period: PeriodExtras, envelopeId: string): Cents {
+  return (period.assigned?.[envelopeId] ?? 0) + (period.covered?.[envelopeId] ?? 0);
+}
+
+type PeriodAmounts = Pick<Period, 'allocations' | 'carryIn' | 'unassigned'> & PeriodExtras;
 
 /** Spese − rimborsi di una busta tra i movimenti dati. */
 export function netSpent(envelopeId: string, txs: readonly Transaction[]): Cents {
@@ -35,11 +45,10 @@ export function netSpent(envelopeId: string, txs: readonly Transaction[]): Cents
 /** Buste visibili nel periodo: quelle con un tetto fotografato e quelle non archiviate, in ordine. */
 export function envelopesForPeriod(
   envelopes: readonly Envelope[],
-  period: Pick<Period, 'allocations' | 'carryIn'> & Partial<Pick<Period, 'assigned'>>,
+  period: Pick<Period, 'allocations' | 'carryIn'> & PeriodExtras,
 ): Envelope[] {
-  const assigned = period.assigned ?? {};
   return envelopes
-    .filter((e) => !e.archived || e.id in period.allocations || e.id in period.carryIn || e.id in assigned)
+    .filter((e) => !e.archived || e.id in period.allocations || e.id in period.carryIn || extraIn(period, e.id) !== 0)
     .slice()
     .sort((a, b) => a.order - b.order);
 }
@@ -54,9 +63,10 @@ export function envelopeBalances(
     const allocated = period.allocations[envelope.id] ?? 0;
     const carryIn = period.carryIn[envelope.id] ?? 0;
     const assigned = period.assigned?.[envelope.id] ?? 0;
-    const put = allocated + carryIn + assigned;
+    const covered = period.covered?.[envelope.id] ?? 0;
+    const put = allocated + carryIn + assigned + covered;
     const spent = netSpent(envelope.id, txs);
-    return { envelope, allocated, carryIn, assigned, put, spent, remaining: put - spent };
+    return { envelope, allocated, carryIn, assigned, covered, put, spent, remaining: put - spent };
   });
 }
 
@@ -149,4 +159,35 @@ export function barFill(balance: Pick<EnvelopeBalance, 'remaining' | 'put'>): nu
   if (balance.remaining < 0) return 1;
   if (balance.put <= 0) return 0;
   return Math.max(0, Math.min(1, balance.remaining / balance.put));
+}
+
+// ── R28 · Copri da Risparmi ──────────────────────────────────────────────────
+
+export type CoverError = 'invalidAmount' | 'unknownEnvelope';
+
+/** Quanto manca nelle buste sforate (Σ dei residui negativi delle buste da spendere), come numero positivo. */
+export function overTotal(balances: readonly Pick<EnvelopeBalance, 'remaining' | 'envelope'>[]): Cents {
+  return balances.reduce((s, b) => (b.envelope.kind === 'spendable' && b.remaining < 0 ? s - b.remaining : s), 0);
+}
+
+/** La busta da proporre: la più sforata (null se nessuna lo è). */
+export function mostOver<B extends Pick<EnvelopeBalance, 'remaining' | 'envelope'>>(balances: readonly B[]): B | null {
+  return balances.reduce<B | null>((worst, b) => (b.remaining < 0 && !b.envelope.archived && (!worst || b.remaining < worst.remaining) ? b : worst), null);
+}
+
+/**
+ * R28 · Prende `amount` dai Risparmi e lo mette nella busta `envelopeId`, solo per questo mese.
+ * Il tetto non cambia e "da assegnare" nemmeno: cresce "messo" della busta, Risparmi scende di `amount`.
+ */
+export function coverFromSavings(
+  period: PeriodAmounts,
+  envelopes: readonly Envelope[],
+  envelopeId: string,
+  amount: Cents,
+): { covered: Record<string, Cents>; savingsDelta: Cents } | { error: CoverError } {
+  if (!Number.isInteger(amount) || amount <= 0) return { error: 'invalidAmount' };
+  if (!envelopesForPeriod(envelopes, period).some((e) => e.id === envelopeId && !e.archived)) return { error: 'unknownEnvelope' };
+  const covered = { ...(period.covered ?? {}) };
+  covered[envelopeId] = (covered[envelopeId] ?? 0) + amount;
+  return { covered, savingsDelta: -amount };
 }

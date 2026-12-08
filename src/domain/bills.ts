@@ -171,6 +171,7 @@ export function billsAsEnvelope(bills: readonly Bill[], potBalance: Cents): Enve
     allocated: target,
     carryIn: 0,
     assigned: 0,
+    covered: 0,
     put: target,
     spent: Math.max(0, target - potBalance),
     remaining: potBalance,

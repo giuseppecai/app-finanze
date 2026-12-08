@@ -200,6 +200,8 @@
   cursor: pointer;
 }
 .hero-unassigned__action { font-weight: 600; color: var(--link-on-ink); white-space: nowrap; }
+/* R28: l'importo sforato in arancio chiaro (sul viola notte l'arancione pieno non ha contrasto) */
+.hero-cover > span:first-child { color: #F3B89E; }
 .hero__amount { font-size: 36px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; }
 .hero__status { font-size: 13px; color: var(--text-on-ink-muted); }
 
