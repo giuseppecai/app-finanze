@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyRepayment, balanceWith, canDeleteLoan, createLoanEntry, deleteLoanEntry, personBalances, savingsEffect,
+  applyRepayment, balanceWith, canDeleteLoan, createLoanEntry, deleteLoanEntry, personBalances,
   totalDebt, totalOwed, undoRepayment,
 } from '../loans';
 import type { Loan, LoanDirection } from '../types';
@@ -65,10 +65,6 @@ describe('R9-bis · Esempio Elisa (novembre)', () => {
     expect(restored.find((l) => l.id === 'luce')!.remaining).toBe(4000);
     expect(balanceWith(restored, ELISA)).toBe(5400);
   });
-
-  it('Risparmi: −40 −14 +30 +24 = 0', () => {
-    expect(savingsEffect('loan', 4000) + savingsEffect('loan', 1400) + savingsEffect('debt', 3000) + savingsEffect('loanRepayment', 2400)).toBe(0);
-  });
 });
 
 describe('R9-bis · Debiti', () => {
@@ -95,7 +91,6 @@ describe('R9-bis · Debiti', () => {
     expect(r.direction).toBe('borrowed');
     expect(r.allocations).toEqual([{ loanId: 'gas', amount: 3000 }, { loanId: 'spesa', amount: 500 }]);
     expect(balanceWith(replace(loans, r.updated), ELISA)).toBe(-500);
-    expect(savingsEffect('debtRepayment', 3500)).toBe(-3500);
   });
 
   it('non si restituisce più del saldo', () => {

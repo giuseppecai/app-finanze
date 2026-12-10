@@ -15,7 +15,7 @@ import { db } from '../../db/database';
 import { deleteGoal, moveGoal, purchaseGoal, saveGoal } from '../../db/repositories';
 import { today } from '../../domain/clock';
 import { addMonthsId, formatShortDate } from '../../domain/dates';
-import { doneGoals, freeSavings, goalProgress, missing, monthsLeft, openGoals, planPurchase, reservedTotal, suggestedQuota, validateGoal } from '../../domain/goals';
+import { doneGoals, goalProgress, missing, monthsLeft, openGoals, reservedTotal, suggestedQuota, validateGoal } from '../../domain/goals';
 import { amountText, formatEuro, parseEuro } from '../../domain/money';
 import { calendarPeriodFor } from '../../domain/periods';
 import { suggestSymbol, symbolFor } from '../../domain/symbols';
@@ -35,8 +35,8 @@ export function GoalsPage() {
 
   // Il mese aperto, o quello di oggi se non ce n'è uno.
   const current: PeriodId = period?.id ?? calendarPeriodFor(today(), settings.periodStartDay).id;
-  const savings = pots.find((p) => p.id === 'savings')?.balance ?? 0;
-  const free = freeSavings(savings, goals);
+  // R31: gli obiettivi non sono più dentro i Risparmi: nessun limite su quanto ci metti
+  const free = Number.MAX_SAFE_INTEGER;
   const reserved = reservedTotal(goals);
   const active = openGoals(goals);
   const done = doneGoals(goals);
@@ -49,9 +49,7 @@ export function GoalsPage() {
   return (
     <div className="flow">
       <TopBar />
-      <PageHeader full title={it.goals.title} chip={{ icon: <IconPiggyBank />, text: it.goals.homeTag }} />
-      <p className="goals-summary">{it.goals.summary(formatEuro(savings), formatEuro(reserved), formatEuro(free))}</p>
-      {free < 0 ? <p className="goals-warn" role="status">{it.goals.notEnough(formatEuro(-free))}</p> : null}
+      <PageHeader full title={it.goals.title} chip={reserved > 0 ? { icon: <IconPiggyBank />, text: it.goals.putAside(formatEuro(reserved)) } : null} />
 
       {active.length > 0 ? (
         <ul className="goal-card">
@@ -185,7 +183,6 @@ function GoalForm({ current, free, goal, onDone }: { current: PeriodId; free: Ce
       {!goal ? (
         <>
           <AmountField id="goal-reserve" label={it.goals.reserveNow} value={reserveText} placeholder="0" onChange={setReserveText} invalid={reserve === null || (reserve ?? 0) > free} />
-          <p className="muted-note">{it.goals.reserveHint(formatEuro(Math.max(0, free)))}</p>
         </>
       ) : null}
       {preview ? <p className="goal-preview">{preview}</p> : null}
@@ -236,17 +233,11 @@ function GoalDetail({ goal, current, free, onDone }: { goal: Goal; current: Peri
   }
 
   if (mode === 'buy') {
-    const plan = price !== null && price > 0 ? planPurchase(goal, price) : null;
+    const plan = price !== null && price > 0 ? price : null;
     return (
       <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); if (price !== null && price > 0) void run(() => purchaseGoal(db, goal.id, price)); }}>
         <AmountField id="goal-price" large label={it.goals.boughtTitle} value={priceText} onChange={setPriceText} invalid={priceText !== '' && (price === null || price <= 0)} />
-        {plan ? (
-          <p className="goal-sheet__note">
-            {it.goals.boughtRevolut(formatEuro(price!))}
-            {plan.fromFree > 0 ? ` ${it.goals.boughtMore(formatEuro(plan.fromFree))}` : ''}
-            {plan.backToFree > 0 ? ` ${it.goals.boughtLess(formatEuro(plan.backToFree))}` : ''}
-          </p>
-        ) : null}
+        <p className="goal-sheet__note">{it.goals.boughtNote}</p>
         {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
         <button type="submit" className="primary-button" disabled={saving || plan === null}>{plan ? it.goals.boughtConfirm(formatEuro(price!)) : it.goals.bought}</button>
         <button type="button" className="sheet-actions__button" onClick={() => setMode('add')}>{it.settings.cancel}</button>
@@ -266,10 +257,10 @@ function GoalDetail({ goal, current, free, onDone }: { goal: Goal; current: Peri
       />
       <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); if (validAmount) void run(() => moveGoal(db, goal.id, amount!, mode)); }}>
         <AmountField id="goal-amount" label={it.goals.amount} value={amountTextValue} placeholder="0" onChange={setAmountTextValue} invalid={amountTextValue !== '' && !validAmount} />
-        <p className="goal-sheet__note">{mode === 'add' ? it.goals.moveHintAdd(formatEuro(Math.max(0, free))) : it.goals.moveHintRemove(formatEuro(goal.saved))}</p>
+        <p className="goal-sheet__note">{mode === 'add' ? it.goals.moveHintAddSimple : it.goals.moveHintRemove(formatEuro(goal.saved))}</p>
         {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
         <button type="submit" className="primary-button" disabled={saving || !validAmount}>
-          {validAmount ? (mode === 'add' ? it.goals.addSave(formatEuro(amount!)) : it.goals.removeSave(formatEuro(amount!))) : mode === 'add' ? it.goals.add : it.goals.remove}
+          {validAmount ? (mode === 'add' ? it.goals.addSaveSimple(formatEuro(amount!)) : it.goals.removeSave(formatEuro(amount!))) : mode === 'add' ? it.goals.add : it.goals.remove}
         </button>
       </form>
       <div className="goal-sheet__actions">

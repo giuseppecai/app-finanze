@@ -43,10 +43,17 @@ describe('Imposta · tetti a metà mese', () => {
 describe('Backup', () => {
   it('esporta e reimporta gli stessi dati', () => {
     const file = buildBackup(data, '2026-11-19T10:00:00.000Z');
-    expect(file.schemaVersion).toBe(6);
+    expect(file.schemaVersion).toBe(7);
     expect(backupFileName(file.exportedAt)).toBe('finanze-backup-2026-11-19.json');
     const back = parseBackup(JSON.stringify(file));
     expect(back.data).toEqual(data);
+  });
+
+  it('un backup v6 (senza movimenti delle Pocket) si legge con zero movimenti (R30)', () => {
+    const v6 = JSON.parse(JSON.stringify(buildBackup(data, 'x'))) as { schemaVersion: number; data: Record<string, unknown> };
+    v6.schemaVersion = 6;
+    delete v6.data.potEvents;
+    expect(parseBackup(JSON.stringify(v6)).data.potEvents).toEqual([]);
   });
 
   it('un backup v5 (senza obiettivi) si legge con zero obiettivi (R27)', () => {

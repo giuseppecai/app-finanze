@@ -256,6 +256,23 @@ interface Goal {
 
 `db.version(7).stores({ goals: 'id, doneAt' })`, senza migrazioni (tabella nuova, vuota). Il backup passa a `schemaVersion: 6` con l'elenco `goals`; un backup v1–v5 si importa con zero obiettivi. "Aggiungi", "Togli" ed "Elimina" cambiano solo `saved` (il saldo Risparmi no); "L'ho comprato" toglie il prezzo dalla Pocket Risparmi nella stessa transazione Dexie. Quote e avanzi prenotati si scrivono dentro la transazione di "Inizia il mese".
 
+### v8 · Movimenti delle Pocket (R30)
+
+```ts
+interface PotEvent {
+  id: string;
+  potId: PotId;
+  date: ISODate;
+  kind: 'put' | 'take' | 'correct' | 'opening';
+  amount: Cents;                 // con il segno: + entra, − esce
+  reason?: 'budget' | 'expense' | 'other';   // solo per "Prendi"
+  note: string;
+  createdAt: string;
+}
+```
+
+`db.version(8).stores({ potEvents: 'id, potId, date' })`, tabella nuova senza migrazioni. Backup `schemaVersion: 7` con l'elenco `potEvents`; i backup v1–v6 si importano con zero movimenti. Metti / Prendi / Correggi aggiornano il saldo della Pocket e scrivono il movimento nella stessa transazione; "Inizia il mese" scrive un movimento `opening` per ogni Pocket che cambia. Da R29 i campi `carryIn`, `unassigned`, `assigned`, `covered`, `savingsGoal`, `Settings.cardReserve` e la tabella `reconciliations` restano nei dati ma l'interfaccia non li usa più; i prestiti non toccano più le Pocket (R31).
+
 ## Dati iniziali (seed al primo avvio)
 
 - `Settings`: periodStartDay 27, cardReserve null, monthlyItems Viaggi (pot, 5000) e Regali & Imprevisti (pot, 2500).

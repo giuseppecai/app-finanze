@@ -5,6 +5,7 @@ import { routes } from '../../app/routes';
 import { BottomSheet } from '../../components/BottomSheet';
 import { IconChevronRight, IconPlus, IconReceipt } from '../../components/icons';
 import { InfoBox } from '../../components/InfoBox';
+import { PotSheet, type PotTarget } from '../../components/PotSheet';
 import { SymbolIcon, Tile } from '../../components/Symbol';
 import { db } from '../../db/database';
 import { markFixedReviewed } from '../../db/repositories';
@@ -49,6 +50,8 @@ export function BillsPage() {
   const [choosing, setChoosing] = useState(false);
   /** pagamento (affitto…) da creare o modificare */
   const [pay, setPay] = useState<MonthlyItem | 'new' | null>(null);
+  /** R30: Correggi il saldo della Pocket Spese fisse */
+  const [potTarget, setPotTarget] = useState<PotTarget | null>(null);
   if (!bills || !recurring || !envelopes || !people || !loans || !pots || period === undefined || !txs || !periods || !settings) return null;
 
   const now = today();
@@ -84,6 +87,14 @@ export function BillsPage() {
   const sort = (a: Item, b: Item) =>
     byActive(active(a), active(b)) || sortKey(a).localeCompare(sortKey(b)) || nameOf(a).localeCompare(nameOf(b), 'it');
   const thisMonth = items.filter(isNow).sort(sort);
+  // Il mese diviso: da pagare, pagate, e quello che esce dallo stipendio (affitto).
+  const paidNow = (i: Item) =>
+    i.kind === 'sub' ? i.row.status.kind === 'charged'
+      : i.kind === 'bill' ? txs.some((t) => t.billId === i.bill.id && t.type === 'expense')
+        : false;
+  const toPay = thisMonth.filter((i) => i.kind !== 'pay' && !paidNow(i));
+  const paid = thisMonth.filter((i) => i.kind !== 'pay' && paidNow(i));
+  const fromSalary = thisMonth.filter((i) => i.kind === 'pay');
   const later = items.filter((i) => !isNow(i)).sort(sort);
 
   const ctx: RowContext = {
@@ -104,23 +115,31 @@ export function BillsPage() {
         muted={it.casa.fromPocket}
       />
 
-      {/* In grande quello che esce QUESTO mese; sotto quello che resta nella Pocket per le scadenze dopo. */}
-      <section className="hero" aria-label={it.fixed.heroLabel}>
-        <div className="hero__row">
+      {/* Tre numeri: quanto c'è nella Pocket, quanto esce questo mese, quanto resta per le prossime scadenze. */}
+      <section className="hero fixed-hero" aria-label={it.fixed.heroLabel}>
+        <div className="fixed-hero__figs">
+          <div>
+            <p className="hero__label">{it.fixed.inPocket}</p>
+            <p className={pot < 0 ? 'fixed-hero__v is-over' : 'fixed-hero__v'}>{formatEuro(pot)}</p>
+          </div>
           <div>
             <p className="hero__label">{it.fixed.heroLabel}</p>
-            <p className="hero__amount hero__amount--medium">{formatEuro(month.dueThisMonth)}</p>
+            <p className="fixed-hero__v">{formatEuro(month.dueThisMonth)}</p>
           </div>
-          <span className={pot < 0 ? 'hero__status is-over' : 'hero__status'}>{it.fixed.heroPot(formatEuro(pot))}</span>
+          <div>
+            <p className="hero__label">{it.fixed.forLaterLabel}</p>
+            <p className={month.forLater < 0 ? 'fixed-hero__v is-over' : 'fixed-hero__v'}>{formatEuro(month.forLater)}</p>
+          </div>
         </div>
         <div className="hero-foot hero-foot--stack">
           <span className={month.forLater < 0 ? 'is-warn' : undefined}>
             {month.forLater < 0
               ? it.fixed.heroMissing(formatEuro(-month.forLater))
-              : it.fixed.heroLater(formatEuro(month.forLater), month.laterNames)}
+              : month.laterNames.length > 0 ? it.fixed.laterFor(month.laterNames.join(', ')) : it.fixed.nothingLater}
           </span>
           {month.fromSalary > 0 ? <span>{it.fixed.heroSalary(formatEuro(month.fromSalary))}</span> : null}
         </div>
+        <button type="button" className="pill-btn fixed-hero__fix" onClick={() => setPotTarget({ id: 'bills', name: it.casa.title, balance: pot, mode: 'correct' })}>{it.pot.correct}</button>
       </section>
 
       {reviewDue(recurring, settings.fixedReviewedAt, now) ? (
@@ -154,12 +173,11 @@ export function BillsPage() {
 
       {items.length === 0 ? <p className="card empty-card">{it.casa.empty}</p> : null}
 
-      {thisMonth.length > 0 ? (
-        <ItemList
-          title={`${it.recurring.thisMonth} · ${formatShortRange(range.calendarStart, range.calendarEnd)}`}
-          items={thisMonth} ctx={ctx} onOpen={open}
-        />
+      {toPay.length > 0 ? (
+        <ItemList title={`${it.fixed.toPay} · ${formatShortRange(range.calendarStart, range.calendarEnd)}`} items={toPay} ctx={ctx} onOpen={open} />
       ) : null}
+      {paid.length > 0 ? <ItemList title={it.fixed.paid} items={paid} ctx={ctx} onOpen={open} /> : null}
+      {fromSalary.length > 0 ? <ItemList title={it.fixed.fromSalaryTitle} items={fromSalary} ctx={ctx} onOpen={open} /> : null}
       {later.length > 0 ? <ItemList title={it.recurring.later} items={later} ctx={ctx} onOpen={open} /> : null}
 
       <YearCard recurring={recurring} bills={bills} items={settings.monthlyItems} onOpen={(r) => setSub(r)} />
@@ -185,6 +203,7 @@ export function BillsPage() {
       </BottomSheet>
 
       <MonthlyItemSheet target={pay} kind="payment" onClose={() => setPay(null)} />
+      <PotSheet target={potTarget} onClose={() => setPotTarget(null)} from={period?.calendarStart ?? null} to={period?.calendarEnd ?? null} />
       <RecurringSheet target={sub} defaultEnvelopeId={defaultEnvelope} opening={opening} periodStartDay={startDay} onClose={() => setSub(null)} />
       <BillSheet
         target={bill}

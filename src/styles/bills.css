@@ -92,3 +92,11 @@
 .year-list__amount { flex: none; font-weight: 640; font-variant-numeric: tabular-nums; }
 .year-list__bar { display: block; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
 .year-list__bar > i { display: block; height: 100%; border-radius: 2px; background: var(--save-2); }
+
+/* Spese fisse: tre numeri in alto e "Correggi" per il saldo della Pocket (R30) */
+.fixed-hero { position: relative; }
+.fixed-hero__figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-right: 0; }
+.fixed-hero__v { margin: 2px 0 0; font-size: 24px; font-weight: 680; letter-spacing: -0.02em; white-space: nowrap; }
+.fixed-hero__v.is-over { color: #F3B89E; }
+.fixed-hero .pill-btn.fixed-hero__fix { position: static; align-self: flex-start; margin-top: 10px; }
+@media (max-width: 360px) { .fixed-hero__v { font-size: 20px; } }

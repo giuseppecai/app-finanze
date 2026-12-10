@@ -3,7 +3,7 @@
 import { calendarPeriodById } from '../domain/periods';
 import { withDefaultSymbol } from '../domain/symbols';
 import type {
-  Bill, Card, Cents, Envelope, Goal, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction,
+  Bill, Card, Cents, Envelope, Goal, PotEvent, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction,
 } from '../domain/types';
 
 export const DEMO_TODAY = '2026-11-19';
@@ -22,6 +22,8 @@ export interface DataSet {
   bills: Bill[];
   /** R27 (schema v7): assente nei dati creati prima */
   goals: Goal[];
+  /** R30 (schema v8): assente nei dati creati prima */
+  potEvents: PotEvent[];
 }
 
 const eur = (v: number): Cents => Math.round(v * 100);
@@ -255,6 +257,12 @@ function buildDemoDataRaw(): DataSet {
     // R27: un obiettivo di esempio, € 80 entro marzo con € 20 già prenotati nei Risparmi
     goals: [
       { id: 'goal-videogioco', name: 'Videogioco', icon: 'gamepad-2', target: eur(80), dueMonth: '2027-03', saved: eur(20), createdAt: '2026-11-10T18:00:00.000Z', doneAt: null },
+    ],
+    // R30: movimenti delle Pocket di novembre (inizio mese e un prelievo per il Budget)
+    potEvents: [
+      { id: 'pe-1', potId: 'savings', date: '2026-10-27', kind: 'opening', amount: eur(300), note: '', createdAt: '2026-10-27T09:00:00.000Z' },
+      { id: 'pe-2', potId: 'travel', date: '2026-10-27', kind: 'opening', amount: eur(50), note: '', createdAt: '2026-10-27T09:00:00.000Z' },
+      { id: 'pe-3', potId: 'savings', date: '2026-11-15', kind: 'take', reason: 'budget', amount: eur(-40), note: '', createdAt: '2026-11-15T18:00:00.000Z' },
     ],
   };
 }

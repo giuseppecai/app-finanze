@@ -3,7 +3,7 @@ import { nowISO } from '../domain/clock';
 import { planClosing, type ClosingOption, type ClosingPlan } from '../domain/closing';
 import { closingPreview } from '../domain/monthEnd';
 import { billsTransfer, monthlyQuota, nextDueAfterPayment, planBillPayment, type BillPaymentPlan } from '../domain/bills';
-import { addMonthsId } from '../domain/dates';
+import { addMonthsId, localISODate } from '../domain/dates';
 import { it } from '../i18n/it';
 import { buildNewPeriod, itemQuotas } from '../domain/opening';
 import {
@@ -15,13 +15,13 @@ import { chargeToTransaction, dueCharges, recurringQuota, savedSubscriptions } f
 import { otherAccountsRecurring } from '../domain/accounts';
 import { cleanIntention } from '../domain/insights';
 import { potDeltaOf } from '../domain/pots';
-import { assignToEnvelope, coverFromSavings } from '../domain/envelopes';
-import { applyGoalReservations, freeSavings, moveGoalMoney, planPurchase, validateGoal } from '../domain/goals';
+import { applyGoalReservations, moveGoalMoney, validateGoal } from '../domain/goals';
+import { potEventDelta, type PotEventInput } from '../domain/estimates';
 import {
-  applyRepayment, canDeleteLoan, createLoanEntry, deleteLoanEntry, savingsEffect, undoRepayment as undoLoanAllocations,
+  applyRepayment, canDeleteLoan, createLoanEntry, deleteLoanEntry, undoRepayment as undoLoanAllocations,
 } from '../domain/loans';
 import type {
-  Bill, Card, Cents, Envelope, Goal, IntentionOutcome, ISODate, Loan, LoanDirection, MonthlyItem, OtherAccount, Period, Person, Pot, PotId, Reconciliation, Recurring, Settings, Transaction,
+  Bill, Card, Cents, Envelope, Goal, IntentionOutcome, PotEvent, ISODate, Loan, LoanDirection, MonthlyItem, OtherAccount, Period, Person, Pot, PotId, Recurring, Settings, Transaction,
 } from '../domain/types';
 import type { FinanzeDB } from './schema';
 
@@ -125,38 +125,6 @@ async function applyFundCharges(db: FinanzeDB, txs: readonly Transaction[], sign
   }
 }
 
-/**
- * R26 · Mette nel mese aperto `amount` dei soldi "da assegnare" nella busta `envelopeId`.
- * Rilegge mese, movimenti e buste dentro la transazione: il controllo "non più di quanto c'è" è sui dati veri.
- */
-export async function assignUnassigned(db: FinanzeDB, envelopeId: string, amount: Cents): Promise<void> {
-  await db.transaction('rw', [db.periods, db.transactions, db.envelopes], async () => {
-    const period = await getCurrentPeriod(db);
-    if (!period) throw new Error('Nessun mese aperto');
-    const txs = await getPeriodTransactions(db, period.id);
-    const envelopes = await db.envelopes.toArray();
-    const result = assignToEnvelope(period, txs, envelopes, envelopeId, amount);
-    if ('error' in result) throw new Error(result.error);
-    await db.periods.update(period.id, { assigned: result.assigned });
-  });
-}
-
-/**
- * R28 · Copri da Risparmi: `amount` esce dalla Pocket Risparmi ed entra nella busta, solo per il mese aperto.
- * Il giroconto su Revolut (Risparmi → Budget del mese) lo fa l'utente.
- */
-export async function coverEnvelopeFromSavings(db: FinanzeDB, envelopeId: string, amount: Cents): Promise<void> {
-  await db.transaction('rw', [db.periods, db.envelopes, db.pots], async () => {
-    const period = await getCurrentPeriod(db);
-    if (!period) throw new Error('Nessun mese aperto');
-    const envelopes = await db.envelopes.toArray();
-    const result = coverFromSavings(period, envelopes, envelopeId, amount);
-    if ('error' in result) throw new Error(result.error);
-    await db.periods.update(period.id, { covered: result.covered });
-    await adjustPot(db, 'savings', result.savingsDelta);
-  });
-}
-
 // ── Obiettivi (R27) ──────────────────────────────────────────────────────────
 
 export interface GoalInput {
@@ -167,10 +135,6 @@ export interface GoalInput {
   dueMonth: string;
   /** solo creando: quanto prenotare subito dai Risparmi liberi */
   reserveNow?: Cents;
-}
-
-async function savingsBalance(db: FinanzeDB): Promise<Cents> {
-  return (await db.pots.get('savings'))?.balance ?? 0;
 }
 
 /** Crea o modifica un obiettivo. `firstMonth` = il mese aperto (non si sceglie un mese passato). */
@@ -184,13 +148,8 @@ export async function saveGoal(db: FinanzeDB, input: GoalInput, firstMonth: stri
       await db.goals.update(existing.id, patch);
       return { ...existing, ...patch };
     }
-    let saved = 0;
-    if (input.reserveNow && input.reserveNow > 0) {
-      const free = freeSavings(await savingsBalance(db), await db.goals.toArray());
-      const r = moveGoalMoney({ saved: 0 }, input.reserveNow, 'add', free);
-      if ('error' in r) throw new Error(r.error);
-      saved = r.saved;
-    }
+    // R31: "quanto hai già messo da parte" si scrive e basta, senza legami con i Risparmi
+    const saved = input.reserveNow && input.reserveNow > 0 ? input.reserveNow : 0;
     const goal: Goal = {
       id: newId(), name: input.name.trim(), icon: input.icon, target: input.target, dueMonth: input.dueMonth,
       saved, createdAt: nowISO(), doneAt: null,
@@ -205,8 +164,7 @@ export async function moveGoal(db: FinanzeDB, id: string, amount: Cents, directi
   await db.transaction('rw', [db.goals, db.pots], async () => {
     const goal = await db.goals.get(id);
     if (!goal || goal.doneAt !== null) throw new Error('Obiettivo mancante');
-    const free = freeSavings(await savingsBalance(db), await db.goals.toArray());
-    const r = moveGoalMoney(goal, amount, direction, free);
+    const r = moveGoalMoney(goal, amount, direction, Number.MAX_SAFE_INTEGER);
     if ('error' in r) throw new Error(r.error);
     await db.goals.update(id, { saved: r.saved });
   });
@@ -218,8 +176,7 @@ export async function purchaseGoal(db: FinanzeDB, id: string, price: Cents): Pro
   await db.transaction('rw', [db.goals, db.pots], async () => {
     const goal = await db.goals.get(id);
     if (!goal || goal.doneAt !== null) throw new Error('Obiettivo mancante');
-    const plan = planPurchase(goal, price);
-    await adjustPot(db, 'savings', plan.savingsDelta);
+    // R31: comprato e basta, i Risparmi non si toccano
     await db.goals.update(id, { doneAt: nowISO(), spent: price });
   });
 }
@@ -261,7 +218,8 @@ export interface StartPeriodInput {
   /** importi delle voci fisse scelti per questo mese (id voce → importo); le voci assenti usano l'importo proposto */
   quotas: Record<string, Cents>;
   /** scelta per l'avanzo del periodo aperto; ignorata se non c'è un periodo da chiudere */
-  closingOption: ClosingOption;
+  /** assente (R29) = nessuna scelta sull'avanzo */
+  closingOption?: ClosingOption;
   /** tetti delle buste scelti per questo mese: diventano anche i tetti di Imposta */
   caps?: Record<string, Cents>;
   /** saldi delle Pocket ricopiati da Revolut prima dei giroconti (id salvadanaio → saldo) */
@@ -278,6 +236,7 @@ export interface StartPeriodInput {
   goalQuotas?: Record<string, Cents>;
   /** R27: parte degli avanzi che va a Risparmi prenotata per ogni obiettivo (alla chiusura) */
   goalLeftovers?: Record<string, Cents>;
+  /** R29: assente = chiusura senza scelte sull'avanzo (gli avanzi si fotografano per lo Storico, nessun giroconto) */
   today: ISODate;
 }
 
@@ -310,7 +269,7 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
   }
   return db.transaction(
     'rw',
-    [db.settings, db.envelopes, db.periods, db.transactions, db.recurring, db.pots, db.bills, db.goals],
+    [db.settings, db.envelopes, db.periods, db.transactions, db.recurring, db.pots, db.bills, db.goals, db.potEvents],
     async () => {
       const [settings, envelopes, periods, recurrings, bills] = await Promise.all([
         getSettings(db),
@@ -330,13 +289,14 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
         const generated = preview.pending.map((c) => chargeToTransaction(c, open.id, newId(), closedAt));
         if (generated.length > 0) await db.transactions.bulkAdd(generated);
         await applyFundCharges(db, generated);
-        closing = planClosing(preview.leftovers, preview.unassigned, input.closingOption);
+        if (input.closingOption) closing = planClosing(preview.leftovers, preview.unassigned, input.closingOption);
         closed = {
           ...open,
           closedAt,
-          leftoverChoice: closing.choice,
-          leftovers: closing.leftovers,
-          closingSavings: closing.savingsDelta,
+          // R29: senza scelta gli avanzi si fotografano soltanto (Storico), nessun giroconto di chiusura
+          leftoverChoice: closing ? closing.choice : null,
+          leftovers: closing ? closing.leftovers : preview.leftovers,
+          closingSavings: closing ? closing.savingsDelta : 0,
           ...(input.intentionOutcome && open.intention ? { intentionOutcome: input.intentionOutcome } : {}),
         };
         await db.periods.put(closed);
@@ -392,6 +352,8 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
           const item = settings.monthlyItems.find((i) => i.id === id);
           await db.pots.add({ id, name: item?.name ?? id, balance: delta });
         }
+        // R30: ogni Pocket ricorda "Messo a inizio mese"
+        if (delta !== 0) await db.potEvents.add({ id: newId(), potId: id, date: input.today, kind: 'opening', amount: delta, note: '', createdAt: closedAt });
       }
       // L'importo usato diventa quello proposto il mese prossimo.
       const monthlyItems = settings.monthlyItems.map((i) => (input.quotas[i.id] !== undefined ? { ...i, amount: input.quotas[i.id]! } : i));
@@ -444,11 +406,46 @@ export async function replaceRecurring(db: FinanzeDB, list: Recurring[]): Promis
 }
 
 export async function setPotBalances(db: FinanzeDB, balances: Partial<Record<PotId, Cents>>): Promise<void> {
-  await db.transaction('rw', db.pots, async () => {
+  await db.transaction('rw', [db.pots, db.potEvents], async () => {
     for (const [id, balance] of Object.entries(balances)) {
-      if (!Number.isInteger(balance)) throw new Error('Saldo non valido');
+      if (balance === undefined || !Number.isInteger(balance)) throw new Error('Saldo non valido');
+      const pot = await db.pots.get(id as PotId);
+      if (!pot) continue;
       await db.pots.update(id as PotId, { balance });
+      // R30: una correzione del saldo resta tra i movimenti della Pocket
+      if (balance !== pot.balance) {
+        await db.potEvents.add({ id: newId(), potId: id, date: localISODate(new Date()), kind: 'correct', amount: balance - pot.balance, note: '', createdAt: nowISO() });
+      }
     }
+  });
+}
+
+/** R30 · Metti / Prendi / Correggi su una Pocket: aggiorna il saldo e scrive il movimento. */
+export async function movePot(db: FinanzeDB, potId: PotId, input: PotEventInput, date: ISODate, note = ''): Promise<PotEvent> {
+  return db.transaction('rw', [db.pots, db.potEvents], async () => {
+    const pot = await db.pots.get(potId);
+    if (!pot) throw new Error('Pocket mancante');
+    const delta = potEventDelta(pot.balance, input);
+    if (delta === null) throw new Error('Importo non valido');
+    const event: PotEvent = {
+      id: newId(), potId, date, kind: input.kind, amount: delta,
+      ...(input.kind === 'take' && input.reason ? { reason: input.reason } : {}),
+      note: note.trim(), createdAt: nowISO(),
+    };
+    await db.pots.update(potId, { balance: pot.balance + delta });
+    await db.potEvents.add(event);
+    return event;
+  });
+}
+
+/** Annulla un movimento di una Pocket (Metti / Prendi / Correggi): il saldo torna com'era. */
+export async function deletePotEvent(db: FinanzeDB, id: string): Promise<void> {
+  await db.transaction('rw', [db.pots, db.potEvents], async () => {
+    const e = await db.potEvents.get(id);
+    if (!e) return;
+    const pot = await db.pots.get(e.potId);
+    if (pot) await db.pots.update(e.potId, { balance: pot.balance - e.amount });
+    await db.potEvents.delete(id);
   });
 }
 
@@ -520,47 +517,6 @@ export async function moveMonthlyItem(db: FinanzeDB, id: string, delta: -1 | 1):
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j]!, list[i]!];
   await db.settings.update('settings', { monthlyItems: list });
-}
-
-// ── Confronta con Revolut ─────────────────────────────────────────────────────
-
-export interface SaveReconciliationInput {
-  reconciliation: Omit<Reconciliation, 'id'>;
-  /** primo confronto: la riserva delle carte da registrare in Impostazioni */
-  calibrateReserve?: Cents;
-  /** "Registra come entrata": crea il movimento income nel periodo corrente */
-  income?: { amount: Cents; date: ISODate; note: string };
-}
-
-/** Salva un confronto (e, se serve, la riserva carte o l'entrata) in un'unica transazione. */
-export async function saveReconciliation(db: FinanzeDB, input: SaveReconciliationInput): Promise<void> {
-  await db.transaction('rw', [db.reconciliations, db.settings, db.periods, db.transactions], async () => {
-    await db.reconciliations.add({ ...input.reconciliation, id: newId() });
-    if (input.calibrateReserve !== undefined) {
-      await db.settings.update('settings', { cardReserve: input.calibrateReserve });
-    }
-    if (input.income) {
-      if (!Number.isInteger(input.income.amount) || input.income.amount <= 0) throw new Error('Entrata non valida');
-      const period = await getCurrentPeriod(db);
-      if (!period) throw new Error('Nessun periodo aperto');
-      await db.transactions.add({
-        id: newId(),
-        periodId: period.id,
-        date: input.income.date,
-        type: 'income',
-        amount: input.income.amount,
-        envelopeId: null,
-        note: input.income.note,
-        card: null,
-        source: 'reconcile',
-        recurringId: null,
-        personId: null,
-        loanAllocations: null,
-        billId: null,
-        createdAt: nowISO(),
-      });
-    }
-  });
 }
 
 // ── Abbonamenti ──────────────────────────────────────────────────────────────
@@ -663,7 +619,7 @@ export async function addLoanEntry(db: FinanzeDB, input: LoanEntryInput): Promis
     });
     await db.transactions.add(tx);
     await putLoans(db, [...updated, loan]);
-    await adjustPot(db, 'savings', savingsEffect(type, input.amount));
+    // R31: i prestiti sono un promemoria, non toccano le Pocket.
     return tx;
   });
 }
@@ -686,7 +642,6 @@ export async function deleteLoanTransaction(db: FinanzeDB, txId: string): Promis
       await db.loans.delete(loan.id);
     }
     await db.transactions.delete(txId);
-    await adjustPot(db, 'savings', -savingsEffect(tx.type, tx.amount));
   });
 }
 
@@ -717,7 +672,6 @@ export async function registerRepayment(
     };
     await db.transactions.add(tx);
     await putLoans(db, r.updated);
-    await adjustPot(db, 'savings', savingsEffect(type, input.amount));
     return { transaction: tx, closedCount: r.closedCount };
   });
 }
@@ -730,7 +684,6 @@ export async function undoRepaymentTransaction(db: FinanzeDB, txId: string): Pro
     const loans = await db.loans.toArray();
     await putLoans(db, undoLoanAllocations(loans, tx.loanAllocations ?? []));
     await db.transactions.delete(txId);
-    await adjustPot(db, 'savings', -savingsEffect(tx.type, tx.amount));
   });
 }
 

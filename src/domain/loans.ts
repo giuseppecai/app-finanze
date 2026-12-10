@@ -174,7 +174,3 @@ export function deleteLoanEntry(loans: readonly Loan[], loan: Loan): Loan[] {
   return undoRepayment(loans, loan.offsets ?? []);
 }
 
-/** Effetto sul salvadanaio Risparmi di un movimento di prestito (R4). */
-export function savingsEffect(type: 'loan' | 'debt' | 'loanRepayment' | 'debtRepayment', amount: Cents): Cents {
-  return type === 'loan' || type === 'debtRepayment' ? -amount : amount;
-}

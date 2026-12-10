@@ -757,3 +757,83 @@
 /* Spese fisse: due righe sotto il numero (per dopo, dallo stipendio) */
 .hero-foot--stack { flex-direction: column; align-items: flex-start; gap: 4px; }
 .hero-foot .is-warn { color: #F3B89E; }
+
+/* R29 · Buste come stime: un'unica card, barra che si riempie con lo speso, tacca = punto del mese */
+.hero-amount__of { margin-left: 10px; font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--text-on-ink-muted); }
+.hero-over { margin: 0; font-size: 14px; color: #F3B89E; }
+.est-list { list-style: none; margin: 0; padding: 0; display: grid; border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.est-list > li { position: relative; }
+.est-list > li + li::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--line-soft); }
+.est { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px 12px 12px; color: var(--text); text-decoration: none; }
+.est:active { background: var(--surface-press); }
+.est-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.est-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.est-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 520; }
+.est-amt { flex: none; font-size: 17px; font-weight: 640; letter-spacing: -0.015em; white-space: nowrap; }
+.est-of { font-size: 13px; font-weight: 450; color: var(--text-muted); letter-spacing: 0; }
+.est-bar { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--track); }
+.est-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--state-ok); transition: width 250ms var(--ease-out); }
+.est-bar > u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); opacity: .45; }
+.est.is-over .est-bar > i { background: var(--state-over); }
+.est.is-over .est-amt { color: var(--state-over-text); }
+.est-note { font-size: 12.5px; font-weight: 560; color: var(--state-over-text); }
+.est-legend { margin: 8px 4px 0; font-size: 12.5px; color: var(--text-muted); }
+
+/* Spese fisse da pagare (Home) */
+.due-list { list-style: none; margin: 0; padding: 0; }
+.due-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px 6px 12px; }
+.due-row + .due-row, .due-list > li + li { border-top: 1px solid var(--line-soft); }
+.due-date { width: 44px; height: 40px; border-radius: 10px; background: var(--bg); display: grid; place-items: center; align-content: center; font-size: 11px; line-height: 1.1; color: var(--text-muted); text-transform: lowercase; }
+.due-date b { font-size: 15px; color: var(--text); }
+.due-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 520; }
+.due-name small { display: block; font-size: 12.5px; font-weight: 450; color: var(--state-low-text); }
+.due-amt { font-weight: 600; white-space: nowrap; }
+.due-empty { padding: 14px; color: var(--text-muted); font-size: 14px; }
+.due-more { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; color: var(--accent); font-weight: 600; text-decoration: none; }
+
+/* R30 · Pocket */
+.pot-list { list-style: none; margin: 0; padding: 0; }
+.pot-list > li + li { border-top: 1px solid var(--line-soft); }
+.pot-row { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border: none; background: transparent; color: var(--text); font: inherit; text-align: left; text-decoration: none; }
+.pot-row:active { background: var(--surface-press); }
+.pot-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pot-row__name { font-weight: 560; }
+.pot-row__detail { font-size: 12.5px; color: var(--text-muted); }
+.pot-row__amt { font-size: 17px; font-weight: 640; white-space: nowrap; }
+.pot-row__amt.is-over { color: var(--state-over-text); }
+.pot-row .chev { color: var(--text-muted); }
+.pot-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
+.pot-reason { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 560; }
+.pot-reason[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-press); }
+.pot-events { list-style: none; margin: 6px 0 0; padding: 0; }
+.pot-events li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 44px; }
+.pot-events li + li { border-top: 1px solid var(--line-soft); }
+.pot-events__title { display: block; font-size: 14px; font-weight: 520; }
+.pot-events__date { display: block; font-size: 12.5px; color: var(--text-muted); }
+.pot-events__amt { font-weight: 640; white-space: nowrap; }
+.pot-events__amt.is-in { color: var(--money-in); }
+.pot-events__amt.is-out { color: var(--state-over-text); }
+
+/* R29 · Com'è andata */
+.report-list { list-style: none; margin: 0; padding: 0; }
+.report-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; padding: 6px 14px; }
+.report-row + .report-row { border-top: 1px solid var(--line-soft); }
+.report-row__name { min-width: 0; font-weight: 560; }
+.report-row__name small { display: block; font-size: 12.5px; font-weight: 450; color: var(--text-muted); }
+.report-row__bar { position: relative; height: 18px; }
+.report-row__zero { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--text-muted); opacity: .5; }
+.report-row__bar > i { position: absolute; top: 4px; height: 10px; border-radius: 3px; background: var(--money-in); }
+.report-row.is-over .report-row__bar > i { background: var(--state-over); }
+.report-row__val { min-width: 64px; text-align: right; font-weight: 650; white-space: nowrap; color: var(--money-in); }
+.report-row.is-over .report-row__val { color: var(--state-over-text); }
+.report-cut__meta { display: block; font-size: 12.5px; font-weight: 450; color: var(--text-muted); }
+
+/* R29 · Inizia il mese */
+.start-fixed { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; }
+.start-fixed__amt { font-weight: 650; white-space: nowrap; }
+.start-prev { display: block; font-size: 12.5px; color: var(--text-muted); }
+.start-move { grid-template-columns: minmax(0, 1fr) auto; }
+.due-amt.is-over { color: var(--state-over-text); }
+
+.report-cut { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; }
+.due-list > .report-cut + .report-cut { border-top: 1px solid var(--line-soft); }

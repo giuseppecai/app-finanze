@@ -1,23 +1,19 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useCurrentPeriod, useEnvelopes, useGoals, usePeriods, usePeriodTransactions, useRecurring } from '../../app/data';
+import { useCurrentPeriod, useEnvelopes, usePeriods, usePeriodTransactions, usePotEvents, useRecurring } from '../../app/data';
 import { routes } from '../../app/routes';
-import { AmountField } from '../../components/AmountField';
 import { CapSuggestionCard } from '../../components/CapSuggestionCard';
 import { InfoBox } from '../../components/InfoBox';
 import { MonthHeader } from '../../components/MonthHeader';
-import { OptionList } from '../../components/OptionList';
-import { StepIndicator } from '../../components/StepIndicator';
 import { TopBar } from '../../components/TopBar';
 import { db } from '../../db/database';
 import { setEnvelopeCaps } from '../../db/repositories';
-import { planClosing, type ClosingOption } from '../../domain/closing';
-import { formatLongRange, nextMonthId } from '../../domain/dates';
+import { formatLongRange, formatShortDate, nextMonthId } from '../../domain/dates';
+import { estimateRows, monthReport, takenForBudget } from '../../domain/estimates';
 import { INTENTION_MAX, recentClosedIds } from '../../domain/insights';
-import { encodeGoalAmounts, openGoals } from '../../domain/goals';
-import { formatEuro, parseEuro } from '../../domain/money';
+import { formatEuro, formatEuroWhole } from '../../domain/money';
 import { closingPreview, suggestionsAtClosing } from '../../domain/monthEnd';
-import type { Envelope, Goal, IntentionOutcome, Period, Recurring, Transaction } from '../../domain/types';
+import type { Envelope, IntentionOutcome, Period, PotEvent, Recurring, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
 
 export function ClosingPage() {
@@ -26,8 +22,8 @@ export function ClosingPage() {
   const periods = usePeriods();
   const recurring = useRecurring();
   const txs = usePeriodTransactions(period?.id ?? null);
-  const goals = useGoals();
-  if (period === undefined || !envelopes || !periods || !recurring || !txs || !goals) return null;
+  const events = usePotEvents(period?.calendarStart ?? null, period?.calendarEnd ?? null);
+  if (period === undefined || !envelopes || !periods || !recurring || !txs || !events) return null;
   if (!period) {
     return (
       <>
@@ -39,53 +35,34 @@ export function ClosingPage() {
       </>
     );
   }
-  return <Closing period={period} envelopes={envelopes} periods={periods} recurring={recurring} txs={txs} goals={openGoals(goals)} />;
+  return <Report period={period} envelopes={envelopes} periods={periods} recurring={recurring} txs={txs} events={events} />;
 }
 
-type Props = { period: Period; envelopes: Envelope[]; periods: Period[]; recurring: Recurring[]; txs: Transaction[]; /** R27: obiettivi aperti */ goals: Goal[] };
+type Props = { period: Period; envelopes: Envelope[]; periods: Period[]; recurring: Recurring[]; txs: Transaction[]; events: PotEvent[] };
 
-function signed(cents: number): string {
-  return formatEuro(cents, { sign: 'always' });
-}
-
-function Closing({ period, envelopes, periods, recurring, txs, goals }: Props) {
+/** R29 · Com'è andata: busta per busta contro la stima, dove potevi spendere meno, il proposito. */
+function Report({ period, envelopes, periods, recurring, txs, events }: Props) {
   const navigate = useNavigate();
-  const [option, setOption] = useState<ClosingOption>('toSavings');
   const [raised, setRaised] = useState<string[]>([]);
-  /** R25: buste per cui si tiene il tetto (si salva quando il mese si chiude davvero) */
   const [kept, setKept] = useState<string[]>([]);
-  /** R24: com'è andato il proposito di questo mese e quello per il mese nuovo */
   const [outcome, setOutcome] = useState<IntentionOutcome | null>(null);
   const [intention, setIntention] = useState('');
-  /** R27: quanto della parte che va a Risparmi prenotare per ogni obiettivo (id → testo) */
-  const [goalTexts, setGoalTexts] = useState<Record<string, string>>({});
 
+  const rows = estimateRows(envelopes, period, txs);
+  const report = monthReport(rows, txs);
+  const taken = takenForBudget(events, period.calendarStart, period.calendarEnd);
   const preview = closingPreview(envelopes, period, txs, recurring);
-  const plan = planClosing(preview.leftovers, preview.unassigned, option);
-  const half = planClosing(preview.leftovers, preview.unassigned, 'half');
-  const net = plan.net;
   const suggestions = suggestionsAtClosing(envelopes, periods, period, preview.leftovers);
   const month = period.name.toLowerCase();
   const nextMonth = it.months.long[Number(nextMonthId(period.id).slice(5, 7)) - 1] ?? '';
   const keepPeriods = [period.id, ...recentClosedIds(periods.filter((p) => p.id !== period.id), 2)];
-  // R27: con "Tutto in Risparmi" o "Metà e metà" una parte di quello che va a Risparmi si può prenotare per gli obiettivi.
-  const toSavings = net > 0 ? Math.max(0, plan.savingsDelta) : 0;
-  const goalAmounts: Record<string, number | null> = Object.fromEntries(
-    goals.map((g) => [g.id, (goalTexts[g.id] ?? '').trim() === '' ? 0 : parseEuro(goalTexts[g.id]!)]),
-  );
-  const goalsTotal = Object.values(goalAmounts).reduce<number>((s, v) => s + (v ?? 0), 0);
-  const goalsInvalid = Object.values(goalAmounts).some((v) => v === null) || goalsTotal > toSavings;
-  const showGoals = goals.length > 0 && toSavings > 0;
+  const max = Math.max(1, ...report.rows.map((r) => Math.abs(r.diff)));
 
   function next() {
-    const q = new URLSearchParams({ scelta: net > 0 ? option : 'toSavings' });
+    const q = new URLSearchParams({ chiuso: '1' });
     if (intention.trim()) q.set('proposito', intention.trim());
     if (outcome) q.set('esito', outcome);
     if (kept.length > 0) q.set('tieni', kept.join(','));
-    if (showGoals && !goalsInvalid) {
-      const encoded = encodeGoalAmounts(goalAmounts as Record<string, number>);
-      if (encoded) q.set('obiettivi', encoded);
-    }
     navigate(`${routes.opening}?${q.toString()}`);
   }
 
@@ -96,8 +73,60 @@ function Closing({ period, envelopes, periods, recurring, txs, goals }: Props) {
 
   return (
     <div className="flow">
-      <MonthHeader title={it.closing.title(month)} subtitle={formatLongRange(period.calendarStart, period.calendarEnd)} />
-      <StepIndicator steps={it.monthSteps.items} current={1} label={it.monthSteps.label} />
+      <MonthHeader title={it.report.title(month)} subtitle={formatLongRange(period.calendarStart, period.calendarEnd)} />
+
+      <section className="hero" aria-label={it.report.vsEstimate}>
+        <p className="hero__label">{it.report.vsEstimate}</p>
+        <p className={report.total > 0 ? 'hero__amount hero__amount--medium is-over' : 'hero__amount hero__amount--medium'}>
+          {formatEuroWhole(report.total, { sign: 'always' })}
+          <span className="hero-amount__of">{it.report.on(formatEuroWhole(rows.reduce((s, r) => s + r.estimate, 0)))}</span>
+        </p>
+        <div className="hero-foot hero-foot--stack">
+          <span>{it.report.split(report.overCount, formatEuroWhole(report.overSum), report.underCount, formatEuroWhole(-report.underSum))}</span>
+          {taken > 0 ? <span>{it.report.taken(formatEuroWhole(taken))}</span> : null}
+        </div>
+      </section>
+
+      <section className="sec" aria-labelledby="report-rows">
+        <div className="sec-head"><h2 id="report-rows">{it.report.byEnvelope}</h2><span className="sec-tag">{it.report.byEnvelopeTag}</span></div>
+        <ul className="card report-list">
+          {report.rows.map((r) => {
+            const w = (Math.abs(r.diff) / max) * 50;
+            return (
+              <li key={r.envelope.id} className={r.diff > 0 ? 'report-row is-over' : 'report-row'}>
+                <span className="report-row__name">
+                  {r.envelope.name}
+                  <small>{it.report.spentOf(formatEuroWhole(r.spent), formatEuroWhole(r.estimate))}</small>
+                </span>
+                <span className="report-row__bar" aria-hidden="true">
+                  <span className="report-row__zero" />
+                  <i style={r.diff >= 0 ? { left: '50%', width: `${w}%` } : { left: `${50 - w}%`, width: `${w}%` }} />
+                </span>
+                <span className="report-row__val">{r.diff === 0 ? formatEuroWhole(0) : formatEuroWhole(r.diff, { sign: 'always' })}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {report.cuts.length > 0 ? (
+        <section className="sec" aria-labelledby="report-cuts">
+          <div className="sec-head"><h2 id="report-cuts">{it.report.cutsTitle}</h2></div>
+          <ul className="card due-list">
+            {report.cuts.flatMap((c) => c.txs.map((t) => (
+              <li key={t.id} className="report-cut">
+                <span className="due-name">
+                  {t.note || c.envelope.name}
+                  <small className="report-cut__meta">{c.envelope.name} · {formatShortDate(t.date)}</small>
+                </span>
+                <span className="due-amt">{formatEuro(t.amount)}</span>
+              </li>
+            )))}
+          </ul>
+        </section>
+      ) : (
+        <InfoBox>{it.report.allWithin}</InfoBox>
+      )}
 
       {period.intention ? (
         <section className="card intention-check" aria-label={it.insights.intentionCheckLabel}>
@@ -109,78 +138,6 @@ function Closing({ period, envelopes, periods, recurring, txs, goals }: Props) {
               </button>
             ))}
           </div>
-        </section>
-      ) : null}
-
-      <section className="card summary-card" aria-labelledby="how-it-went">
-        <div className="summary-card__head">
-          <h2 id="how-it-went" className="section-title">{it.closing.howItWent}</h2>
-          <span className={net < 0 ? 'summary-card__total is-over' : 'summary-card__total'}>
-            {net < 0 ? it.closing.overTotal(formatEuro(-net)) : it.closing.leftoverTotal(signed(net))}
-          </span>
-        </div>
-        <ul className="summary-card__list">
-          {preview.summary.balances.map((b) => (
-            <li key={b.envelope.id}>
-              <span>{b.envelope.name}</span>
-              <span className={b.remaining < 0 ? 'summary-card__value is-over' : 'summary-card__value'}>{signed(b.remaining)}</span>
-            </li>
-          ))}
-          {preview.unassigned !== 0 ? (
-            <li>
-              <span>{it.closing.unassigned}</span>
-              <span className="summary-card__value">{signed(preview.unassigned)}</span>
-            </li>
-          ) : null}
-        </ul>
-        {preview.pending.length > 0 ? (
-          <p className="summary-card__note">
-            {it.closing.pending(preview.pending.map((p) => `${p.recurring.name} (${formatEuro(p.recurring.amount)})`).join(', '))}
-          </p>
-        ) : null}
-      </section>
-
-      {net > 0 ? (
-        <OptionList
-          legend={it.closing.question(formatEuro(net))}
-          value={option}
-          onChange={setOption}
-          options={[
-            { value: 'toSavings', title: it.closing.options.toSavings, detail: it.closing.toSavingsDetail(formatEuro(net)) },
-            { value: 'carryOver', title: it.closing.options.carryOver, detail: it.closing.carryOverDetail },
-            {
-              value: 'half',
-              title: it.closing.options.half,
-              detail: it.closing.halfDetail(formatEuro(half.savingsDelta), formatEuro(half.nextUnassigned)),
-            },
-          ]}
-        />
-      ) : net < 0 ? (
-        <InfoBox tone="warning">
-          <p><strong>{it.closing.deficit(formatEuro(-net))}</strong></p>
-          <p>{it.closing.deficitTransfer(formatEuro(-net))}</p>
-        </InfoBox>
-      ) : (
-        <InfoBox>{it.closing.evenTitle}</InfoBox>
-      )}
-
-      {showGoals ? (
-        <section className="card goal-closing" aria-labelledby="goal-closing-title">
-          <h2 id="goal-closing-title" className="section-title">{it.goals.closingTitle(formatEuro(toSavings))}</h2>
-          <p className="muted-note">{it.goals.closingHint}</p>
-          {goals.map((g) => (
-            <AmountField
-              key={g.id}
-              id={`goal-left-${g.id}`}
-              label={it.goals.closingField(g.name, formatEuro(g.saved), formatEuro(g.target))}
-              placeholder="0"
-              value={goalTexts[g.id] ?? ''}
-              onChange={(v) => setGoalTexts((t) => ({ ...t, [g.id]: v }))}
-              invalid={goalAmounts[g.id] === null}
-            />
-          ))}
-          {goalsTotal > toSavings ? <p className="outcome outcome--info" role="alert">{it.goals.closingTooMuch(formatEuro(toSavings))}</p> : null}
-          {goalsTotal > 0 && goalsTotal <= toSavings ? <p className="goal-preview">{it.goals.closingSummary(formatEuro(goalsTotal), formatEuro(toSavings - goalsTotal))}</p> : null}
         </section>
       ) : null}
 
@@ -225,9 +182,7 @@ function Closing({ period, envelopes, periods, recurring, txs, goals }: Props) {
       </section>
 
       <div className="flow__spacer" />
-      <button type="button" className="primary-button" onClick={next} disabled={showGoals && goalsInvalid}>
-        {it.closing.continue}
-      </button>
+      <button type="button" className="primary-button" onClick={next}>{it.report.continue(nextMonth)}</button>
     </div>
   );
 }

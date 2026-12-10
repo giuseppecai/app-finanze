@@ -4,6 +4,46 @@ Questo è il documento di riferimento per la logica. **Ogni esempio numerico dev
 
 ---
 
+# Buste come stime (dicembre 2026) · vale prima di tutto il resto
+
+L'app non è più un secondo conto da far tornare al centesimo con Revolut: è il **quaderno delle spese con una stima per busta**. Revolut resta la banca. Dove le regole più sotto dicono altro, **vincono R29–R31**. Regole superate: R3 "Puoi ancora spendere" e residuo come soldi veri, R5 Confronta e riserva delle carte, R6 scelte sull'avanzo, R7 passi e lista dei giroconti da spuntare (resta il calcolo dei giroconti), R20 "Oggi puoi spendere", R21 "Prima metti da parte", R26 Assegna, R28 Copri da Risparmi; R4 per i prestiti e R27 per il legame con i Risparmi cambiano come scritto sotto. Restano com'erano: R1, R2, R8–R17 (Spese fisse con la loro Pocket, quote e accantonamenti), R19, R22–R25. I dati vecchi restano nel database e nel backup: semplicemente l'interfaccia non li usa più.
+
+## R29 · Buste come stime
+
+- **Stima** di una busta nel mese = `allocations[busta]` (il tetto scelto a "Inizia il mese"). Riporti, assegnati e coperti dei mesi vecchi non contano più.
+- **Speso** = Σ spese − Σ rimborsi della busta nel periodo (come prima).
+- **Scostamento** = speso − stima: positivo = **sopra la stima**, negativo = sotto. Ogni busta è indipendente: lo sforamento di una non tocca le altre.
+- In Home una riga per busta: "€ speso **di** € stima", barra che **si riempie** con lo speso (larghezza `min(1, speso / stima)`; arancione `--state-over` se speso > stima), con una tacca al punto del mese in cui siamo: `giorno = diffDays(calendarStart, oggi) + 1`, `giorni = diffDays(calendarStart, calendarEnd) + 1`, tacca a `giorno / giorni`.
+- In cima alla Home, al posto di "Puoi ancora spendere": **"Speso questo mese € Σ speso"** accanto a "stima € Σ stime" e, se ci sono buste sopra la stima, "Sopra la stima in N buste: nomi" (dalla più sopra).
+- **Euro interi** fuori dai movimenti: Home, Com'è andata, Inizia il mese e Pocket mostrano gli importi arrotondati all'euro (`round(cents / 100)`, ½ in su); i centesimi restano nei movimenti, nell'inserimento e nei campi.
+
+**Com'è andata** (prende il posto della Chiusura): per ogni busta stima, speso e scostamento, ordinate dallo scostamento più alto al più basso. Riepilogo: "+ € Σ scostamenti rispetto alla stima" (o "− €" se sotto), "sopra in N buste (+ € Σ positivi), sotto in M (− € Σ negativi)". **Dove potevi spendere meno**: per ogni busta sopra la stima, dalla più sopra, le sue **2 spese più grandi** (a parità la più recente). Se nel mese hai preso soldi dai Risparmi per il Budget del mese (R30), "presi dai Risparmi € X". Restano il proposito (R24) e i suggerimenti sul tetto (R6/R25). Nessuna scelta sull'avanzo: i soldi rimasti nel Budget del mese su Revolut li gestisci tu (con **Metti** in una Pocket se li sposti).
+
+Esempio (dicembre di Giuseppe all'8 dicembre, giorno 12 di 30): stime Trasporti 80, Vita 200, Spesa 40, Shopping 90, Casa 30, Regali 60 = **500**; speso 62, 158,89, 43,51, 109,96, 14,41, 167,58 = **556,35** → in Home "Speso € 556 · stima € 500", "Sopra la stima in 3 buste: Regali, Shopping, Spesa", tacca al 40%. Com'è andata: Regali **+ 107,58**, Shopping **+ 19,96**, Spesa **+ 3,51**, Casa − 15,59, Trasporti − 18, Vita − 41,11; totale **+ 56,35**, sopra in 3 (+ 131,05), sotto in 3 (− 74,70). Dove potevi spendere meno: Regali 121,97 e 30,81; Shopping 44,99 e 30; Spesa 21,82 e 20.
+
+**Inizia il mese** (una schermata): stipendio S (obbligatorio), Spese fisse del mese F = giroconto Pocket Spese fisse (R13/R16) + pagamenti (affitto) + abbonamenti da altri conti (R17), stime per busta (stepper, partono da quelle del mese prima; sotto ognuna "a ‹mese prima›: speso € X"), quote delle Pocket con quota (Viaggi…). `Risparmi = S − F − Σ stime − Σ quote Pocket`; se < 0, arancione "Le stime superano lo stipendio di € X". Sotto, i giroconti da fare su Revolut (stesso calcolo di R7/R17, solo da leggere, niente da spuntare) e il pulsante "Inizia ‹mese›": chiude il mese aperto (fotografa gli avanzi per lo Storico, nessun giroconto di chiusura, `closingSavings = 0`), crea il nuovo con le stime come `allocations`, e aggiorna le Pocket con un movimento "Messo a inizio mese" (R30). Esempio: S 1.753,31, F 963,76 (Spese fisse 381,76 + affitto 582), stime 540, Viaggi 50 → Risparmi **199,55**.
+
+## R30 · Pocket: Metti, Prendi, Correggi
+
+Le Pocket (Risparmi, Viaggi…, e Spese fisse) restano con il loro saldo, ma **il saldo lo decide Revolut**: non c'è più un Confronta. Ogni Pocket ha tre azioni, e ognuna scrive un **movimento della Pocket** (`PotEvent`: data, importo con segno, tipo, nota):
+- **Metti** + X (es. l'avanzo di fine mese);
+- **Prendi** − X, con motivo proposto **"per il Budget del mese"** (gli altri: "per una spesa", nota libera);
+- **Correggi**: si scrive il saldo di Revolut; l'evento vale `nuovo − vecchio`. Nessuna differenza da spiegare.
+- **Inizia il mese** scrive "Messo a inizio mese" per Risparmi (anche negativo), per ogni Pocket con quota e per Spese fisse.
+
+Le spese fisse continuano a muovere il saldo della Pocket Spese fisse da sole (R13–R16), senza movimenti della Pocket.
+
+In Home la sezione **Pocket** mostra saldo e, sotto, quanto è entrato e uscito nel mese aperto (somma dei movimenti per segno: "dicembre: + € 200 − € 100"). Tocco → pannello con Metti / Prendi / Correggi e i movimenti del mese. Se lo speso del mese supera la somma delle stime, sotto il riepilogo in Home compare "Speso € X oltre la stima · Prendi dai Risparmi" che apre Prendi su Risparmi con importo proposto = sforamento all'euro per eccesso (modificabile).
+
+Esempio: Risparmi 2.242,79 → Prendi 100 "per il Budget del mese" → **2.142,79**; dicembre "+ € 200 − € 100" (con i 199,55 di inizio mese); Com'è andata "presi dai Risparmi € 100".
+
+## R31 · Prestiti e obiettivi, senza toccare i Risparmi
+
+- **Prestiti** (R4, R9): sono un promemoria di chi ti deve quanto. Prestare, ricevere un prestito o una restituzione **non cambia nessuna Pocket** e nessuna busta. FIFO e saldi per persona restano come R9.
+- **Obiettivi** (R27): cifra, mese, quanto hai messo da parte (`saved`, lo aggiorni tu con Aggiungi / Togli, senza limiti dai Risparmi) e quota proposta come prima. Non sono più "dentro Risparmi": nessun legame con il saldo, nessuna quota a Inizia il mese, nessun avanzo alla chiusura. "L'ho comprato" chiude l'obiettivo e basta.
+
+---
+
 ## R1 · Soldi e formattazione
 
 - Tutti gli importi sono **interi in centesimi**. `1240` = € 12,40.
@@ -37,7 +77,7 @@ Test:
 
 Se `today()` è oltre la fine di calendario del periodo corrente, oppure è il giorno `startDay − 1` o successivo, la Home mostra il link "Stipendio arrivato? Chiudi il mese →".
 
-## R3 · Residuo di una busta
+## R3 · Residuo di una busta *(superata da R29)*
 
 ```
 residuo(busta, periodo) = assegnato + riportato − Σ spese + Σ rimborsi
@@ -89,7 +129,7 @@ Le bollette (R13) generano questi stessi movimenti; la spesa di una bolletta per
 Le **ricariche delle carte** dal Budget del mese **non sono movimenti** e non si registrano.
 I **buoni pasto** non si registrano.
 
-## R5 · Confronta con Revolut
+## R5 · Confronta con Revolut *(superata da R29–R30: tolto)*
 
 L'utente ricopia **tutti i saldi** di Revolut: Pocket **Budget del mese**, carta **Quotidiano**, carta **Extra** e **ogni Pocket di "Messi da parte"** (Risparmi, Viaggi, Regali & Imprevisti, Spese fisse, e qualsiasi altra). L'elenco delle Pocket è quello di Home: una Pocket aggiunta compare nel Confronta, una tolta sparisce. Sotto ogni Pocket c'è "nell'app € X" (il suo saldo nell'app), per vedere subito quale non torna.
 
@@ -112,7 +152,7 @@ Saldi inseriti 339,10 + 62,00 + 38,00 = 439,10 → diff = **− 12,40** → "Man
 Con le Pocket: Risparmi 1.240 + Viaggi 180 + Regali 75 + Spese fisse 134 = 1.629 nell'app; se su Revolut Viaggi è 170 → diff − 10, e sotto Viaggi si legge "nell'app € 180,00".
 (Nel mockup la riserva non compare: nell'app va inclusa.)
 
-## R6 · Chiusura del mese
+## R6 · Chiusura del mese *(superata da R29: Com'è andata)*
 
 Per ogni busta: `avanzo = residuo a fine periodo`. `netto = Σ avanzi + daAssegnare`.
 
@@ -130,7 +170,7 @@ Chiudere il periodo salva `closedAt`, `leftoverChoice` e gli avanzi per busta (s
 
 **Suggerimento tetto** (in Chiusura e in Storico): una busta *da spendere* che è andata sotto zero in **almeno 3 degli ultimi 5 periodi chiusi** genera "‹Busta› ha sforato in N mesi su M, in media di € X". Tetto suggerito = spesa media arrotondata **per eccesso ai 5 €**. Esempio Spesa alimentare: spese 56, 58, 54, 59, 62 → media 57,80 → sforo medio 7,80 ≈ "€ 8" → suggerito **€ 60**.
 
-## R7 · Inizio del mese
+## R7 · Inizio del mese *(superata da R29: una schermata)*
 
 Input: stipendio `S`. **Voci fisse** (`Settings.monthlyItems`, personalizzabili in Imposta): ognuna ha nome, importo proposto e tipo:
 - **salvadanaio** (`pot`): i soldi vanno in una Pocket e compaiono in "Messi da parte" (Viaggi 50 €, Regali & Imprevisti 25 € di default);
@@ -428,7 +468,7 @@ Esempio (19 nov, fine 26 nov → 8 giorni): puoi ancora spendere 231, niente ogg
 
 **Quando spendi** (Storico, mese scelto): spese − rimborsi delle buste per giorno della settimana (lunedì → domenica) e il giorno più caro: "Il sabato spendi di più: € 120, il 27% del mese". Con meno di 7 giorni di movimenti nel mese la sezione non compare.
 
-## R21 · Prima i risparmi
+## R21 · Prima i risparmi *(superata da R29: tolto dall'interfaccia)*
 
 `Settings.savingsGoal` (facoltativo): quanto mettere da parte **prima** delle buste. Si sceglie al passo **Buste** di "Inizia il mese" ("Prima metti da parte"); l'importo usato diventa quello proposto il mese dopo (come le voci). Vuoto o 0 = nessun obiettivo, tutto come prima.
 
@@ -488,7 +528,7 @@ Il suggerimento di R6 (busta sforata in almeno 3 degli ultimi 5 periodi chiusi) 
 
 Esempio Spesa alimentare (tetto 50, sforo medio 7,80): ultimi 3 periodi con spese 24, 34, 31, 12, 40, 9 → **40, 34, 31**; "servono **€ 8** in meno al mese".
 
-## R26 · Assegnare i soldi "da assegnare"
+## R26 · Assegnare i soldi "da assegnare" *(superata da R29: tolto)*
 
 `daAssegnare = quota iniziale (opzione C) + Σ entrate del periodo − Σ Period.assigned`. In Home, sotto "Puoi ancora spendere", compare la riga **"Da assegnare: € X · Assegna →"** solo quando `daAssegnare ≠ 0`.
 
@@ -506,7 +546,7 @@ Busta tolta da Imposta a mese aperto: i soldi assegnati contano come il riporto,
 
 Esempio (fixture Novembre): entrata Interessi € 1,12 → da assegnare € 1,12. Assegno € 1,00 a Trasporti (tetto 100, speso 62) → messo **101**, residuo **39**, da assegnare **€ 0,12**, Puoi ancora spendere **€ 232,12** come prima. Assegnare € 1,13 → rifiutato.
 
-## R27 · Obiettivi
+## R27 · Obiettivi *(superata da R31)*
 
 Un **obiettivo** è una cosa da comprare entro un mese ("Videogioco, € 80, entro marzo"). Non è una busta né una Pocket: è una **parte dei Risparmi prenotata** per quella cosa. Su Revolut i soldi restano nella Pocket Risparmi (nessuna Pocket nuova, nessun giroconto in più); l'app tiene il conto di quanto è prenotato.
 
@@ -536,7 +576,7 @@ Se i Risparmi scendono sotto i prenotati (per un prestito, un Confronta…), in 
 
 Esempio: a dicembre crei "Videogioco", € 80, entro marzo 2027, e prenoti subito € 20 dai Risparmi liberi. A "Inizia gennaio": mesi = gennaio, febbraio, marzo = 3, mancano 60 → **quota € 20**. Se a gennaio metti € 30 → a febbraio mancano 30, mesi 2 → **€ 15**. Con € 80 e niente prenotato: mancano 80, mesi 3 → 26,67 → **€ 27** (poi 27, poi l'ultimo mese **€ 26**). Alla chiusura di gennaio, con € 96 di avanzi e "Tutto in Risparmi", puoi prenotarne fino a 96. Comprato a € 75 con 80 prenotati → Risparmi − 75, e i 5 in più tornano liberi.
 
-## R28 · Copri da Risparmi
+## R28 · Copri da Risparmi *(superata da R30: Prendi)*
 
 Quando a metà mese una busta va sotto zero e i soldi su Revolut non bastano, si prendono dai Risparmi. In Home, se almeno una busta *da spendere* è sforata, sotto "Puoi ancora spendere" compare **"Buste sforate: − € X · Copri da Risparmi →"** (X = Σ dei residui negativi delle buste da spendere).
 
@@ -561,6 +601,7 @@ Da M10 l'app usa un nome solo per ogni cosa:
 | **Pocket** | soldi messi da parte su Revolut (Risparmi, Spese fisse, Viaggi…); una Pocket può avere una **quota** mensile | "voce fissa" di tipo salvadanaio |
 | **Spese fisse** | tutto quello che si paga ogni mese: bollette e abbonamenti (dalla Pocket Spese fisse) e **pagamenti** come l'affitto (direttamente dallo stipendio) | per l'affitto: "uscite fisse", "voce fissa" di tipo uscita |
 | **Risparmi** | la Pocket di quello che resta (e dell'obiettivo, R21) | — |
-| **Obiettivo** | una cosa da comprare entro un mese: una parte dei Risparmi prenotata, con una quota al mese (R27) | — |
+| **Obiettivo** | una cosa da comprare entro un mese, con quanto hai messo da parte e una quota al mese (R31) | — |
+| **Stima** | quanto pensi di spendere in una busta nel mese (R29) | tetto |
 
 "Voce fissa" non compare più nell'interfaccia (nel codice resta `MonthlyItem`). In Imposta, **Come funziona** spiega il modello in 5 righe con questo glossario.

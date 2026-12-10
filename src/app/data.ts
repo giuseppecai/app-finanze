@@ -2,7 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
 import { currentPeriod } from '../domain/periods';
-import type { Bill, Envelope, Goal, Loan, Period, Person, Pot, Reconciliation, Recurring, Settings, Transaction } from '../domain/types';
+import type { Bill, Envelope, Goal, Loan, PotEvent, Period, Person, Pot, Recurring, Settings, Transaction } from '../domain/types';
 
 /** `undefined` finché i dati non sono caricati. */
 export function useSettings(): Settings | undefined {
@@ -63,6 +63,11 @@ export function usePots(): Pot[] | undefined {
   return useLiveQuery(() => db.pots.toArray());
 }
 
+/** R30 · movimenti delle Pocket tra due date (comprese) */
+export function usePotEvents(from: string | null, to: string | null): PotEvent[] | undefined {
+  return useLiveQuery(() => (from && to ? db.potEvents.where('date').between(from, to, true, true).toArray() : Promise.resolve([] as PotEvent[])), [from, to]);
+}
+
 /** R27 · tutti gli obiettivi (aperti e completati) */
 export function useGoals(): Goal[] | undefined {
   return useLiveQuery(() => db.goals.toArray());
@@ -76,6 +81,3 @@ export function usePeople(): Person[] | undefined {
   return useLiveQuery(() => db.people.toArray());
 }
 
-export function useLastReconciliation(): Reconciliation | null | undefined {
-  return useLiveQuery(async () => (await db.reconciliations.orderBy('date').last()) ?? null);
-}

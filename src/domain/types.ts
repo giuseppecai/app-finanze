@@ -243,6 +243,22 @@ export interface Pot {
   icon?: string;
 }
 
+/** R30 · Movimento di una Pocket (Metti / Prendi / Correggi / inizio mese). `amount` con il segno. */
+export type PotEventKind = 'put' | 'take' | 'correct' | 'opening';
+export type PotEventReason = 'budget' | 'expense' | 'other';
+export interface PotEvent {
+  id: string;
+  potId: PotId;
+  date: ISODate;
+  kind: PotEventKind;
+  /** + entra, − esce */
+  amount: Cents;
+  /** solo per Prendi: "per il Budget del mese" (proposto), "per una spesa", altro */
+  reason?: PotEventReason;
+  note: string;
+  createdAt: string;
+}
+
 export type ReconciliationOutcome = 'ok' | 'calibrated' | 'missingExpense' | 'extraIncome' | 'ignored';
 
 export interface Reconciliation {

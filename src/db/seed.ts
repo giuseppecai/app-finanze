@@ -50,5 +50,6 @@ export function buildSeed(newId: () => string, now: string): DataSet {
     reconciliations: [],
     bills: [],
     goals: [],
+    potEvents: [],
   };
 }

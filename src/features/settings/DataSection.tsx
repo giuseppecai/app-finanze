@@ -82,17 +82,6 @@ export function PotsGroup({ settings }: { settings: Settings }) {
             <span className="list-row__detail">{it.accounts2.revolutCardsDetail}</span>
           </span>
         </li>
-        <li>
-          <button type="button" className="list-row list-row--button" onClick={() => setEditing({ kind: 'reserve', value: settings.cardReserve })}>
-            <Tile symbol="credit-card" />
-            <span className="list-row__text">
-              <span className="list-row__title">{it.settings.reserve}</span>
-              <span className="list-row__detail">{it.settings.reserveDetail}</span>
-            </span>
-            <span className="list-row__value">{settings.cardReserve === null ? it.settings.reserveNotSet : formatEuro(settings.cardReserve)}</span>
-            <IconChevronRight className="list-row__chevron" />
-          </button>
-        </li>
       </ul>
       <OtherAccountsList settings={settings} />
       <p className="group__footer">{it.settings.potsHint}</p>

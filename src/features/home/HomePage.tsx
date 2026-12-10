@@ -1,40 +1,38 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useBills, useCurrentPeriod, useEnvelopes, useGoals, useLastReconciliation, useLoans, usePeriods, usePeriodTransactions, usePots, useRecurring, useSettings } from '../../app/data';
+import { useBills, useCurrentPeriod, useEnvelopes, useGoals, useLoans, usePeriods, usePeriodTransactions, usePotEvents, usePots, useRecurring, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
-import { EnvelopeRow } from '../../components/EnvelopeRow';
+import { EstimateRow } from '../../components/EstimateRow';
 import { GoalRow } from '../../components/GoalRow';
-import { IconCalendar, IconCompare, IconPlus } from '../../components/icons';
+import { IconCalendar, IconChevronRight, IconPlus } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { useCountUp } from '../../components/motion';
-import { PotsCard } from '../../components/PotsCard';
+import { PotSheet, type PotTarget } from '../../components/PotSheet';
 import { Tile } from '../../components/Symbol';
 import { billsToRegister } from '../../domain/bills';
 import { today } from '../../domain/clock';
-import { formatShortRange } from '../../domain/dates';
-import { reviewDue } from '../../domain/insights';
-import { freeSavings, openGoals, reservedTotal } from '../../domain/goals';
-import { calendarPeriodFor } from '../../domain/periods';
-import { overTotal, summarizePeriod } from '../../domain/envelopes';
+import { formatShortRange, parseISODate } from '../../domain/dates';
+import { estimateRows, monthOverview, monthProgress, potFlows, suggestedTake } from '../../domain/estimates';
+import { openGoals } from '../../domain/goals';
 import { totalDebt, totalOwed } from '../../domain/loans';
+import { formatEuro, formatEuroWhole } from '../../domain/money';
+import { calendarPeriodFor, daysUntilSalary, isTimeToClose } from '../../domain/periods';
 import { potLines, type PotLine } from '../../domain/pots';
-import { formatEuro } from '../../domain/money';
-import { daysAgo } from '../../domain/movements';
-import { daysUntilSalary, isTimeToClose } from '../../domain/periods';
-import { nextUpcomingCharge, recurringRows } from '../../domain/recurring';
-import type { Bill, Envelope, Goal, Period, Settings } from '../../domain/types';
+import { recurringRows } from '../../domain/recurring';
+import { symbolFor } from '../../domain/symbols';
+import type { Bill, Envelope, Goal, Period, PotEvent, Recurring, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
-import { AssignSheet } from './AssignSheet';
-import { CoverSheet } from './CoverSheet';
 import { BackupReminder } from './BackupReminder';
-import { PaceStrip } from './PaceStrip';
-import { ReconcileSheet } from './ReconcileSheet';
 
 /** Ogni busta apre i Movimenti filtrati. */
 function envelopeLink(envelope: Envelope): string {
   return `${routes.movements}?busta=${encodeURIComponent(envelope.id)}`;
 }
 
+/**
+ * Home (R29): quanto hai speso, busta per busta, contro la stima; le scadenze delle spese fisse;
+ * gli obiettivi; le Pocket con Metti / Prendi / Correggi (R30).
+ */
 export function HomePage() {
   const period = useCurrentPeriod();
   const envelopes = useEnvelopes();
@@ -44,11 +42,18 @@ export function HomePage() {
   const periods = usePeriods();
   const bills = useBills();
   const goals = useGoals();
-  if (period === undefined || !envelopes || !pots || !loans || !settings || !periods || !bills || !goals) return null;
-  // Due soli concetti: le buste (soldi del Budget del mese) e le Pocket (soldi messi da parte, Bollette compresa).
-  const lines = potLines(pots, settings.monthlyItems);
+  const recurring = useRecurring();
+  const txs = usePeriodTransactions(period?.id ?? null);
+  const events = usePotEvents(period?.calendarStart ?? null, period?.calendarEnd ?? null);
+  const [pot, setPot] = useState<PotTarget | null>(null);
+  if (period === undefined || !envelopes || !pots || !loans || !settings || !periods || !bills || !goals || !recurring || !txs || !events) return null;
   // Primo avvio: prima la configurazione in 3 passi.
   if (!settings.onboardingDone && !period) return <Navigate to={routes.onboarding} replace />;
+
+  const now = today();
+  const lines = potLines(pots, settings.monthlyItems);
+  const savings = lines.find((l) => l.id === 'savings');
+  const openPot = (line: PotLine, extra: Partial<PotTarget> = {}) => setPot({ id: line.id, name: line.name, balance: line.balance, ...extra });
 
   return (
     <>
@@ -57,58 +62,130 @@ export function HomePage() {
         <CurrentPeriod
           period={period}
           envelopes={envelopes}
-          cardReserve={settings.cardReserve}
-          pots={lines}
-          savings={pots.find((p) => p.id === 'savings')?.balance ?? 0}
-          freeSavings={freeSavings(pots.find((p) => p.id === 'savings')?.balance ?? 0, goals)}
+          txs={txs}
+          onTake={(amount) => savings && openPot(savings, { mode: 'take', amount, reason: 'budget' })}
         />
       ) : <NoPeriod />}
-      <GoalsSection goals={goals} current={period?.id ?? calendarPeriodFor(today(), settings.periodStartDay).id} savings={pots.find((p) => p.id === 'savings')?.balance ?? 0} />
-      <PotsSection period={period} lines={lines} bills={bills} settings={settings} loansOwed={totalOwed(loans)} debtsOwed={totalDebt(loans)} reserved={reservedTotal(goals)} />
+      {period ? <DueSection period={period} recurring={recurring} bills={bills} txs={txs} now={now} /> : null}
+      <GoalsSection goals={goals} current={period?.id ?? calendarPeriodFor(now, settings.periodStartDay).id} />
+      <PotsSection lines={lines} events={events} period={period} loansOwed={totalOwed(loans)} debtsOwed={totalDebt(loans)} onOpen={openPot} />
+      <PotSheet target={pot} onClose={() => setPot(null)} from={period?.calendarStart ?? null} to={period?.calendarEnd ?? null} />
     </>
   );
 }
 
-/**
- * "Messi da parte": Risparmi, salvadanai e Spese fisse (apre le spese fisse: bollette da registrare,
- * altrimenti il prossimo addebito automatico).
- */
-function PotsSection({ period, lines, bills, settings, loansOwed, debtsOwed, reserved }: { period: Period | null; lines: PotLine[]; bills: Bill[]; settings: Settings; loansOwed: number; debtsOwed: number; reserved: number }) {
-  const txs = usePeriodTransactions(period?.id ?? null);
-  const recurring = useRecurring();
-  if (!txs || !recurring) return null;
-  const toRegister = billsToRegister(bills, txs).length;
-  const next = period ? nextUpcomingCharge(recurringRows(recurring, period, txs, today())) : null;
-  const hint = !period
-    ? null
-    : toRegister > 0
-      ? it.home.billsToRegister(toRegister)
-      : reviewDue(recurring, settings.fixedReviewedAt, today())
-        ? it.insights.reviewHome
-      : next
-        ? it.home.nextCharge(next.recurring.name, formatEuro(next.recurring.amount), next.status.inDays <= 0 ? it.recurring.status.today : next.status.inDays === 1 ? it.recurring.status.tomorrow : it.recurring.status.inDays(next.status.inDays))
-        : bills.some((b) => b.active && b.frequency === 1) ? it.home.billsAllRegistered : null;
+/** Intestazione di sezione: titolo a sinistra, etichetta a destra. */
+function SectionHead({ id, title, tag }: { id: string; title: string; tag?: string }) {
   return (
-    <PotsCard
-      lines={lines}
-      loansOwed={loansOwed}
-      debtsOwed={debtsOwed}
-      links={{ bills: routes.bills, ...(reserved > 0 ? { savings: routes.goals } : {}) }}
-      hints={{ bills: hint, savings: reserved > 0 ? it.goals.homeHint(formatEuro(reserved)) : null }}
-    />
+    <div className="sec-head">
+      <h2 id={id}>{title}</h2>
+      {tag ? <span className="sec-tag">{tag}</span> : null}
+    </div>
   );
 }
 
-/**
- * R27 · Obiettivi: cose da comprare con una parte dei Risparmi. Ogni riga apre l'obiettivo;
- * senza obiettivi una sola riga tratteggiata per crearne uno.
- */
-function GoalsSection({ goals, current, savings }: { goals: Goal[]; current: string; savings: number }) {
+function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; envelopes: Envelope[]; txs: Transaction[]; onTake: (amount: number) => void }) {
+  const now = today();
+  const rows = estimateRows(envelopes, period, txs);
+  const overview = monthOverview(rows);
+  const progress = monthProgress(period, now);
+  const spentShown = useCountUp('home:spent', overview.spent);
+  const timeToClose = isTimeToClose(period, now);
+
+  return (
+    <>
+      <PageHeader
+        title={period.name}
+        chip={{ icon: <IconCalendar />, text: it.est.day(progress.day, progress.days) }}
+        muted={formatShortRange(period.calendarStart, period.calendarEnd)}
+      />
+
+      <section className="hero" aria-label={it.est.spentLabel}>
+        <p className="hero-label">{it.est.spentLabel}</p>
+        <p className="hero-amount">
+          <span className="visually-hidden">{formatEuroWhole(overview.spent)}</span>
+          <span aria-hidden="true">{formatEuroWhole(spentShown)}</span>
+          <span className="hero-amount__of">{it.est.estimate(formatEuroWhole(overview.estimate))}</span>
+        </p>
+        {overview.over.length > 0 ? (
+          <p className="hero-over">{it.est.overIn(overview.over.length, overview.over.map((r) => r.envelope.shortName || r.envelope.name).join(', '))}</p>
+        ) : (
+          <p className="hero-text">{it.est.allWithin}</p>
+        )}
+        {overview.overTotal > 0 ? (
+          <button type="button" className="hero-unassigned hero-unassigned--button" onClick={() => onTake(suggestedTake(overview.overTotal))}>
+            <span>{it.est.overMonth(formatEuroWhole(overview.overTotal))}</span>
+            <span className="hero-unassigned__action">{it.est.takeAction} →</span>
+          </button>
+        ) : null}
+        <div className="hero-foot">
+          {timeToClose ? (
+            <Link to={routes.closing} className="hero-link">{it.home.closeMonth}</Link>
+          ) : (
+            <span>{it.home.salaryIn(daysUntilSalary(period, now))}</span>
+          )}
+        </div>
+      </section>
+
+      {period.intention ? (
+        <section className="card intention-card intention-card--row" aria-label={it.insights.intentionOf(period.name.toLowerCase())}>
+          <Tile symbol="star" tone="save-1" size="sm" />
+          <span>
+            <span className="intention-card__label">{it.insights.intentionOf(period.name.toLowerCase())}</span>
+            <span className="intention-card__text">{period.intention}</span>
+          </span>
+        </section>
+      ) : null}
+
+      <section className="sec" aria-labelledby="envelopes-title">
+        <SectionHead id="envelopes-title" title={it.home.envelopes} tag={it.est.tag} />
+        <ul className="est-list">
+          {rows.map((r) => <EstimateRow key={r.envelope.id} row={r} pace={progress.fraction} to={envelopeLink(r.envelope)} />)}
+        </ul>
+        <p className="est-legend">{it.est.legend}</p>
+      </section>
+    </>
+  );
+}
+
+/** Le scadenze delle spese fisse ancora da pagare in questo mese (abbonamenti e bollette da registrare). */
+function DueSection({ period, recurring, bills, txs, now }: { period: Period; recurring: Recurring[]; bills: Bill[]; txs: Transaction[]; now: string }) {
+  const subs = recurringRows(recurring, period, txs, now).filter((r) => r.status.kind === 'upcoming' && r.recurring.active);
+  const toRegister = billsToRegister(bills, txs);
+  const items = [
+    ...subs.map((r) => ({ id: r.recurring.id, name: r.recurring.name, amount: r.recurring.amount, date: r.date ?? r.shownDate, icon: symbolFor(r.recurring) })),
+    ...toRegister.map((b) => ({ id: b.id, name: b.name, amount: b.estimate, date: null as string | null, icon: 'receipt' })),
+  ].sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'));
+  const total = items.reduce((s, i) => s + i.amount, 0);
+  return (
+    <section className="sec" aria-labelledby="due-title">
+      <SectionHead id="due-title" title={it.est.dueTitle} tag={items.length > 0 ? it.est.dueTag(formatEuroWhole(total)) : undefined} />
+      <ul className="card due-list">
+        {items.length === 0 ? <li className="due-empty">{it.est.dueNone}</li> : null}
+        {items.slice(0, 5).map((i) => {
+          const d = i.date ? parseISODate(i.date) : null;
+          return (
+            <li key={i.id} className="due-row">
+              <span className="due-date">{d ? <><b>{d.d}</b>{it.months.short[d.m - 1]}</> : <b>—</b>}</span>
+              <span className="due-name">{i.name}{i.date ? null : <small>{it.est.toRegister}</small>}</span>
+              <span className="due-amt">{formatEuro(i.amount)}</span>
+            </li>
+          );
+        })}
+        <li>
+          <Link to={routes.bills} className="due-more">{it.est.dueAll}<IconChevronRight size={16} /></Link>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+/** R31 · Obiettivi: cose da comprare, ognuna con quanto hai messo da parte. */
+function GoalsSection({ goals, current }: { goals: Goal[]; current: string }) {
   const active = openGoals(goals);
-  const free = freeSavings(savings, goals);
   return (
     <section className="sec" aria-labelledby="goals-title">
-      <SectionHead id="goals-title" title={it.goals.title} tag={it.goals.homeTag} />
+      <SectionHead id="goals-title" title={it.goals.title} />
       {active.length > 0 ? (
         <>
           <ul className="goal-card">
@@ -129,64 +206,60 @@ function GoalsSection({ goals, current, savings }: { goals: Goal[]; current: str
           </span>
         </Link>
       )}
-      {free < 0 && active.length > 0 ? <p className="goals-warn" role="status">{it.goals.notEnough(formatEuro(-free))}</p> : null}
     </section>
   );
 }
 
-/** Intestazione di sezione: titolo a sinistra, etichetta a destra ("quanto resta"). */
-function SectionHead({ id, title, tag }: { id: string; title: string; tag?: string }) {
+/** R30 · Pocket: saldo e, sotto, quanto è entrato e uscito nel mese. Tocco → Metti / Prendi / Correggi. */
+function PotsSection({ lines, events, period, loansOwed, debtsOwed, onOpen }: {
+  lines: PotLine[]; events: PotEvent[]; period: Period | null; loansOwed: number; debtsOwed: number; onOpen: (l: PotLine) => void;
+}) {
+  const total = lines.reduce((s, l) => s + l.balance, 0);
+  const month = period?.name.toLowerCase() ?? '';
   return (
-    <div className="sec-head">
-      <h2 id={id}>{title}</h2>
-      {tag ? <span className="sec-tag">{tag}</span> : null}
-    </div>
-  );
-}
-
-/**
- * "€ 232,12" con i centesimi più piccoli, come nella card principale del redesign.
- * Dopo una spesa scorre dal valore visto prima al nuovo (lo screen reader legge subito quello vero).
- */
-function HeroAmount({ cents }: { cents: number }) {
-  const shown = useCountUp('home:spendable', cents);
-  const text = formatEuro(shown, { decimals: 'always' });
-  const [whole, dec] = text.split(',');
-  return (
-    <p className={cents < 0 ? 'hero-amount is-over' : 'hero-amount'}>
-      <span className="visually-hidden">{formatEuro(cents, { decimals: 'always' })}</span>
-      <span aria-hidden="true">{whole}<span className="cents">,{dec}</span></span>
-    </p>
-  );
-}
-
-/** R28 · "Buste sforate: − € X · Copri da Risparmi →", solo se almeno una busta da spendere è sotto zero. */
-function CoverLine({ over, onCover }: { over: number; onCover: () => void }) {
-  if (over <= 0) return null;
-  const amount = formatEuro(-over, { decimals: 'always' });
-  return (
-    <button type="button" className="hero-unassigned hero-unassigned--button hero-cover" onClick={onCover} aria-label={it.cover.lineLabel(amount)}>
-      <span>{it.cover.line(amount)}</span>
-      <span className="hero-unassigned__action">{it.cover.action} →</span>
-    </button>
-  );
-}
-
-/**
- * R26 · "Da assegnare: € X" sotto "Puoi ancora spendere", solo quando non è zero.
- * Positivo → si tocca e si mette in una busta; negativo (entrata cancellata dopo averla assegnata) → solo avviso.
- */
-function UnassignedLine({ cents, onAssign }: { cents: number; onAssign: () => void }) {
-  if (cents === 0) return null;
-  const amount = formatEuro(cents, { decimals: 'always' });
-  if (cents < 0) {
-    return <p className="hero-unassigned is-over">{it.home.unassigned(amount)} · {it.home.unassignedNegative}</p>;
-  }
-  return (
-    <button type="button" className="hero-unassigned hero-unassigned--button" onClick={onAssign} aria-label={it.home.unassignedLabel(amount)}>
-      <span>{it.home.unassigned(amount)}</span>
-      <span className="hero-unassigned__action">{it.home.unassignedAction} →</span>
-    </button>
+    <section className="sec" aria-labelledby="pots-title">
+      <div className="sec-head">
+        <h2 id="pots-title">{it.pot.title}</h2>
+        <span className="sec-total">{formatEuroWhole(total)}</span>
+      </div>
+      <ul className="card pot-list">
+        {lines.map((l) => {
+          const f = period ? potFlows(events, l.id, period.calendarStart, period.calendarEnd) : { in: 0, out: 0 };
+          const flows = [f.in > 0 ? `+ ${formatEuroWhole(f.in)}` : null, f.out > 0 ? `− ${formatEuroWhole(f.out)}` : null].filter(Boolean).join(' ');
+          const body = (
+            <>
+              <Tile symbol={symbolFor(l)} tone={l.id === 'savings' ? 'save-1' : l.id === 'bills' ? 'committed' : 'save-2'} />
+              <span className="pot-row__text">
+                <span className="pot-row__name">{l.name}</span>
+                <span className="pot-row__detail">{l.id === 'bills' ? it.pot.billsDetail : flows ? `${month}: ${flows}` : it.pot.noFlows}</span>
+              </span>
+              <span className={l.balance < 0 ? 'pot-row__amt is-over' : 'pot-row__amt'}>{formatEuroWhole(l.balance)}</span>
+              <IconChevronRight size={16} className="chev" />
+            </>
+          );
+          return (
+            <li key={l.id}>
+              {l.id === 'bills'
+                ? <Link to={routes.bills} className="pot-row">{body}</Link>
+                : <button type="button" className="pot-row" onClick={() => onOpen(l)} aria-label={it.pot.rowLabel(l.name, formatEuro(l.balance))}>{body}</button>}
+            </li>
+          );
+        })}
+        {loansOwed > 0 || debtsOwed > 0 ? (
+          <li>
+            <Link to={routes.loans} className="pot-row">
+              <Tile symbol="hand-coins" tone="neutral" />
+              <span className="pot-row__text">
+                <span className="pot-row__name">{it.home.loansToGet}</span>
+                {debtsOwed > 0 ? <span className="pot-row__detail">{it.home.youOwe(formatEuroWhole(debtsOwed))}</span> : null}
+              </span>
+              <span className="pot-row__amt">{formatEuroWhole(loansOwed)}</span>
+              <IconChevronRight size={16} className="chev" />
+            </Link>
+          </li>
+        ) : null}
+      </ul>
+    </section>
   );
 }
 
@@ -201,105 +274,6 @@ function NoPeriod() {
           <Link to={routes.opening} className="hero-link">{it.home.noPeriodAction}</Link>
         </div>
       </section>
-    </>
-  );
-}
-
-function CurrentPeriod({ period, envelopes, cardReserve, pots, savings, freeSavings: free }: { period: Period; envelopes: Envelope[]; cardReserve: number | null; pots: PotLine[]; savings: number; freeSavings: number }) {
-  const [reconcileOpen, setReconcileOpen] = useState(false);
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [coverOpen, setCoverOpen] = useState(false);
-  const txs = usePeriodTransactions(period.id);
-  const lastReconciliation = useLastReconciliation();
-  if (!txs || lastReconciliation === undefined) return null;
-
-  const now = today();
-  const summary = summarizePeriod(envelopes, period, txs);
-  const timeToClose = isTimeToClose(period, now);
-
-
-  return (
-    <>
-      <PageHeader
-        title={period.name}
-        chip={{ icon: <IconCalendar />, text: it.home.salaryIn(daysUntilSalary(period, now)) }}
-        muted={formatShortRange(period.calendarStart, period.calendarEnd)}
-      />
-
-      <section className="hero" aria-label={it.home.canSpend}>
-        <p className="hero-label">{it.home.canSpend}</p>
-        <HeroAmount cents={summary.spendable} />
-        <CoverLine over={overTotal(summary.balances)} onCover={() => setCoverOpen(true)} />
-        <UnassignedLine cents={summary.unassigned} onAssign={() => setAssignOpen(true)} />
-        <button type="button" className="pill-btn" onClick={() => setReconcileOpen(true)}>
-          <IconCompare />
-          {it.reconcile.open}
-        </button>
-        <div className="hero-foot">
-          {timeToClose ? (
-            <Link to={routes.closing} className="hero-link">{it.home.closeMonth}</Link>
-          ) : (
-            <span>
-              <span className={lastReconciliation ? 'dot' : 'dot dot--off'} aria-hidden="true" />
-              {lastReconciliation
-                ? it.home.lastReconcile(it.relativeDays(daysAgo(lastReconciliation.date, now)))
-                : it.home.neverReconciled}
-            </span>
-          )}
-        </div>
-      </section>
-
-      <PaceStrip period={period} txs={txs} balances={summary.balances} spendable={summary.spendable} today={now} />
-
-      {period.intention ? (
-        <section className="card intention-card intention-card--row" aria-label={it.insights.intentionOf(period.name.toLowerCase())}>
-          <Tile symbol="star" tone="save-1" size="sm" />
-          <span>
-            <span className="intention-card__label">{it.insights.intentionOf(period.name.toLowerCase())}</span>
-            <span className="intention-card__text">{period.intention}</span>
-          </span>
-        </section>
-      ) : null}
-
-      <section className="sec" aria-labelledby="envelopes-title">
-        <SectionHead id="envelopes-title" title={it.home.envelopes} tag={it.home.envelopesTag} />
-        <ul className="env-list">
-          {summary.balances.map((b) => (
-            <EnvelopeRow
-              key={b.envelope.id}
-              balance={b}
-              to={envelopeLink(b.envelope)}
-              meta={null}
-            />
-          ))}
-        </ul>
-      </section>
-
-      <CoverSheet
-        open={coverOpen}
-        onClose={() => setCoverOpen(false)}
-        balances={summary.balances}
-        savings={savings}
-        free={free}
-      />
-
-      <AssignSheet
-        open={assignOpen && summary.unassigned > 0}
-        onClose={() => setAssignOpen(false)}
-        unassigned={summary.unassigned}
-        balances={summary.balances}
-      />
-
-      <ReconcileSheet
-        open={reconcileOpen}
-        onClose={() => setReconcileOpen(false)}
-        period={period}
-        envelopesTotal={summary.envelopesTotal}
-        unassigned={summary.unassigned}
-        cardReserve={cardReserve}
-        last={lastReconciliation}
-        pots={pots}
-      />
     </>
   );
 }

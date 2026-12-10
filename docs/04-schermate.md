@@ -2,6 +2,18 @@
 
 Viewport di riferimento: **iPhone, 390 × 844**. Tutte le schermate devono funzionare anche a 375 px di larghezza. Il mockup di ogni schermata è in `design/mockups/` (nome tra parentesi).
 
+## Da dicembre 2026 · buste come stime (R29–R31)
+
+Dove le sezioni sotto dicono altro, vale questo:
+
+- **Home**: intestazione "Dicembre · Giorno 12 di 30". Card scura **"Speso questo mese € 556 · stima € 500"**, sotto "Sopra la stima in N buste: …" (o "Tutte le buste dentro la stima") e, se lo speso supera la stima del mese, "Speso € X oltre la stima · Prendi dai Risparmi →" (apre Prendi su Risparmi). Niente Confronta, niente "Puoi ancora spendere", niente riquadri del ritmo. Poi il proposito, le **Buste** in un'unica card ("€ 168 di € 60", barra che si riempie, arancione sopra la stima, tacca al giorno del mese), **Spese fisse da pagare** (prossime 5 scadenze del mese con data e importo, "Tutte le spese fisse ›"), **Obiettivi**, **Pocket** (saldo all'euro, "dicembre: + € 200 − € 100", tocco → pannello Metti / Prendi / Correggi con i movimenti del mese e "Annulla" sull'ultimo; Spese fisse apre la sua pagina; Prestiti da riavere).
+- **Com'è andata** (`/chiudi`): card "Rispetto alla stima + € 56 su € 500", "Sopra la stima in 3 buste (+ € 131), sotto in 3 (− € 75)", "Presi dai Risparmi …"; **Busta per busta** con barra divergente (arancione sopra, verde sotto); **Dove potevi spendere meno** (2 spese più grandi per busta sopra la stima); proposito e suggerimenti sul tetto; "Continua: inizia gennaio".
+- **Inizia il mese** (`/inizio`): una schermata. Stipendio, riga **Spese fisse del mese** (nella Pocket + dallo stipendio, tocco → Spese fisse), **Stima per busta** con stepper e "a dicembre € X", **Pocket con quota**, card scura "Vanno in Risparmi € X" con la somma, **Giroconti su Revolut** da leggere, "Inizia gennaio".
+- **Spese fisse**: card scura con tre numeri (Nella Pocket, Questo mese, Per dopo) e "Correggi" (saldo della Pocket); elenchi **Da pagare**, **Pagate**, **Dallo stipendio**, **Più avanti**, "Quanto costano in un anno".
+- **Imposta**: senza "Riserva delle carte".
+- **Obiettivi**: pillola "€ X messi da parte"; Aggiungi / Togli senza limiti; "L'ho comprato" non tocca i Risparmi.
+- **Prestiti**: "Un promemoria, non tocca le Pocket".
+
 ## Navigazione
 
 Barra in basso (solo su Home, Movimenti, Storico, Imposta), alta 84 px con area sicura iOS:
