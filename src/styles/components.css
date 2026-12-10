@@ -840,3 +840,12 @@
 
 .report-cut { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; }
 .due-list > .report-cut + .report-cut { border-top: 1px solid var(--line-soft); }
+
+/* Nuovo · titolo della sezione con l'interruttore piccolo a destra */
+.entry__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
+.entry__head .entry__label { margin: 0 2px; }
+.mini-toggle { display: inline-flex; flex: none; padding: 2px; border-radius: var(--r-pill); background: var(--surface-sunk); }
+.mini-toggle__option { position: relative; min-height: 32px; padding: 0 12px; border: none; border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
+/* area di tocco 44 px senza allargare la riga */
+.mini-toggle__option::after { content: ""; position: absolute; inset: -6px -2px; }
+.mini-toggle__option[aria-checked="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(23, 24, 27, .12); }

@@ -14,6 +14,8 @@ Dove le sezioni sotto dicono altro, vale questo:
 - **Obiettivi**: pillola "€ X messi da parte"; Aggiungi / Togli senza limiti; "L'ho comprato" non tocca i Risparmi.
 - **Prestiti**: "Un promemoria, non tocca le Pocket".
 
+- **Nuovo (＋)**: una sola struttura per Spesa, Rimborso e Prestito. In alto il tipo, poi l'importo, poi data ed effetto ("Regali: sfori di € X", "Mamma ti dovrà € X"). Poi la sezione con il titolo a sinistra ("In quale busta?", "In quale busta torna?", "In quale Pocket?", "A chi lo presti?", "Chi ti ha prestato?") e, a destra sulla stessa riga, un interruttore piccolo (Busta / Pocket per il rimborso, Presto io / Mi presta per il prestito). Sotto la griglia di buste, Pocket o persone, un campo testo (Nota, "Nota (es. reso Zalando, cashback)", "Motivo (es. monete Homescapes)") con "D'impulso" solo per le spese, il tastierino e Salva, che senza persona dice "Scegli a chi lo presti". Nessun riquadro informativo né riga di spiegazione.
+
 ## Navigazione
 
 Barra in basso (solo su Home, Movimenti, Storico, Imposta), alta 84 px con area sicura iOS:

@@ -7,9 +7,9 @@ import {
 import { routes } from '../../app/routes';
 import { EnvelopePicker } from '../../components/EnvelopePicker';
 import { IconCalendar } from '../../components/icons';
-import { InfoBox } from '../../components/InfoBox';
 import { Keypad } from '../../components/Keypad';
 import { PotPicker } from '../../components/PotPicker';
+import { MiniToggle } from '../../components/MiniToggle';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { SymbolIcon } from '../../components/Symbol';
 import { TopBar, useCloseScreen } from '../../components/TopBar';
@@ -216,6 +216,8 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
     ? it.entry.saveEdit
     : amount === 0
       ? it.entry.writeAmount
+      : isLoan && !person
+      ? direction === 'lent' ? it.entry.choosePersonLent : it.entry.choosePersonBorrowed
       : isLoan
       ? direction === 'lent'
         ? it.entry.saveLoan(amountText, person?.name ?? '…')
@@ -297,7 +299,6 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
       />
 
       <div className="entry__amount-block">
-        {type === 'refund' ? <p className="entry__hint">{it.entry.refundHint}</p> : null}
         {isIncome ? <p className="entry__hint">{it.entry.incomeHint}</p> : null}
         <p className="entry__amount" aria-live="polite">
           {type === 'refund' || isIncome ? '+ ' : ''}<span className="cur">€</span>
@@ -320,49 +321,38 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
         </div>
       </div>
 
+      {/* Una sola struttura per Spesa, Rimborso e Prestito: titolo della sezione a sinistra,
+          scelta secondaria (busta/Pocket, chi presta) come interruttore piccolo a destra. */}
       {isLoan ? (
-        <>
-          <div className="entry__section">
-            <SegmentedControl
+        <div className="entry__section">
+          <div className="entry__head">
+            <h2 className="entry__label">{direction === 'lent' ? it.entry.toWhom : it.entry.fromWhom}</h2>
+            <MiniToggle
               label={it.entry.loanDirection}
-              options={[
-                { value: 'lent', label: it.entry.loanLent },
-                { value: 'borrowed', label: it.entry.loanBorrowed },
-              ]}
+              options={[{ value: 'lent', label: it.entry.loanLent }, { value: 'borrowed', label: it.entry.loanBorrowed }]}
               value={direction}
               onChange={setDirection}
             />
           </div>
-          <div className="entry__section">
-            <h2 className="entry__label">{direction === 'lent' ? it.entry.toWhom : it.entry.fromWhom}</h2>
-            <PersonPicker people={people} loans={loans} value={personId} onChange={setPersonId} />
-          </div>
-          {amount > 0 ? (
-          <InfoBox>
-            {direction === 'lent'
-              ? it.entry.loanInfo(formatEuro(amount, { decimals: 'always' }))
-              : it.entry.debtInfo(formatEuro(amount, { decimals: 'always' }))}
-          </InfoBox>
-          ) : null}
-        </>
+          <PersonPicker people={people} loans={loans} value={personId} onChange={setPersonId} />
+        </div>
       ) : !isIncome ? (
         <div className="entry__section">
-          {type === 'refund' && pots.length > 0 ? (
-            <SegmentedControl
-              label={it.entry.refundTo}
-              options={[
-                { value: 'envelope', label: it.entry.refundToEnvelope },
-                { value: 'pot', label: it.entry.refundToPot },
-              ]}
-              value={refundTo}
-              onChange={setRefundTo}
-            />
-          ) : null}
+          <div className="entry__head">
+            <h2 className="entry__label">{toPot ? it.entry.whichPot : type === 'refund' ? it.entry.whereBack : it.entry.whichEnvelope}</h2>
+            {type === 'refund' && pots.length > 0 ? (
+              <MiniToggle
+                label={it.entry.refundTo}
+                options={[{ value: 'envelope', label: it.entry.refundToEnvelope }, { value: 'pot', label: it.entry.refundToPot }]}
+                value={refundTo}
+                onChange={setRefundTo}
+              />
+            ) : null}
+          </div>
           {toPot ? (
             <PotPicker label={it.entry.potLabel} pots={pots} value={potId} onChange={setPotId} />
           ) : (
           <>
-          <h2 className="entry__label">{it.entry.whichEnvelope}</h2>
           <EnvelopePicker
             label={it.entry.envelopeLabel}
             envelopes={pickerEnvelopes}
@@ -377,13 +367,13 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
       ) : null}
 
       <div className="entry__section entry__note-row">
-        <label htmlFor="entry-note" className={isLoan ? 'entry__label' : 'visually-hidden'}>{isLoan ? it.entry.reason : it.entry.note}</label>
+        <label htmlFor="entry-note" className="visually-hidden">{isLoan ? it.entry.reason : it.entry.note}</label>
         <input
           id="entry-note"
           className="text-input"
           type="text"
           value={note}
-          placeholder={isLoan ? it.entry.reasonPlaceholder : it.entry.noteOptional}
+          placeholder={isLoan ? it.entry.reasonPlaceholder : type === 'refund' ? it.entry.refundNotePlaceholder : it.entry.noteOptional}
           autoComplete="off"
           enterKeyHint="done"
           onChange={(e) => setNote(e.target.value)}
