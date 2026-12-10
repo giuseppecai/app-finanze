@@ -40,6 +40,7 @@ Esempio: Risparmi 2.242,79 → Prendi 100 "per il Budget del mese" → **2.142,7
 ## R31 · Prestiti e obiettivi, senza toccare i Risparmi
 
 - **Prestiti** (R4, R9): sono un promemoria di chi ti deve quanto. Prestare, ricevere un prestito o una restituzione **non cambia nessuna Pocket** e nessuna busta. FIFO e saldi per persona restano come R9.
+- **Al momento ci sono**: i prestiti non toccano il saldo di Risparmi, ma sotto Risparmi (in Home e nel suo pannello) compare `Risparmi − prestiti da riavere` (R9, solo quelli che ti devono; i debiti non contano), solo se ci sono prestiti aperti. Esempio: Risparmi 2.242,79, prestiti da riavere 594,03 → **"Al momento ci sono € 1.648,76"**.
 - **Obiettivi** (R27): cifra, mese, quanto hai messo da parte (`saved`, lo aggiorni tu con Aggiungi / Togli, senza limiti dai Risparmi) e quota proposta come prima. Non sono più "dentro Risparmi": nessun legame con il saldo, nessuna quota a Inizia il mese, nessun avanzo alla chiusura. "L'ho comprato" chiude l'obiettivo e basta.
 
 ## R32 · Spese fisse per tipo

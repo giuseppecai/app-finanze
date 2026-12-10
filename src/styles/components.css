@@ -800,6 +800,7 @@
 .pot-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pot-row__name { font-weight: 560; }
 .pot-row__detail { font-size: 12.5px; color: var(--text-muted); }
+.pot-row__now { font-size: 13px; font-weight: 560; color: var(--money-in); }
 .pot-row__amt { font-size: 17px; font-weight: 640; white-space: nowrap; }
 .pot-row__amt.is-over { color: var(--state-over-text); }
 .pot-row .chev { color: var(--text-muted); }

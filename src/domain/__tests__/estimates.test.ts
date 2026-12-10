@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateRows, monthOverview, monthProgress, monthReport, openingSavings, potEventDelta, potFlows, suggestedTake, takenForBudget } from '../estimates';
+import { estimateRows, monthOverview, savingsNow, monthProgress, monthReport, openingSavings, potEventDelta, potFlows, suggestedTake, takenForBudget } from '../estimates';
 import type { Envelope, PotEvent, Transaction } from '../types';
 
 const env = (id: string, order: number): Envelope => ({ id, name: id, shortName: id, kind: 'spendable', cap: 0, order, archived: false });
@@ -94,5 +94,12 @@ describe('R30 · Pocket: Metti, Prendi, Correggi', () => {
   it('Prendi proposto = sforamento all\'euro per eccesso: 56,35 → 57', () => {
     expect(suggestedTake(5635)).toBe(5700);
     expect(suggestedTake(0)).toBe(0);
+  });
+});
+
+describe('R31 · Al momento ci sono', () => {
+  it('Risparmi 2.242,79 − prestiti da riavere 594,03 = 1.648,76', () => {
+    expect(savingsNow(224279, 59403)).toBe(164876);
+    expect(savingsNow(224279, 0)).toBe(224279);
   });
 });

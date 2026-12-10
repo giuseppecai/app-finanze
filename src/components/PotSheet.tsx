@@ -22,6 +22,8 @@ export type PotTarget = {
   /** importo proposto */
   amount?: Cents;
   reason?: PotEventReason;
+  /** riga in più sotto il saldo (Risparmi: "Al momento ci sono €…", R31) */
+  note?: string;
 };
 
 type Props = {
@@ -35,7 +37,7 @@ type Props = {
 /** R30 · Pocket: Metti, Prendi, Correggi. Il saldo lo decide Revolut: Correggi lo riscrive e basta. */
 export function PotSheet({ target, onClose, from, to }: Props) {
   return (
-    <BottomSheet open={target !== null} onClose={onClose} title={target?.name ?? ''} subtitle={target ? it.pot.balance(formatEuro(target.balance, { decimals: 'always' })) : undefined}>
+    <BottomSheet open={target !== null} onClose={onClose} title={target?.name ?? ''} subtitle={target ? (target.note ? `${it.pot.balance(formatEuro(target.balance, { decimals: 'always' }))} · ${target.note}` : it.pot.balance(formatEuro(target.balance, { decimals: 'always' }))) : undefined}>
       {target ? <PotForm key={`${target.id}:${target.mode ?? ''}`} target={target} from={from} to={to} onDone={onClose} /> : null}
     </BottomSheet>
   );

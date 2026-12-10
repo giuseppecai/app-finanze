@@ -133,3 +133,8 @@ export function potEventDelta(balance: Cents, input: PotEventInput): Cents | nul
   if (!Number.isInteger(input.amount) || input.amount <= 0) return null;
   return input.kind === 'put' ? input.amount : -input.amount;
 }
+
+/** R31 · Quanto c'è davvero nei Risparmi: il saldo meno i prestiti da riavere. */
+export function savingsNow(savings: Cents, loansOwed: Cents): Cents {
+  return savings - Math.max(0, loansOwed);
+}

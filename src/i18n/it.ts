@@ -525,6 +525,7 @@ export const it = {
     error: 'Non sono riuscito a salvare. Riprova.',
     billsDetail: 'Abbonamenti e bollette',
     noFlows: 'Nessun movimento questo mese',
+    savingsNow: (amount: string) => `Al momento ci sono ${amount}`,
     rowLabel: (name: string, amount: string) => `${name}: ${amount}. Metti, prendi o correggi`,
   },
 
