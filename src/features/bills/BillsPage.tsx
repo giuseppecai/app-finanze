@@ -6,16 +6,17 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { IconChevronRight, IconPlus, IconReceipt } from '../../components/icons';
 import { InfoBox } from '../../components/InfoBox';
 import { PotSheet, type PotTarget } from '../../components/PotSheet';
+import { SegmentedControl } from '../../components/SegmentedControl';
 import { SymbolIcon, Tile } from '../../components/Symbol';
 import { db } from '../../db/database';
 import { markFixedReviewed } from '../../db/repositories';
-import { annualCost, fixedThisMonth, monthlyFixedCost, reviewDue } from '../../domain/insights';
+import { annualCost, fixedThisMonth, reviewDue } from '../../domain/insights';
 import { TopBar } from '../../components/TopBar';
 import { PageHeader } from '../../components/PageHeader';
 import { ScheduleRow } from '../../components/ScheduleRow';
 import { billsToRegister, expectedShare, fundStatus, isPeriodic, isSaving, monthlyQuota } from '../../domain/bills';
 import { today } from '../../domain/clock';
-import { formatShortDate, formatShortRange, monthsBetween, parseISODate } from '../../domain/dates';
+import { formatShortDate, monthsBetween, parseISODate } from '../../domain/dates';
 import { calendarPeriodFor, nextOpeningId } from '../../domain/periods';
 import { balanceWith } from '../../domain/loans';
 import { formatEuro } from '../../domain/money';
@@ -23,7 +24,8 @@ import {
   frequencyOf, mainRecurringEnvelope, nextUpcomingCharge, recurringQuota, recurringRows,
   type RecurringRow, type RecurringStatus,
 } from '../../domain/recurring';
-import type { Bill, MonthlyItem, Person, Recurring, Transaction } from '../../domain/types';
+import { FIXED_KINDS, fixedByKind, kindOf, remainingInstallments, type FixedGroup } from '../../domain/fixedKinds';
+import type { Bill, FixedKind, MonthlyItem, Person, Recurring, Transaction } from '../../domain/types';
 import { symbolFor } from '../../domain/symbols';
 import { it } from '../../i18n/it';
 import { RecurringSheet } from '../recurring/RecurringSheet';
@@ -52,6 +54,8 @@ export function BillsPage() {
   const [pay, setPay] = useState<MonthlyItem | 'new' | null>(null);
   /** R30: Correggi il saldo della Pocket Spese fisse */
   const [potTarget, setPotTarget] = useState<PotTarget | null>(null);
+  /** R32: Mese o Anno */
+  const [view, setView] = useState<'month' | 'year'>('month');
   if (!bills || !recurring || !envelopes || !people || !loans || !pots || period === undefined || !txs || !periods || !settings) return null;
 
   const now = today();
@@ -86,16 +90,11 @@ export function BillsPage() {
     i.kind === 'sub' ? i.row.shownDate : i.kind === 'pay' ? '0' : i.bill.nextDue && isPeriodic(i.bill) ? `${i.bill.nextDue}-99` : `${current}-99`;
   const sort = (a: Item, b: Item) =>
     byActive(active(a), active(b)) || sortKey(a).localeCompare(sortKey(b)) || nameOf(a).localeCompare(nameOf(b), 'it');
-  const thisMonth = items.filter(isNow).sort(sort);
-  // Il mese diviso: da pagare, pagate, e quello che esce dallo stipendio (affitto).
-  const paidNow = (i: Item) =>
-    i.kind === 'sub' ? i.row.status.kind === 'charged'
-      : i.kind === 'bill' ? txs.some((t) => t.billId === i.bill.id && t.type === 'expense')
-        : false;
-  const toPay = thisMonth.filter((i) => i.kind !== 'pay' && !paidNow(i));
-  const paid = thisMonth.filter((i) => i.kind !== 'pay' && paidNow(i));
-  const fromSalary = thisMonth.filter((i) => i.kind === 'pay');
-  const later = items.filter((i) => !isNow(i)).sort(sort);
+  // R32: tre gruppi per tipo; in ogni gruppo prima quello che tocca questo mese (per data), poi il resto.
+  const kindOfItem = (i: Item): FixedKind => (i.kind === 'sub' ? kindOf(i.row.recurring) : 'essential');
+  const inGroup = (k: FixedKind) => [...items.filter((i) => kindOfItem(i) === k && isNow(i)).sort(sort), ...items.filter((i) => kindOfItem(i) === k && !isNow(i)).sort(sort)];
+  const groups = fixedByKind(recurring, bills, settings.monthlyItems, now);
+  const yearTotal = FIXED_KINDS.reduce((s, k) => s + groups[k].yearly, 0);
 
   const ctx: RowContext = {
     names, txs, current, opening, startDay, period: !!period, now,
@@ -115,32 +114,25 @@ export function BillsPage() {
         muted={it.casa.fromPocket}
       />
 
-      {/* Tre numeri: quanto c'è nella Pocket, quanto esce questo mese, quanto resta per le prossime scadenze. */}
-      <section className="hero fixed-hero" aria-label={it.fixed.heroLabel}>
-        <div className="fixed-hero__figs">
-          <div>
-            <p className="hero__label">{it.fixed.inPocket}</p>
-            <p className={pot < 0 ? 'fixed-hero__v is-over' : 'fixed-hero__v'}>{formatEuro(pot)}</p>
-          </div>
-          <div>
-            <p className="hero__label">{it.fixed.heroLabel}</p>
-            <p className="fixed-hero__v">{formatEuro(month.dueThisMonth)}</p>
-          </div>
-          <div>
-            <p className="hero__label">{it.fixed.forLaterLabel}</p>
-            <p className={month.forLater < 0 ? 'fixed-hero__v is-over' : 'fixed-hero__v'}>{formatEuro(month.forLater)}</p>
-          </div>
-        </div>
-        <div className="hero-foot hero-foot--stack">
-          <span className={month.forLater < 0 ? 'is-warn' : undefined}>
-            {month.forLater < 0
-              ? it.fixed.heroMissing(formatEuro(-month.forLater))
-              : month.laterNames.length > 0 ? it.fixed.laterFor(month.laterNames.join(', ')) : it.fixed.nothingLater}
-          </span>
-          {month.fromSalary > 0 ? <span>{it.fixed.heroSalary(formatEuro(month.fromSalary))}</span> : null}
-        </div>
-        <button type="button" className="pill-btn fixed-hero__fix" onClick={() => setPotTarget({ id: 'bills', name: it.casa.title, balance: pot, mode: 'correct' })}>{it.pot.correct}</button>
-      </section>
+      <SegmentedControl
+        label={it.kinds.viewLabel}
+        options={[{ value: 'month', label: it.kinds.month }, { value: 'year', label: it.kinds.year }]}
+        value={view}
+        onChange={setView}
+      />
+
+      {view === 'month' ? (
+        <PocketCard
+          pot={pot}
+          due={month.dueThisMonth}
+          later={month.forLater}
+          laterNames={month.laterNames}
+          fromSalary={month.fromSalary}
+          onCorrect={() => setPotTarget({ id: 'bills', name: it.casa.title, balance: pot, mode: 'correct' })}
+        />
+      ) : (
+        <YearSummary groups={groups} total={yearTotal} />
+      )}
 
       {reviewDue(recurring, settings.fixedReviewedAt, now) ? (
         <div className="insight">
@@ -173,14 +165,20 @@ export function BillsPage() {
 
       {items.length === 0 ? <p className="card empty-card">{it.casa.empty}</p> : null}
 
-      {toPay.length > 0 ? (
-        <ItemList title={`${it.fixed.toPay} · ${formatShortRange(range.calendarStart, range.calendarEnd)}`} items={toPay} ctx={ctx} onOpen={open} />
-      ) : null}
-      {paid.length > 0 ? <ItemList title={it.fixed.paid} items={paid} ctx={ctx} onOpen={open} /> : null}
-      {fromSalary.length > 0 ? <ItemList title={it.fixed.fromSalaryTitle} items={fromSalary} ctx={ctx} onOpen={open} /> : null}
-      {later.length > 0 ? <ItemList title={it.recurring.later} items={later} ctx={ctx} onOpen={open} /> : null}
-
-      <YearCard recurring={recurring} bills={bills} items={settings.monthlyItems} onOpen={(r) => setSub(r)} />
+      {view === 'month' ? (
+        <>
+          <KindSplit groups={groups} />
+          {FIXED_KINDS.map((k) => {
+            const list = inGroup(k);
+            if (list.length === 0) return null;
+            return <ItemList key={k} kind={k} title={it.kinds.plural[k]} tag={it.kinds.perMonth(formatEuro(groups[k].monthly))} items={list} ctx={ctx} onOpen={open} />;
+          })}
+        </>
+      ) : (
+        (['subscription', 'installment', 'essential'] as const).map((k) => (
+          <YearList key={k} group={groups[k]} recurring={recurring} onOpen={(r) => setSub(r)} />
+        ))
+      )}
 
       <div className="flow__spacer" />
       <InfoBox>{it.casa.note}</InfoBox>
@@ -218,38 +216,103 @@ export function BillsPage() {
   );
 }
 
-/** R23 · Quanto costano in un anno: totale e abbonamenti dal più caro (quelli che si possono togliere). */
-function YearCard({ recurring, bills, items, onOpen }: { recurring: Recurring[]; bills: Bill[]; items: MonthlyItem[]; onOpen: (r: Recurring) => void }) {
-  const a = annualCost(recurring, bills, items);
-  if (a.total === 0) return null;
-  const perMonth = monthlyFixedCost(recurring, bills, items);
-  const max = a.list[0]?.yearly ?? 0;
+const KIND_COLOR: Record<FixedKind, string> = { essential: 'var(--kind-essential)', installment: 'var(--kind-installment)', subscription: 'var(--kind-subscription)' };
+
+/** R32 · La Pocket Spese fisse in una card chiara: saldo, una barra "esce questo mese / per dopo", a cosa servono i soldi per dopo. */
+function PocketCard({ pot, due, later, laterNames, fromSalary, onCorrect }: { pot: number; due: number; later: number; laterNames: string[]; fromSalary: number; onCorrect: () => void }) {
+  const short = later < 0;
+  const base = Math.max(1, Math.max(0, due) + Math.abs(later));
   return (
-    <section className="recurring-list-section" aria-labelledby="year-title">
-      <h2 id="year-title" className="group-label">{it.insights.yearTitle}</h2>
-      <div className="card year-card">
-        <div className="year-card__head">
-          <span className="year-card__total">{formatEuro(a.total)}</span>
-          <span className="year-card__split">{it.insights.yearPerMonth(formatEuro(perMonth.total))} · {it.insights.yearText(formatEuro(a.subscriptions), formatEuro(a.bills), a.payments > 0 ? formatEuro(a.payments) : null)}</span>
+    <section className="card pocket-card" aria-label={it.fixed.pocketTitle}>
+      <div className="pocket-card__top">
+        <span className="pocket-card__label">{it.fixed.pocketTitle}</span>
+        <button type="button" className="text-link" onClick={onCorrect}>{it.pot.correct}</button>
+      </div>
+      <p className={pot < 0 ? 'pocket-card__amount is-over' : 'pocket-card__amount'}>{formatEuro(pot)}</p>
+      <span className="pocket-card__bar" aria-hidden="true">
+        <i style={{ width: `${(Math.max(0, due) / base) * 100}%` }} />
+        <i className={short ? 'is-short' : 'is-later'} style={{ width: `${(Math.abs(later) / base) * 100}%` }} />
+      </span>
+      <div className="pocket-card__legend">
+        <div><span className="pocket-card__k"><i className="dot dot--due" />{it.fixed.heroLabel}</span><b>{formatEuro(due)}</b></div>
+        <div><span className="pocket-card__k"><i className={short ? 'dot dot--short' : 'dot dot--later'} />{short ? it.fixed.missingLabel : it.fixed.forLaterLabel}</span><b className={short ? 'is-over' : undefined}>{formatEuro(Math.abs(later))}</b></div>
+      </div>
+      {laterNames.length > 0 && !short ? <p className="pocket-card__note">{it.fixed.laterFor(laterNames.join(', '))}</p> : null}
+      {fromSalary > 0 ? <p className="pocket-card__note">{it.fixed.heroSalary(formatEuro(fromSalary))}</p> : null}
+    </section>
+  );
+}
+
+/** R32 · Una barra divisa per tipo, con i tre "al mese". */
+function KindSplit({ groups }: { groups: Record<FixedKind, FixedGroup> }) {
+  const total = FIXED_KINDS.reduce((s, k) => s + groups[k].monthly, 0);
+  if (total <= 0) return null;
+  return (
+    <div className="kind-split" aria-label={FIXED_KINDS.map((k) => `${it.kinds.plural[k]} ${formatEuro(groups[k].monthly)}`).join(', ')}>
+      <span className="kind-split__bar" aria-hidden="true">
+        {FIXED_KINDS.map((k) => <i key={k} style={{ flexGrow: groups[k].monthly, background: KIND_COLOR[k] }} />)}
+      </span>
+    </div>
+  );
+}
+
+/** R32 · Vista Anno: totale, barra per tipo e la frase sugli abbonamenti. */
+function YearSummary({ groups, total }: { groups: Record<FixedKind, FixedGroup>; total: number }) {
+  const top = groups.subscription.entries[0];
+  return (
+    <>
+      <section className="card pocket-card" aria-label={it.kinds.inAYear}>
+        <span className="pocket-card__label">{it.kinds.inAYear}</span>
+        <p className="pocket-card__amount">{formatEuro(Math.round(total))}<span className="pocket-card__sub">{it.insights.yearPerMonth(formatEuro(Math.round(total / 12)))}</span></p>
+        <span className="kind-split__bar" aria-hidden="true">
+          {FIXED_KINDS.map((k) => <i key={k} style={{ flexGrow: groups[k].yearly, background: KIND_COLOR[k] }} />)}
+        </span>
+        <div className="pocket-card__legend pocket-card__legend--3">
+          {FIXED_KINDS.map((k) => (
+            <div key={k}><span className="pocket-card__k"><i className="dot" style={{ background: KIND_COLOR[k] }} />{it.kinds.plural[k]}</span><b>{formatEuro(Math.round(groups[k].yearly))}</b></div>
+          ))}
         </div>
-        {a.list.length > 0 ? (
-          <ul className="year-list">
-            {a.list.map(({ recurring: r, yearly }) => (
-              <li key={r.id}>
-                <button type="button" className="year-list__row" onClick={() => onOpen(r)} aria-label={`${r.name}: ${it.insights.yearItem(formatEuro(yearly))}`}>
-                  <span className="year-list__body">
-                    <span className="year-list__top">
-                      <span className="year-list__name">{r.name}</span>
-                      <span className="year-list__amount">{formatEuro(yearly)}</span>
-                    </span>
-                    <span className="year-list__bar" aria-hidden="true"><i style={{ width: `${max > 0 ? (yearly / max) * 100 : 0}%` }} /></span>
-                  </span>
-                  <IconChevronRight className="chev" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+      </section>
+      {top ? (
+        <p className="kind-tip">{it.kinds.subscriptionsTip(formatEuro(Math.round(groups.subscription.yearly)), top.name, formatEuro(Math.round(top.yearly)))}</p>
+      ) : null}
+    </>
+  );
+}
+
+/** R32 · Vista Anno: le voci di un tipo dal più caro (le rate con quanto manca). */
+function YearList({ group, recurring, onOpen }: { group: FixedGroup; recurring: Recurring[]; onOpen: (r: Recurring) => void }) {
+  if (group.entries.length === 0) return null;
+  const max = group.entries[0]?.yearly ?? 0;
+  return (
+    <section className="recurring-list-section" aria-labelledby={`year-${group.kind}`}>
+      <div className="kind-head">
+        <h2 id={`year-${group.kind}`} className="kind-head__title"><i className="dot" style={{ background: KIND_COLOR[group.kind] }} />{it.kinds.plural[group.kind]}</h2>
+        <span className="kind-head__tag">{group.kind === 'installment' ? it.kinds.leftTag : it.kinds.yearTag}</span>
+      </div>
+      <div className="card year-card">
+      <ul className="year-list">
+        {group.entries.map((e) => {
+          const r = e.source === 'recurring' ? recurring.find((x) => x.id === e.id) : undefined;
+          const value = e.left ?? e.yearly;
+          const body = (
+            <span className="year-list__body">
+              <span className="year-list__top">
+                <span className="year-list__name">{e.name}{e.remaining !== null ? <small> · {it.kinds.ratesCount(e.remaining)}</small> : group.kind === 'installment' ? <small> · {it.kinds.noEnd}</small> : null}</span>
+                <span className="year-list__amount">{formatEuro(Math.round(value))}</span>
+              </span>
+              <span className="year-list__bar" aria-hidden="true"><i style={{ width: `${max > 0 ? Math.min(100, (e.yearly / max) * 100) : 0}%`, background: KIND_COLOR[group.kind] }} /></span>
+            </span>
+          );
+          return (
+            <li key={e.id}>
+              {r ? (
+                <button type="button" className="year-list__row" onClick={() => onOpen(r)}>{body}<IconChevronRight className="chev" /></button>
+              ) : <div className="year-list__row">{body}</div>}
+            </li>
+          );
+        })}
+      </ul>
       </div>
     </section>
   );
@@ -297,10 +360,13 @@ function dueMonth(id: string, opening: string): string {
   return monthsBetween(opening, id) >= 12 ? `${name} ${y}` : name;
 }
 
-function ItemList({ title, items, ctx, onOpen }: { title: string; items: Item[]; ctx: RowContext; onOpen: (i: Item) => void }) {
+function ItemList({ kind, title, tag, items, ctx, onOpen }: { kind: FixedKind; title: string; tag: string; items: Item[]; ctx: RowContext; onOpen: (i: Item) => void }) {
   return (
-    <section className="recurring-list-section">
-      <h2 className="group-label">{title}</h2>
+    <section className="recurring-list-section" aria-labelledby={`kind-${kind}`}>
+      <div className="kind-head">
+        <h2 id={`kind-${kind}`} className="kind-head__title"><i className="dot" style={{ background: KIND_COLOR[kind] }} />{title}</h2>
+        <span className="kind-head__tag">{tag}</span>
+      </div>
       <ul className="card movement-list">
         {items.map((i) => (
           <li key={`${i.kind}-${i.kind === 'sub' ? i.row.recurring.id : i.kind === 'pay' ? i.item.id : i.bill.id}`}>
@@ -330,8 +396,10 @@ function SubRow({ row, ctx, onOpen }: { row: RecurringRow; ctx: RowContext; onOp
       boxTop={String(d)}
       boxBottom={it.months.short[m - 1]}
       title={r.name}
-      detail={r.payFrom && ctx.accountName(r.payFrom) ? `${it.fixed.tagSubscription} · ${it.opening.fromAccount(ctx.accountName(r.payFrom)!)}` : it.fixed.tagSubscription}
-      detail2={freq > 1 && r.active ? savingLine(freq, r.saving === true, recurringQuota(r, from, ctx.startDay)) : null}
+      detail={r.payFrom && ctx.accountName(r.payFrom) ? `${it.recurring.frequency[freq] ?? ''} · ${it.opening.fromAccount(ctx.accountName(r.payFrom)!)}` : it.recurring.frequency[freq] ?? ''}
+      detail2={kindOf(r) === 'installment' && r.lastDue && r.active
+        ? it.kinds.remaining(remainingInstallments(r, ctx.now) ?? 0, formatEuro((remainingInstallments(r, ctx.now) ?? 0) * r.amount))
+        : freq > 1 && r.active ? savingLine(freq, r.saving === true, recurringQuota(r, from, ctx.startDay)) : null}
       amount={formatEuro(r.amount)}
       paused={!r.active}
       chip={showChip ? <span className={`chip chip--${status.kind}`}>{statusLabel(status, ctx.now)}</span> : null}

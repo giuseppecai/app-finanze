@@ -167,7 +167,14 @@ export interface Recurring {
   card: Card;
   active: boolean;
   createdAt: string;
+  /** R32: tipo; assente = si indovina dal nome */
+  kind?: FixedKind;
+  /** R32: solo rate, mese di calendario ('YYYY-MM') dell'ultimo addebito; dopo non si addebita più */
+  lastDue?: string | null;
 }
+
+/** R32 · Inevitabile, Rata, Abbonamento */
+export type FixedKind = 'essential' | 'installment' | 'subscription';
 
 export type RecurringFrequency = 1 | 2 | 3 | 6 | 12;
 

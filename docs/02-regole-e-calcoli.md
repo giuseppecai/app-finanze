@@ -42,6 +42,21 @@ Esempio: Risparmi 2.242,79 → Prendi 100 "per il Budget del mese" → **2.142,7
 - **Prestiti** (R4, R9): sono un promemoria di chi ti deve quanto. Prestare, ricevere un prestito o una restituzione **non cambia nessuna Pocket** e nessuna busta. FIFO e saldi per persona restano come R9.
 - **Obiettivi** (R27): cifra, mese, quanto hai messo da parte (`saved`, lo aggiorni tu con Aggiungi / Togli, senza limiti dai Risparmi) e quota proposta come prima. Non sono più "dentro Risparmi": nessun legame con il saldo, nessuna quota a Inizia il mese, nessun avanzo alla chiusura. "L'ho comprato" chiude l'obiettivo e basta.
 
+## R32 · Spese fisse per tipo
+
+Ogni spesa fissa ha un **tipo**: **Inevitabile** (casa, bollette, trasporti, telefono: non puoi farne a meno), **Rata** (un acquisto pagato a pezzi, prima o poi finisce) o **Abbonamento** (lo disdici quando vuoi).
+- Bollette (R13) e pagamenti come l'affitto sono sempre **Inevitabili**.
+- Gli abbonamenti (R8) hanno `Recurring.kind`; se manca, il tipo si **indovina dal nome** (in minuscolo, senza accenti): contiene "rata", "rate ", "finanziament" o "fire emblem" → Rata; contiene "mobile", "telefon", "sim", "metro", "atac", "treno", "bus", "assicuraz", "luce", "gas", "acqua", "internet", "wifi", "fibra", "affitto", "condominio" → Inevitabile; altrimenti Abbonamento. Nel pannello della voce "Che tipo è?" lo cambia con un tocco.
+- Una **Rata** può avere l'**ultima rata** (`Recurring.lastDue`, mese di calendario 'YYYY-MM' dell'ultimo addebito). Dopo quel mese non ci sono più addebiti né quote (R8, R16). **Rate mancanti** = addebiti con data ≥ oggi fino all'ultima rata compresa; "quanto manca" = rate mancanti × importo.
+
+Totali per tipo: `al mese` = costo di un mese normale (importo × 12 / frequenza / 12; bollette con la tua quota prevista; pagamenti; una rata finita conta 0); `in un anno` come R23 (importo × 12 / frequenza), ma per una rata con ultima rata importo × min(12, rate mancanti), cioè quanto pagherai davvero.
+
+La schermata Spese fisse ha **Mese / Anno**:
+- **Mese**: card chiara della Pocket Spese fisse (saldo grande, "Correggi" in alto a destra, una barra divisa in "Esce questo mese" e "Per dopo" con i due importi, sotto "Per dopo: Acqua a febbraio, …"); una barra divisa per tipo; poi i tre gruppi **Inevitabili, Rate, Abbonamenti**, ognuno con "€ X al mese" e le sue voci in ordine di data (stato come pillola: pagata, tra N giorni, da registrare, in pausa, o il mese se è più avanti; le rate con "mancano N rate · € X").
+- **Anno**: "In un anno € totale", barra per tipo con i tre totali, frase sugli abbonamenti ("Abbonamenti: € X l'anno. ‹il più caro› da solo fa € Y. Sono le uniche spese fisse che puoi togliere domani."), poi Abbonamenti dal più caro, Rate con quanto manca, Inevitabili dal più caro.
+
+Esempio (spese fisse di Giuseppe): Inevitabili = affitto 582 + luce 22,50 + WiFi 13 + gas 21/2 + acqua 300/12 + auto 18,87 + Fastweb Mobile 9,95 + metro 250/12 = **702,65** al mese; Rate = Rata iPhone 68,24 + Fire Emblem 16 = **84,24**; Abbonamenti = Claude 21,96 + Spotify 8,50 + Disney+ 3,99 + iCloud 0,99 + Prime 49,90/12 + Nintendo 19,99/12 = **41,26**; in tutto **828,16**. Con Fire Emblem fino ad aprile, Rate resta **84,24 al mese** ma in un anno fa 68,24 × 12 + 16 × 5 = **898,88**. All'anno: abbonamenti **495,17**, Claude da solo **263,52**. Fire Emblem con ultima rata aprile 2027, oggi 8 dicembre 2026 (addebito il 16): mancano dicembre, gennaio, febbraio, marzo, aprile = **5 rate · € 80**.
+
 ---
 
 ## R1 · Soldi e formattazione

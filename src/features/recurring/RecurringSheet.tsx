@@ -3,6 +3,7 @@ import { useSettings } from '../../app/data';
 import { AmountField } from '../../components/AmountField';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
+import { OptionList } from '../../components/OptionList';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { Switch } from '../../components/Switch';
 import { db } from '../../db/database';
@@ -14,7 +15,8 @@ import { formatEuro } from '../../domain/money';
 import { frequencyOf, nextChargeDate, RECURRING_FREQUENCIES, recurringDuePeriod, recurringQuota } from '../../domain/recurring';
 import { SavingPrompt } from '../../components/SavingPrompt';
 import { accountCards, needsCardChoice } from '../../domain/accounts';
-import type { Card, Recurring, RecurringFrequency } from '../../domain/types';
+import { guessRecurringKind, kindOf, remainingInstallments } from '../../domain/fixedKinds';
+import type { Card, FixedKind, Recurring, RecurringFrequency } from '../../domain/types';
 import { it } from '../../i18n/it';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -31,6 +33,12 @@ function monthLabel(id: string): string {
 function monthOptions(from: string, selected: string): string[] {
   const list = Array.from({ length: 24 }, (_, i) => addMonthsId(from, i));
   return list.includes(selected) ? list : [selected, ...list];
+}
+
+/** Mesi per l'ultima rata: i prossimi 5 anni (più quello già scelto, se è prima). */
+function lastDueOptions(from: string, selected: string | null): string[] {
+  const list = Array.from({ length: 60 }, (_, i) => addMonthsId(from, i));
+  return selected && !list.includes(selected) ? [selected, ...list] : list;
 }
 
 type Props = {
@@ -94,6 +102,10 @@ function RecurringForm({ target, defaultEnvelopeId, opening, periodStartDay, onD
   const accountCardList = accountCards(payAccount);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** R32: tipo scelto a mano (null = indovinato dal nome finché non lo scegli) */
+  const [pickedKind, setPickedKind] = useState<FixedKind | null>(existing?.kind ?? null);
+  const kind: FixedKind = pickedKind ?? (existing ? kindOf(existing) : guessRecurringKind(name));
+  const [lastDue, setLastDue] = useState<string | null>(existing?.lastDue ?? null);
 
   const cents = parseEuro(amount);
   const valid = name.trim() !== '' && cents !== null && cents > 0;
@@ -125,6 +137,8 @@ function RecurringForm({ target, defaultEnvelopeId, opening, periodStartDay, onD
         payFrom: payAccount ? payAccount.id : null,
         payCard: payAccount && needsCardChoice(payAccount) ? (accountCardList.find((c) => c.id === payCard)?.id ?? accountCardList[0]!.id) : null,
         fund: frequency > 1 && saving ? fund : 0,
+        kind,
+        lastDue: kind === 'installment' ? lastDue : null,
         envelopeId: existing?.envelopeId ?? defaultEnvelopeId,
         card,
         active,
@@ -207,6 +221,24 @@ function RecurringForm({ target, defaultEnvelopeId, opening, periodStartDay, onD
         ) : null}
       </div>
       {frequency > 1 ? <p className="muted-note">{it.recurring.nextMonthHint}</p> : null}
+      <OptionList
+        legend={it.kinds.question}
+        value={kind}
+        onChange={(k) => setPickedKind(k)}
+        options={(['essential', 'installment', 'subscription'] as const).map((k) => ({ value: k, title: it.kinds.names[k], detail: it.kinds.details[k] }))}
+      />
+      {kind === 'installment' ? (
+        <div className="select-field">
+          <label htmlFor="rec-last">{it.kinds.lastDue}</label>
+          <select id="rec-last" value={lastDue ?? ''} onChange={(e) => setLastDue(e.target.value || null)}>
+            <option value="">{it.kinds.noLastDue}</option>
+            {lastDueOptions(thisMonth, lastDue).map((id) => <option key={id} value={id}>{monthLabel(id)}</option>)}
+          </select>
+        </div>
+      ) : null}
+      {kind === 'installment' && lastDue && cents ? (
+        <p className="muted-note">{it.kinds.remaining(remainingInstallments({ dayOfMonth: day, frequency, anchorMonth: frequency > 1 ? nextMonth : null, lastDue }, today()) ?? 0, formatEuro((remainingInstallments({ dayOfMonth: day, frequency, anchorMonth: frequency > 1 ? nextMonth : null, lastDue }, today()) ?? 0) * cents))}</p>
+      ) : kind === 'installment' ? <p className="muted-note">{it.kinds.lastDueHint}</p> : null}
       {accounts.length > 0 ? (
         <div className="select-field">
           <label htmlFor="rec-pay-from">{it.accounts2.payFrom}</label>

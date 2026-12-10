@@ -30,7 +30,9 @@ export function frequencyOf(recurring: Pick<Recurring, 'frequency' | 'anchorMont
  * Il mese di calendario 'YYYY-MM' è un mese di addebito? Ogni N mesi a partire da `anchorMonth`
  * (il "Prossimo addebito" scelto), solo in avanti: i mesi prima sono addebiti già passati, fuori dall'app.
  */
-export function isChargeMonth(recurring: Pick<Recurring, 'frequency' | 'anchorMonth'>, month: string): boolean {
+export function isChargeMonth(recurring: Pick<Recurring, 'frequency' | 'anchorMonth'> & Partial<Pick<Recurring, 'lastDue'>>, month: string): boolean {
+  // R32: dopo l'ultima rata non si addebita più
+  if (recurring.lastDue && month > recurring.lastDue) return false;
   const freq = frequencyOf(recurring);
   if (freq === 1) return true;
   const diff = monthsBetween(recurring.anchorMonth!, month);
@@ -42,15 +44,26 @@ export function isChargeMonth(recurring: Pick<Recurring, 'frequency' | 'anchorMo
  * mensili solo se quel mese di calendario è un mese di addebito; altrimenti null.
  */
 export function recurringDateInPeriod(
-  recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'>,
+  recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'> & Partial<Pick<Recurring, 'lastDue'>>,
   period: PeriodRange,
 ): ISODate | null {
   const date = chargeDateInPeriod(recurring.dayOfMonth, period);
   return date !== null && isChargeMonth(recurring, date.slice(0, 7)) ? date : null;
 }
 
+/** R32 · C'è ancora un addebito con data ≥ `from`? (no dopo l'ultima rata) */
+export function hasChargeFrom(recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'> & Partial<Pick<Recurring, 'lastDue'>>, from: ISODate): boolean {
+  if (!recurring.lastDue) return true;
+  for (let month = from.slice(0, 7); month <= recurring.lastDue; month = addMonthsId(month, 1)) {
+    if (!isChargeMonth(recurring, month)) continue;
+    const [y, m] = month.split('-').map(Number) as [number, number];
+    if (clampedDate(y, m, recurring.dayOfMonth) >= from) return true;
+  }
+  return false;
+}
+
 /** Primo addebito con data ≥ `from` (per mostrare quando arriva un annuale). */
-export function nextChargeDate(recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'>, from: ISODate): ISODate {
+export function nextChargeDate(recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'> & Partial<Pick<Recurring, 'lastDue'>>, from: ISODate): ISODate {
   let month = from.slice(0, 7);
   // Prima del mese di riferimento non ci sono addebiti: si parte da lì.
   if (frequencyOf(recurring) > 1 && recurring.anchorMonth! > month) month = recurring.anchorMonth!;
@@ -78,6 +91,8 @@ export function recurringDuePeriod(recurring: Pick<Recurring, 'dayOfMonth' | 'fr
 export function recurringQuota(recurring: Recurring, opening: PeriodId, startDay: number): Cents {
   // Pagato da un altro conto (es. rata iPhone da Isybank): non passa dalla Pocket Spese fisse.
   if (!recurring.active || recurring.payFrom) return 0;
+  // R32: rata finita, niente più quote
+  if (!hasChargeFrom(recurring, calendarPeriodById(opening, startDay).calendarStart)) return 0;
   const freq = frequencyOf(recurring);
   return savingQuota(
     {
