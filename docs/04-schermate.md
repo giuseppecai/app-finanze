@@ -176,3 +176,23 @@ Schermata a tutto schermo. Titolo "Obiettivi" con la pillola "dentro Risparmi"; 
 
 - **Nuovo obiettivo** (pannello): simbolo modificabile (suggerito dal nome), "Cosa vuoi comprare", "Quanto costa", "Entro" (mese, dal mese aperto per 3 anni; proposto fra 3 mesi), "Metti già da parte (facoltativo)" con "Dai Risparmi liberi: € X"; anteprima verde "Circa € 30 al mese per 3 mesi, fino a febbraio 2027". Pulsante "Crea l'obiettivo".
 - **Pannello dell'obiettivo**: simbolo, nome, "€ 20 di € 80 · entro marzo 2027", barra; **Aggiungi / Togli** (importo, nota "Liberi nei Risparmi: € X. Su Revolut non sposti niente"), poi **L'ho comprato** (prezzo proposto = prenotato; "Su Revolut sposta € X da Risparmi alla carta", con cosa esce dai liberi o torna libero), **Modifica** (stesso modulo, senza "Metti già da parte"), **Elimina** (conferma: "I € 20 prenotati tornano liberi nei Risparmi").
+
+## Redesign "Viola" (dicembre 2026)
+
+Le schermate restano quelle descritte sopra; cambia il look (vedi `design/redesign-viola/`). Cambiano anche:
+
+- **Nuovo (＋)**: in alto X, pillola scura con il tipo (Spesa ▾ → menu Spesa / Rimborso / Prestito) e "Oggi";
+  importo grande; pillola dell'effetto nel colore della busta; titolo della sezione con l'interruttore
+  piccolo (Busta / Pocket, Presto io / Mi presta); fila che scorre con tutte le buste ordinate per uso
+  (anello di quanto è speso, iniziale, "restano € X"), le Pocket o le persone con "+ Persona" in fondo;
+  nota + D'impulso; tastierino senza fondo; Salva nel colore della busta.
+- **Movimenti**: calendario del mese colorato in base allo speso del giorno (giorni futuri tratteggiati,
+  oggi con l'anello), barra divisa tra le buste (ogni pezzo filtra), filtri con l'importo, riga
+  "‹Busta›: speso € X di € Y · resta € Z" con "Togli il filtro", tre riquadri (al giorno, d'impulso,
+  automatici). Ogni giorno ha una mini barra; le righe hanno l'iniziale della busta nel suo colore,
+  l'etichetta "impulso" e l'icona ripeti sugli addebiti automatici.
+- **Storico**: striscia degli ultimi 6 mesi al posto del selettore e del grafico in fondo; card viola con la
+  curva lime e il ritmo della stima (stima × giorno / giorni); riquadri 2 × 2 (al giorno, media 6 mesi,
+  d'impulso, risparmiato); "Dove sono andati" con binari lunghi quanto la stima sulla stessa scala.
+- **Imposta**: nel pannello della busta, sotto il tetto, la scelta del colore (10 cerchi) con l'anteprima
+  della riga; il pulsante si chiama "Salva".

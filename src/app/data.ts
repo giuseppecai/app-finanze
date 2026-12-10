@@ -1,6 +1,7 @@
 // Hook di lettura: la fonte di verità è Dexie, i componenti si aggiornano da soli (useLiveQuery).
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
+import { envelopeColors, type EnvelopeColor } from '../domain/envelopeColor';
 import { currentPeriod } from '../domain/periods';
 import type { Bill, Envelope, Goal, Loan, PotEvent, Period, Person, Pot, Recurring, Settings, Transaction } from '../domain/types';
 
@@ -11,6 +12,15 @@ export function useSettings(): Settings | undefined {
 
 export function useEnvelopes(): Envelope[] | undefined {
   return useLiveQuery(() => db.envelopes.orderBy('order').toArray());
+}
+
+/** Colore di ogni busta (id → colore della tavolozza). Le buste archiviate non tolgono colori a quelle attive. */
+export function useEnvelopeColors(): Map<string, EnvelopeColor> {
+  const envelopes = useEnvelopes();
+  if (!envelopes) return new Map();
+  const all = envelopeColors(envelopes);
+  for (const [id, c] of envelopeColors(envelopes.filter((e) => !e.archived))) all.set(id, c);
+  return all;
 }
 
 export function usePeriods(): Period[] | undefined {

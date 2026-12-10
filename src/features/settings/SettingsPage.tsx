@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useBills, useCurrentPeriod, useEnvelopes, usePeriods, usePeriodTransactions, usePots, useRecurring, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
@@ -12,7 +12,7 @@ import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { Stepper } from '../../components/Stepper';
 import { db } from '../../db/database';
-import { newId, saveEnvelopes, updateSettings } from '../../db/repositories';
+import { newId, saveEnvelopes, setEnvelopeColor, updateSettings } from '../../db/repositories';
 import { today } from '../../domain/clock';
 import { nextOpeningId, periodName } from '../../domain/periods';
 import { formatEuro } from '../../domain/money';
@@ -29,9 +29,12 @@ import { it } from '../../i18n/it';
 import { PotsGroup } from './DataSection';
 import { daysAgo } from '../../domain/movements';
 import { localISODate } from '../../domain/dates';
+import { colorVars, envelopeColors, type EnvelopeColor } from '../../domain/envelopeColor';
+import { monthProgress } from '../../domain/estimates';
+import { netSpent } from '../../domain/envelopes';
 import { EnvelopeCapSheet, type CapTarget } from './EnvelopeCapSheet';
 
-type NewEnvelope = { id: string; name: string; shortName: string; kind: EnvelopeKind; cap: Cents; icon: string };
+type NewEnvelope = { id: string; name: string; shortName: string; kind: EnvelopeKind; cap: Cents; icon: string; color?: string };
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
@@ -139,6 +142,13 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
   const [freedTo, setFreedTo] = useState<FundsDestination>(DEFAULT_DESTINATION);
   // Gli abbonamenti non passano più da una busta (R16): nessuna busta è "degli abbonamenti".
   const recurringEnvelope: string | null = null;
+  // Redesign Viola: colore di ogni busta (anche delle nuove non ancora salvate) e anteprima nel pannello
+  const colors = envelopeColors([...active, ...added.map((a, i) => ({ ...a, order: 10_000 + i }))]);
+  const look = (id: string) => ({
+    color: colors.get(id),
+    spent: current ? netSpent(id, txs) : 0,
+    pace: current ? monthProgress(current, today()).fraction : 0,
+  });
   // Da Storico/Chiusura: "Porta il tetto a € 60" apre qui il pannello della busta con € 60 già scritto.
   const [params, setParams] = useSearchParams();
   useEffect(() => {
@@ -148,7 +158,7 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
     if (!e || !Number.isInteger(cap) || cap <= 0) return;
     setTarget({
       id: e.id, name: e.name, cap, detail: null, recurringCount: recurringOnEnvelope(e.id, recurring).length,
-      showRecurringLink: e.id === recurringEnvelope, freed: freedBy(e.id), symbol: symbolFor(e),
+      showRecurringLink: e.id === recurringEnvelope, freed: freedBy(e.id), symbol: symbolFor(e), ...look(e.id),
     });
     setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -237,11 +247,11 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
       : { text: it.settings.average(formatEuro(avg.average)), was };
   }
 
-  function row(id: string, name: string, cap: Cents, detail: Detail | null, open: () => void, symbol: string) {
+  function row(id: string, name: string, cap: Cents, detail: Detail | null, open: () => void, symbol: string, color?: EnvelopeColor) {
     return (
-      <li key={id}>
+      <li key={id} style={colorVars(color) as CSSProperties}>
         <button type="button" className="list-row list-row--button" aria-label={`${name}: ${formatEuro(cap)}. ${it.settings.tapToEdit}`} onClick={() => { setMessage(null); open(); }}>
-          <Tile symbol={symbol} />
+          <Tile symbol={symbol} tone="busta" />
           <span className="list-row__text">
             <span className="list-row__title">{name}</span>
             {detail ? (
@@ -275,11 +285,12 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
           showRecurringLink: e.id === recurringEnvelope,
           freed: freedBy(e.id),
           symbol,
-        }), symbol);
+          ...look(e.id),
+        }), symbol, colors.get(e.id));
       }),
       ...extra.map((a) => row(a.id, a.name, a.cap, { text: it.settings.newBadge }, () => setTarget({
-        id: a.id, name: a.name, cap: a.cap, detail: it.settings.newBadge, recurringCount: 0, showRecurringLink: false, freed: 0, symbol: a.icon,
-      }), a.icon)),
+        id: a.id, name: a.name, cap: a.cap, detail: it.settings.newBadge, recurringCount: 0, showRecurringLink: false, freed: 0, symbol: a.icon, ...look(a.id),
+      }), a.icon, colors.get(a.id))),
     ];
   }
 
@@ -358,11 +369,13 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
       <EnvelopeCapSheet
         target={target}
         onClose={() => setTarget(null)}
-        onApply={(id, cap, icon) => {
-          if (added.some((a) => a.id === id)) setAdded((xs) => xs.map((x) => (x.id === id ? { ...x, cap, icon } : x)));
+        onApply={(id, cap, icon, color) => {
+          if (added.some((a) => a.id === id)) setAdded((xs) => xs.map((x) => (x.id === id ? { ...x, cap, icon, color } : x)));
           else {
             setCaps((c) => ({ ...c, [id]: cap }));
             setIcons((m) => ({ ...m, [id]: icon }));
+            // il colore non tocca i soldi: si salva subito, senza passare dalla barra "Salva"
+            if (color && color !== colors.get(id)) void setEnvelopeColor(db, id, color);
           }
         }}
         destinations={destinations}

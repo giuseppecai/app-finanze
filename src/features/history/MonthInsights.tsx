@@ -1,10 +1,10 @@
 // M10 · Le sezioni dello Storico che spiegano il mese: tutto lo stipendio (R18, R21), spese d'impulso
 // (R22), quando spendi (R20), proposito (R24).
 import { Tile } from '../../components/Symbol';
-import { impulseSummary, monthSavings, weekdaySpending } from '../../domain/insights';
+import { monthSavings, weekdaySpending } from '../../domain/insights';
 import { formatEuro } from '../../domain/money';
 import { roundToEuro } from '../../domain/stats';
-import type { Envelope, MonthlyItem, Period, Transaction } from '../../domain/types';
+import type { MonthlyItem, Period, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
 
 const monthName = (id: string) => it.months.long[Number(id.slice(5, 7)) - 1] ?? id;
@@ -96,25 +96,6 @@ export function WholeMonth({ period, trend, items }: { period: Period; trend: Pe
         ) : null}
       </div>
     </section>
-  );
-}
-
-/** R22 · D'impulso: quanto, che quota della spesa, in quale busta soprattutto. */
-export function ImpulseCard({ txs, spent, envById }: { txs: Transaction[]; spent: number; envById: Map<string, Envelope> }) {
-  const s = impulseSummary(txs, spent);
-  if (!s) return null;
-  const top = s.top ? envById.get(s.top.envelopeId) : undefined;
-  return (
-    <div className="insight sec">
-      <Tile symbol="zap" />
-      <div className="insight__body">
-        <p className="insight__title">{it.insights.impulseTitle}</p>
-        <p className="insight__text">
-          {it.insights.impulseText(formatEuro(s.total), s.share)}
-          {top && s.top ? `, ${it.insights.impulseTop(top.name, formatEuro(s.top.amount))}` : ''}
-        </p>
-      </div>
-    </div>
   );
 }
 

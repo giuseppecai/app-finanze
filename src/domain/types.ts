@@ -55,6 +55,8 @@ export interface Envelope {
   archived: boolean;
   /** simbolo (nome icona Lucide, vedi domain/symbols.ts); assente = predefinito per nome */
   icon?: string;
+  /** colore della tavolozza (domain/envelopeColor.ts); assente = predefinito per nome o primo libero */
+  color?: string;
 }
 
 export type LeftoverChoice = 'toSavings' | 'carryOver' | 'half' | 'deficit';

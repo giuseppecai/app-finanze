@@ -273,6 +273,15 @@ interface PotEvent {
 
 `db.version(8).stores({ potEvents: 'id, potId, date' })`, tabella nuova senza migrazioni. Backup `schemaVersion: 7` con l'elenco `potEvents`; i backup v1–v6 si importano con zero movimenti. Metti / Prendi / Correggi aggiornano il saldo della Pocket e scrivono il movimento nella stessa transazione; "Inizia il mese" scrive un movimento `opening` per ogni Pocket che cambia. Da R29 i campi `carryIn`, `unassigned`, `assigned`, `covered`, `savingsGoal`, `Settings.cardReserve` e la tabella `reconciliations` restano nei dati ma l'interfaccia non li usa più; i prestiti non toccano più le Pocket (R31).
 
+### Colore della busta (redesign Viola, nessuna migrazione)
+
+`Envelope.color?: string`: uno dei 10 colori della tavolozza (`viola`, `lilla`, `blu`, `azzurro`,
+`verde-acqua`, `salvia`, `rosa`, `prugna`, `ocra`, `grafite`). Assente = calcolato da
+`envelopeColors()` (`domain/envelopeColor.ts`): prima i colori scelti, poi il predefinito per nome
+(Vita Viola, Rate Lilla, Casa Blu, Trasporti Verde acqua, Spesa Rosa, Shopping Ocra) se libero, poi il
+primo colore libero. Si salva solo quando lo scegli nel pannello della busta. Il backup lo porta con sé
+così com'è (campo facoltativo, `SCHEMA_VERSION` invariato).
+
 ## Dati iniziali (seed al primo avvio)
 
 - `Settings`: periodStartDay 27, cardReserve null, monthlyItems Viaggi (pot, 5000) e Regali & Imprevisti (pot, 2500).

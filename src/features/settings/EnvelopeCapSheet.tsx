@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { routes } from '../../app/routes';
 import { AmountField } from '../../components/AmountField';
@@ -6,6 +6,11 @@ import { ConfirmPanel } from '../../components/ConfirmPanel';
 import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
 import { DestinationPicker } from '../../components/DestinationPicker';
 import { BottomSheet } from '../../components/BottomSheet';
+import { ColorPicker } from '../../components/ColorPicker';
+import { EstimateRow } from '../../components/EstimateRow';
+import { colorVars, type EnvelopeColor } from '../../domain/envelopeColor';
+import { estimateRowOf } from '../../domain/estimates';
+import type { Envelope } from '../../domain/types';
 import { IconChevronRight, IconMinus, IconPlus, IconTrash } from '../../components/icons';
 import { amountText, formatEuro, parseEuro, stepCents } from '../../domain/money';
 import { DEFAULT_DESTINATION, type DestinationOption, type FundsDestination } from '../../domain/settings';
@@ -26,12 +31,18 @@ export type CapTarget = {
   freed: Cents;
   /** simbolo attuale (anche non ancora salvato) */
   symbol: string;
+  /** colore attuale (redesign Viola); assente = niente scelta del colore (Benvenuto) */
+  color?: EnvelopeColor;
+  /** speso questo mese, per l'anteprima della riga */
+  spent?: Cents;
+  /** dove siamo nel mese (0…1), per la tacca dell'anteprima */
+  pace?: number;
 };
 
 type Props = {
   target: CapTarget | null;
   onClose: () => void;
-  onApply: (id: string, cap: Cents, icon: string) => void;
+  onApply: (id: string, cap: Cents, icon: string, color?: EnvelopeColor) => void;
   /** senza onRemove (Benvenuto) il pannello non offre "Togli la busta" */
   onRemove?: (id: string, dest: FundsDestination) => void;
   destinations?: DestinationOption[];
@@ -46,15 +57,17 @@ export function EnvelopeCapSheet({ target, onClose, onApply, onRemove, destinati
   // Il simbolo si cambia dal pannello: tocchi la tile con la matita e scegli. Vale con "Usa questo tetto".
   const [icon, setIcon] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const [color, setColor] = useState<EnvelopeColor | null>(null);
   const symbol = icon ?? target?.symbol ?? 'tag';
-  const close = () => { setIcon(null); onClose(); };
+  const shownColor = color ?? target?.color;
+  const close = () => { setIcon(null); setColor(null); onClose(); };
   return (
     <BottomSheet
       open={target !== null}
       onClose={close}
       title={target?.name ?? ''}
       subtitle={target?.detail ?? undefined}
-      lead={target ? <TileEdit symbol={symbol} onClick={() => setPicking(true)} /> : null}
+      lead={target ? <span style={colorVars(shownColor) as CSSProperties}><TileEdit symbol={symbol} onClick={() => setPicking(true)} /></span> : null}
     >
       {target ? (
         <CapForm
@@ -62,7 +75,10 @@ export function EnvelopeCapSheet({ target, onClose, onApply, onRemove, destinati
           target={target}
           destinations={destinations}
           balances={balances}
-          onApply={(c) => { onApply(target.id, c, symbol); close(); }}
+          symbol={symbol}
+          color={shownColor}
+          onColor={setColor}
+          onApply={(c) => { onApply(target.id, c, symbol, shownColor); close(); }}
           onRemove={onRemove ? (dest) => { onRemove(target.id, dest); close(); } : null}
         />
       ) : null}
@@ -77,9 +93,12 @@ type FormProps = {
   balances: Record<string, Cents>;
   onApply: (c: Cents) => void;
   onRemove: ((dest: FundsDestination) => void) | null;
+  symbol: string;
+  color: EnvelopeColor | undefined;
+  onColor: (c: EnvelopeColor) => void;
 };
 
-function CapForm({ target, destinations, balances, onApply, onRemove }: FormProps) {
+function CapForm({ target, destinations, balances, onApply, onRemove, symbol, color, onColor }: FormProps) {
   const [confirming, setConfirming] = useState(false);
   const [dest, setDest] = useState<FundsDestination>(DEFAULT_DESTINATION);
   const [value, setValue] = useState(asText(target.cap));
@@ -107,6 +126,15 @@ function CapForm({ target, destinations, balances, onApply, onRemove }: FormProp
         </button>
       </div>
       <p className="muted-note">{it.settings.capHint}</p>
+      {color ? (
+        <>
+          <ColorPicker value={color} onChange={onColor} />
+          <ul className="est-list est-list--preview" aria-hidden="true">
+            <EstimateRow row={previewRow(target, cents ?? target.cap, symbol)} pace={target.pace ?? 0} color={color} />
+          </ul>
+          <p className="muted-note">{it.color.hint}</p>
+        </>
+      ) : null}
       <button type="submit" className="primary-button" disabled={!valid}>{it.settings.applyCap}</button>
       {target.showRecurringLink ? (
         <Link to={routes.recurring} className="sheet-link">
@@ -122,4 +150,10 @@ function CapForm({ target, destinations, balances, onApply, onRemove }: FormProp
       )}
     </form>
   );
+}
+
+/** Riga d'anteprima: come la vedrai in Home, con il tetto e il colore scelti. */
+function previewRow(target: CapTarget, cap: Cents, symbol: string) {
+  const envelope: Envelope = { id: target.id, name: target.name, shortName: target.name, kind: 'spendable', cap, order: 0, archived: false, icon: symbol };
+  return estimateRowOf(envelope, cap, target.spent ?? 0);
 }

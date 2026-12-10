@@ -43,7 +43,7 @@
   text-decoration: none;
 }
 
-.is-over:not(.env):not(.crow):not(.envelope-picker__option):not(.est):not(.report-row) { color: var(--danger) !important; }
+.is-over:not(.env):not(.crow):not(.choice-chip):not(.est):not(.report-row):not(.mstrip__col) { color: var(--danger) !important; }
 
 .demo-badge {
   width: fit-content;

@@ -1,4 +1,5 @@
 // Funzioni che leggono e scrivono il database. Ogni scrittura su più tabelle è in una transazione.
+import { isEnvelopeColor, type EnvelopeColor } from '../domain/envelopeColor';
 import { nowISO } from '../domain/clock';
 import { planClosing, type ClosingOption, type ClosingPlan } from '../domain/closing';
 import { closingPreview } from '../domain/monthEnd';
@@ -798,6 +799,12 @@ export async function deleteBillPayment(db: FinanzeDB, txId: string): Promise<vo
       }
     }
   });
+}
+
+/** Redesign Viola · colore della busta (solo aspetto: non tocca i soldi). */
+export async function setEnvelopeColor(db: FinanzeDB, id: string, color: EnvelopeColor): Promise<void> {
+  if (!isEnvelopeColor(color)) throw new Error('Colore non valido');
+  await db.envelopes.update(id, { color });
 }
 
 // ── Imposta (M7) ──────────────────────────────────────────────────────────────

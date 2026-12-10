@@ -232,3 +232,28 @@ export function whereItWent(rows: readonly HistoryRow[]): WhereRow[] {
     .sort((a, b) => b.spent - a.spent)
     .map((r) => ({ ...r, share: total > 0 ? r.spent / total : 0, scale: max > 0 ? r.spent / max : 0 }));
 }
+
+// ── Storico (redesign Viola) ──────────────────────────────────────────────────
+
+/**
+ * Ritmo della stima: dove saresti oggi spendendo la stima in modo uniforme (stima × giorno / giorni)
+ * e quanto sei sopra (> 0) o sotto (< 0).
+ */
+export function estimatePace(spent: Cents, estimate: Cents, day: number, days: number): { pace: Cents; gap: Cents } {
+  const pace = days > 0 ? Math.round((estimate * Math.min(day, days)) / days) : 0;
+  return { pace, gap: spent - pace };
+}
+
+/**
+ * "Dove sono andati" a scala comune: ogni binario è lungo quanto la stima della busta (o lo speso, se
+ * maggiore) rispetto alla busta più grande; riempimento = speso, tacca = stima.
+ */
+export function bulletScale(rows: readonly Pick<HistoryRow, 'envelopeId' | 'put' | 'spent'>[]): Map<string, { track: number; fill: number; mark: number }> {
+  const max = rows.reduce((m, r) => Math.max(m, r.put, r.spent), 0);
+  const out = new Map<string, { track: number; fill: number; mark: number }>();
+  for (const r of rows) {
+    const track = max > 0 ? Math.max(r.put, r.spent) / max : 0;
+    out.set(r.envelopeId, { track, fill: max > 0 ? Math.max(0, r.spent) / max : 0, mark: max > 0 ? r.put / max : 0 });
+  }
+  return out;
+}

@@ -216,7 +216,7 @@ export function BillsPage() {
   );
 }
 
-const KIND_COLOR: Record<FixedKind, string> = { essential: 'var(--kind-essential)', installment: 'var(--kind-installment)', subscription: 'var(--kind-subscription)' };
+const KIND_COLOR: Record<FixedKind, string> = { essential: 'var(--type-inevitabili)', installment: 'var(--type-rate)', subscription: 'var(--type-abbonamenti)' };
 
 /** R32 · La Pocket Spese fisse in una card chiara: saldo, una barra "esce questo mese / per dopo", a cosa servono i soldi per dopo. */
 function PocketCard({ pot, due, later, laterNames, fromSalary, onCorrect }: { pot: number; due: number; later: number; laterNames: string[]; fromSalary: number; onCorrect: () => void }) {
@@ -362,7 +362,7 @@ function dueMonth(id: string, opening: string): string {
 
 function ItemList({ kind, title, tag, items, ctx, onOpen }: { kind: FixedKind; title: string; tag: string; items: Item[]; ctx: RowContext; onOpen: (i: Item) => void }) {
   return (
-    <section className="recurring-list-section" aria-labelledby={`kind-${kind}`}>
+    <section className={`recurring-list-section kind-${kind}`} aria-labelledby={`kind-${kind}`}>
       <div className="kind-head">
         <h2 id={`kind-${kind}`} className="kind-head__title"><i className="dot" style={{ background: KIND_COLOR[kind] }} />{title}</h2>
         <span className="kind-head__tag">{tag}</span>

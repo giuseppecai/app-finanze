@@ -1,5 +1,19 @@
 # 05 · Design system
 
+> **Da dicembre 2026 vale il redesign "Viola"** (`design/redesign-viola/`): `HANDOFF.md` con le specifiche,
+> `NOTE.md` con le scelte, `schermate/` e `mockup/` per ogni schermata. In breve:
+> - card principale **viola acceso** `#5B32D6` con la barra **lime** `--spark` (il lime solo sopra il viola);
+> - sfondo lavanda `#F5F2FC`; **Space Grotesk** per titoli e importi, **Inter** per il testo (Geist tolto);
+> - ogni busta ha un **colore** dalla tavolozza `--pal-*` (10 colori, `domain/envelopeColor.ts`), scelto nel
+>   pannello della busta in Imposta; i componenti usano solo `--busta`, `--busta-soft`, `--busta-text`;
+> - l'arancione resta solo per "sopra la stima";
+> - Nuovo (＋) "Calcolatrice": pillola del tipo con menu, fila di buste che scorre, Salva nel colore della busta;
+> - Movimenti: calendario del mese, barra divisa tra le buste con filtri, tre riquadri;
+> - Storico: striscia dei mesi, curva con il ritmo della stima, riquadri 2 × 2, barre a scala comune.
+>
+> Gli stili del redesign stanno in `src/styles/viola.css`, caricato per ultimo. Quello che segue descrive il
+> redesign di novembre ed è superato dove contraddice il paragrafo sopra.
+
 Dal redesign di novembre 2026 (Claude Design) il riferimento è:
 - **`src/styles/tokens.css`**: tutte le variabili, con accanto il significato di ogni colore;
 - **`design/redesign-2026-11/`**: mockup HTML di tutte le schermate, `componenti.html` con gli stati e `NOTE.md` con le scelte e le interazioni.

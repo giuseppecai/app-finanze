@@ -47,7 +47,7 @@ export function LoansPage() {
       <TopBar />
       <PageHeader full title={it.loans.title} chip={{ icon: <IconPiggyBank />, text: it.loans.backToSavings }} />
 
-      <section className="hero hero--light">
+      <section className="hero">
         <div className="hero__row">
           <div>
             <p className="hero__label">{it.loans.toGet}</p>

@@ -82,7 +82,7 @@ export function SymbolIcon({ id, size = 19, strokeWidth = 2, ...rest }: IconProp
   return <Icon size={size} strokeWidth={strokeWidth} aria-hidden="true" focusable="false" {...rest} />;
 }
 
-export type TileTone = 'spend' | 'committed' | 'save-1' | 'save-2' | 'save-3' | 'neutral' | 'goal';
+export type TileTone = 'spend' | 'committed' | 'save-1' | 'save-2' | 'save-3' | 'neutral' | 'goal' | 'busta' | 'over';
 
 type TileProps = { symbol: string; tone?: TileTone; size?: 'sm' | 'md' | 'l'; className?: string };
 

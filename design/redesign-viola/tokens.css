@@ -1,0 +1,173 @@
+/* ==========================================================================
+   Token del redesign "Viola" (dicembre 2026).
+   Stessi nomi di design-system/tokens.css: si sostituisce il file e i
+   componenti restano com'è. Accanto a ogni colore il suo compito.
+   Il viola acceso è la personalità dell'app: azioni e card principale.
+   Il lime compare solo sopra il viola (barra della card principale, toast).
+   Arancione, ambra e verde sono stati, mai decorazione.
+   ========================================================================== */
+:root {
+  /* --- Superfici ---------------------------------------------------------- */
+  --bg:             #F5F2FC; /* sfondo lavanda chiarissimo (prima caldo grigio) */
+  --surface:        #FFFFFF; /* card e righe */
+  --surface-sunk:   #ECE7F8; /* riquadri informativi, chip in pausa */
+  --surface-press:  #E4DCF7; /* premuto di righe e tasti bianchi */
+  --surface-ink:    #5B32D6; /* CARD PRINCIPALE: ora viola acceso, non più viola notte */
+  --surface-ink-2:  #4A27BE; /* riquadri dentro la card principale */
+  --surface-toast:  #1C1433; /* toast: l'unico elemento scuro rimasto */
+  --surface-muted:  #ECE7F8;
+  --scrim:          rgba(28, 20, 51, .45);
+
+  /* --- Testo -------------------------------------------------------------- */
+  --text:           #1C1433; /* 17,5:1 su bianco */
+  --text-muted:     #5E5677; /* 6,8:1 su bianco, 6,2:1 su --bg */
+  --text-faint:     #6F6888; /* segnaposto, "0" grigio del tastierino: 5,2:1 */
+  --text-on-ink:    #FFFFFF; /* 7,3:1 su --surface-ink */
+  --text-on-ink-muted: #E4DBFF; /* 5,5:1 su --surface-ink */
+  --link-on-ink:    #C9F26B;
+
+  /* --- Linee e binari ----------------------------------------------------- */
+  --line:           #DCD3F3; /* bordi di campi e pulsanti secondari */
+  --line-soft:      #EFEAF9; /* filetti tra righe */
+  --track:          #E6E0F5; /* binario delle barre */
+  --track-on-ink:   #4424A8; /* binario sulla card principale */
+
+  /* --- Azione ------------------------------------------------------------- */
+  --accent:         #5B32D6; /* 7,3:1 con il bianco */
+  --accent-press:   #4424A8;
+  --accent-soft:    #E9E2FB; /* selezione, chip, sfondo interruttori */
+  --accent-text:    #4A2BB8; /* testo su --accent-soft: 7,2:1 */
+  --focus-ring:     #5B32D6;
+  --spark:          #C9F26B; /* lime: solo su viola (barra, toast, check) */
+
+  /* --- Stato delle buste (barra = quanto hai SPESO, tacca = giorno) ------ */
+  --state-ok:       #5B32D6; /* barra in salute */
+  --state-notch:    #1C1433; /* tacca del giorno (bianca sulla card viola) */
+  --state-low:      #C27A00; /* ambra: "da registrare", D'impulso */
+  --state-low-text: #875400; /* 5,7:1 su --state-low-soft */
+  --state-low-soft: #FFF1D2;
+  --state-over:     #E0571F; /* SOPRA LA STIMA: barra arancione, solo quella busta */
+  --state-over-text:#A3360B; /* 6,8:1 su bianco */
+  --state-over-soft:#FFF1EB;
+  --state-over-strong:#8A2E08;
+  --state-empty:    #6F6888;
+
+  /* --- Entrate e obiettivi ------------------------------------------------ */
+  --money-in:       #1C7A4D; /* 5,3:1 */
+  --money-in-bar:   #2F9461;
+  --money-in-soft:  #E4F4EA;
+  --done-text:      #155E3B;
+
+  /* --- Tipi di spesa fissa (blu, ambra, lilla) --------------------------- */
+  --type-inevitabili: #2E62C9;  --type-inevitabili-soft: #E3EBFA;
+  --type-rate:        #C27A00;  --type-rate-soft:        #FFF1D2;
+  --type-abbonamenti: #A57BEA;  --type-abbonamenti-soft: #F1EAFD;
+
+  /* --- Tavolozza delle buste: l'utente sceglie il colore nel pannello della busta.
+     Ogni colore ha pieno (barre, ≥ 3:1 sul bianco), tinta (quadratino) e testo su tinta (≥ 4,5:1).
+     Niente arancione: è riservato a "sopra la stima". --- */
+  --pal-viola: #5B32D6;  --pal-viola-soft: #E8E2F9;  --pal-viola-text: #4A2BB8;
+  --pal-lilla: #8E5FE0;  --pal-lilla-soft: #EFE9FB;  --pal-lilla-text: #7951BE;
+  --pal-blu: #2E62C9;  --pal-blu-soft: #E2E9F7;  --pal-blu-text: #2A58B5;
+  --pal-azzurro: #1F7FBF;  --pal-azzurro-soft: #E0EDF6;  --pal-azzurro-text: #1A6CA2;
+  --pal-verde-acqua: #0F8B7E;  --pal-verde-acqua-soft: #DDEFED;  --pal-verde-acqua-text: #0D766B;
+  --pal-salvia: #4A8A3C;  --pal-salvia-soft: #E6EFE4;  --pal-salvia-text: #3F7533;
+  --pal-rosa: #C93A73;  --pal-rosa-soft: #F7E3EB;  --pal-rosa-text: #B53468;
+  --pal-prugna: #8E3B8E;  --pal-prugna-soft: #EFE4EF;  --pal-prugna-text: #8E3B8E;
+  --pal-ocra: #A66F05;  --pal-ocra-soft: #F5EDDD;  --pal-ocra-text: #8A5E08;
+  --pal-grafite: #5A5370;  --pal-grafite-soft: #E8E7EB;  --pal-grafite-text: #5A5370;
+  /* Colori predefiniti delle buste (nell'app: style="--busta: var(--pal-…)" sulla riga) */
+  --busta-vita: var(--pal-viola);
+  --busta-rate: var(--pal-lilla);
+  --busta-casa: var(--pal-blu);
+  --busta-trasporti: var(--pal-verde-acqua);
+  --busta-spesa: var(--pal-rosa);
+  --busta-shopping: var(--pal-ocra);
+
+  /* --- Simboli (tile) ----------------------------------------------------- */
+  --tile-spend-bg:     #E9E2FB;
+  --tile-spend-fg:     #4A2BB8;
+  --tile-committed-bg: #ECE7F8;
+  --tile-committed-fg: #5E5677;
+  --save-soft:         #E9E2FB;
+  --save-1:            #5B32D6;
+  --save-2:            #A57BEA;
+  --save-3:            #D9CCFA;
+
+  /* --- Avvisi ------------------------------------------------------------- */
+  --info-bg:        #ECE7F8;
+  --info-text:      #3E3654;
+
+  /* --- Tipografia (entrambi SIL OFL, self-hosted) ------------------------- */
+  --font:         'Inter', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif; /* titoli e importi */
+  --fs-hero:     52px; /* centesimi al 55% */
+  --fs-keypad:   60px;
+  --fs-title:    32px;
+  --fs-section:  19px;
+  --fs-amount-l: 22px;
+  --fs-body:     15px;
+  --fs-amount:   16px;
+  --fs-small:    13px;
+  --fs-micro:    12px;
+
+  /* --- Spaziature, raggi, ombre ------------------------------------------- */
+  --gutter: 20px;        /* un solo rientro: card e titoli (titoli +4px) */
+  --section-gap: 14px;
+  --r-hero:  28px;
+  --r-card:  22px;
+  --r-row:   16px;
+  --r-key:   16px;
+  --r-btn:   18px;
+  --r-pill:  999px;
+  --r-sheet: 30px;
+  --shadow-fab:   0 8px 18px rgba(91, 50, 214, .38), 0 0 0 5px var(--bg);
+  --shadow-sheet: 0 -8px 32px rgba(28, 20, 51, .16);
+  --shadow-float: 0 8px 24px rgba(28, 20, 51, .25);
+  --shadow-seg:   0 1px 3px rgba(28, 20, 51, .12);
+
+  /* --- Misure fisse -------------------------------------------------------- */
+  --touch:    44px;
+  --bar-h:    8px;
+  --bar-h-sm: 6px;
+  --fab:      58px; /* quadrato arrotondato r20, rialzato di 26px */
+
+  /* --- Movimento (invariato) ----------------------------------------------- */
+  --t-press:  90ms;
+  --t-fast:   150ms;
+  --t-base:   220ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in:  cubic-bezier(.4, 0, 1, 1);
+
+  /* --- Safe area ----------------------------------------------------------- */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* --- Alias dei nomi di prima (usati dai componenti) --------------------- */
+  --surface-dark: var(--surface-ink);
+  --text-on-dark: var(--text-on-ink);
+  --text-on-dark-muted: var(--text-on-ink-muted);
+  --link-on-dark: var(--link-on-ink);
+  --accent-strong: var(--accent-press);
+  --accent-2: var(--save-2);
+  --accent-3: var(--save-3);
+  --danger: var(--state-over-text);
+  --danger-strong: var(--state-over-strong);
+  --danger-soft: var(--state-over-soft);
+  --danger-light: #FFB08A;
+  --warning: var(--state-low);
+  --warning-soft: var(--state-low-soft);
+  --warning-text: var(--state-low-text);
+  --neutral-bar: var(--text-faint);
+  --committed: var(--text-faint);
+  --font-text: var(--font);
+  --radius-hero: var(--r-hero);
+  --radius-card: var(--r-card);
+  --radius-row: var(--r-row);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-press: 0ms; --t-fast: 0ms; --t-base: 0ms; }
+}

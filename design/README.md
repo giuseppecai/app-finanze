@@ -1,6 +1,8 @@
 # Design
 
-**Riferimento attuale: [`redesign-2026-11/`](redesign-2026-11/)** (Claude Design, novembre 2026). Apri `redesign-2026-11/index.html` nel browser per la galleria delle schermate e `componenti.html` per gli stati; `NOTE.md` spiega le scelte, i cambi di struttura e le interazioni. I token sono in `src/styles/tokens.css`.
+**Riferimento attuale: [`redesign-viola/`](redesign-viola/)** (Claude Design, dicembre 2026): `HANDOFF.md` con le specifiche, `NOTE.md` con le scelte, `schermate/` (PNG) e `mockup/`. Il redesign precedente resta sotto come storico.
+
+Redesign precedente: [`redesign-2026-11/`](redesign-2026-11/)** (Claude Design, novembre 2026). Apri `redesign-2026-11/index.html` nel browser per la galleria delle schermate e `componenti.html` per gli stati; `NOTE.md` spiega le scelte, i cambi di struttura e le interazioni. I token sono in `src/styles/tokens.css`.
 
 `claude-design/` è il pacchetto (brief, screenshot dell'app di prima) dato a Claude Design per il redesign.
 

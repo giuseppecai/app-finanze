@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useBills, useCurrentPeriod, useEnvelopes, useGoals, useLoans, usePeriods, usePeriodTransactions, usePotEvents, usePots, useRecurring, useSettings } from '../../app/data';
+import { useBills, useCurrentPeriod, useEnvelopeColors, useEnvelopes, useGoals, useLoans, usePeriods, usePeriodTransactions, usePotEvents, usePots, useRecurring, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
 import { EstimateRow } from '../../components/EstimateRow';
 import { GoalRow } from '../../components/GoalRow';
@@ -89,6 +89,7 @@ function SectionHead({ id, title, tag }: { id: string; title: string; tag?: stri
 }
 
 function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; envelopes: Envelope[]; txs: Transaction[]; onTake: (amount: number) => void }) {
+  const colors = useEnvelopeColors();
   const now = today();
   const rows = estimateRows(envelopes, period, txs);
   const overview = monthOverview(rows);
@@ -111,6 +112,10 @@ function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; env
           <span aria-hidden="true">{formatEuro(spentShown, { decimals: 'always' }).split(',')[0]}<span className="cents">,{formatEuro(spentShown, { decimals: 'always' }).split(',')[1]}</span></span>
           <span className="hero-amount__of">{it.est.estimate(formatEuro(overview.estimate))}</span>
         </p>
+        <span className={overview.spent > overview.estimate ? 'hero-bar is-over' : 'hero-bar'} aria-hidden="true">
+          <i style={{ width: `${overview.estimate > 0 ? Math.min(100, (spentShown / overview.estimate) * 100) : 0}%` }} />
+          <u style={{ left: `${Math.min(100, progress.fraction * 100)}%` }} />
+        </span>
         <p className={overview.over.length > 0 ? 'hero-over' : 'hero-text'}>
           {overview.overTotal > 0
             ? it.est.overLine(formatEuro(overview.overTotal), overview.over.length)
@@ -141,7 +146,7 @@ function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; env
       <section className="sec" aria-labelledby="envelopes-title">
         <SectionHead id="envelopes-title" title={it.home.envelopes} tag={it.est.tag} />
         <ul className="est-list">
-          {rows.map((r) => <EstimateRow key={r.envelope.id} row={r} pace={progress.fraction} to={envelopeLink(r.envelope)} />)}
+          {rows.map((r) => <EstimateRow key={r.envelope.id} row={r} pace={progress.fraction} to={envelopeLink(r.envelope)} color={colors.get(r.envelope.id)} />)}
         </ul>
         <p className="est-legend">{it.est.legend}</p>
       </section>
@@ -167,7 +172,7 @@ function DueSection({ period, recurring, bills, txs, now }: { period: Period; re
           const d = i.date ? parseISODate(i.date) : null;
           return (
             <li key={i.id} className="due-row">
-              <span className="due-date">{d ? <><b>{d.d}</b>{it.months.short[d.m - 1]}</> : <b>—</b>}</span>
+              {d ? <span className="due-date"><b>{d.d}</b>{it.months.short[d.m - 1]}</span> : <Tile symbol={i.icon} tone="busta" />}
               <span className="due-name">{i.name}{i.date ? null : <small>{it.est.toRegister}</small>}</span>
               <span className="due-amt">{formatEuro(i.amount)}</span>
             </li>

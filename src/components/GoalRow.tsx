@@ -42,7 +42,7 @@ export function GoalRow({ goal, current, to, onClick }: Props) {
       <span className="goal-body">
         <span className="goal-top">
           <span className="goal-name">{goal.name}</span>
-          <span className="goal-amt">{it.goals.ofTarget(saved, target)}</span>
+          <span className="goal-amt">{saved} <span className="est-of">{it.est.of(target)}</span></span>
         </span>
         <span className="goal-bar" aria-hidden="true"><i style={{ width: `${fill * 100}%` }} /></span>
         <span className={`goal-status is-${status.kind}`}>{text}</span>

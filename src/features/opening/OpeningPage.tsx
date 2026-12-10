@@ -21,7 +21,6 @@ import { transferChecklist, type ChecklistItem } from '../../domain/monthEnd';
 import { activeEnvelopes, itemQuotas, planOpening, withCaps } from '../../domain/opening';
 import { nextPeriodToStart } from '../../domain/periods';
 import { savedSubscriptions } from '../../domain/recurring';
-import { symbolFor } from '../../domain/symbols';
 import type { Cents, IntentionOutcome } from '../../domain/types';
 import { it } from '../../i18n/it';
 
@@ -135,7 +134,6 @@ export function OpeningPage() {
           {active.map((e) => (
             <li key={e.id} className="opening-list__row">
               <span className="opening-env">
-                <Tile symbol={symbolFor(e)} size="sm" />
                 <span>
                   <span className="opening-list__name">{e.shortName || e.name}</span>
                   {current && prevName ? (

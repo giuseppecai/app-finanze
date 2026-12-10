@@ -22,13 +22,14 @@ export function estimateRows(envelopes: readonly Envelope[], period: Pick<Period
     .filter((e) => !e.archived || e.id in period.allocations || txs.some((t) => t.envelopeId === e.id))
     .slice()
     .sort((a, b) => a.order - b.order)
-    .map((envelope) => {
-      const estimate = period.allocations[envelope.id] ?? 0;
-      const spent = netSpent(envelope.id, txs);
-      const diff = spent - estimate;
-      const fill = estimate > 0 ? Math.min(1, Math.max(0, spent / estimate)) : spent > 0 ? 1 : 0;
-      return { envelope, estimate, spent, diff, fill, over: diff > 0 };
-    });
+    .map((envelope) => estimateRowOf(envelope, period.allocations[envelope.id] ?? 0, netSpent(envelope.id, txs)));
+}
+
+/** Una riga: speso contro stima (usata anche dall'anteprima del pannello della busta). */
+export function estimateRowOf(envelope: Envelope, estimate: Cents, spent: Cents): EstimateRow {
+  const diff = spent - estimate;
+  const fill = estimate > 0 ? Math.min(1, Math.max(0, spent / estimate)) : spent > 0 ? 1 : 0;
+  return { envelope, estimate, spent, diff, fill, over: diff > 0 };
 }
 
 export interface MonthOverview {

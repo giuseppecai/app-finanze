@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useAllTransactions, useBills, useEnvelopes, usePeople, usePeriods, usePeriodTransactions, usePots, useSettings } from '../../app/data';
+import { useAllTransactions, useBills, useEnvelopeColors, useEnvelopes, usePeople, usePeriods, usePeriodTransactions, usePots, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
-import { FilterChips } from '../../components/FilterChips';
-import { IconArrowDownLeft, IconArrowUpRight, IconChevronDown, IconClose, IconReceipt } from '../../components/icons';
+import { IconArrowDownLeft, IconArrowUpRight, IconChevronDown, IconClose, IconReceipt, IconRepeat } from '../../components/icons';
+import { colorVars, type EnvelopeColor } from '../../domain/envelopeColor';
+import { MonthPanel } from './MonthPanel';
 import { searchMovements, searchSummary, searchTerms } from '../../domain/insights';
 import { PageHeader } from '../../components/PageHeader';
 import { SymbolIcon } from '../../components/Symbol';
@@ -12,7 +13,7 @@ import { today } from '../../domain/clock';
 import { addDays, formatDayHeading, formatShortRange } from '../../domain/dates';
 import { summarizePeriod } from '../../domain/envelopes';
 import { formatEuro } from '../../domain/money';
-import { dayTotalKind, expensesSummary, groupByDay, signedAmount } from '../../domain/movements';
+import { dayTotalKind, groupByDay, signedAmount } from '../../domain/movements';
 import { currentPeriod } from '../../domain/periods';
 import type { Envelope, Period, Person, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
@@ -24,6 +25,7 @@ export function MovementsPage() {
   const periods = usePeriods();
   const envelopes = useEnvelopes();
   const people = usePeople();
+  const colors = useEnvelopeColors();
 
   const sorted = periods ? periods.slice().sort((a, b) => (a.id < b.id ? 1 : -1)) : [];
   const fallback = periods ? currentPeriod(periods) ?? sorted[0] ?? null : null;
@@ -54,7 +56,6 @@ export function MovementsPage() {
     );
   }
 
-  const summary = expensesSummary(txs);
   const visibleEnvelopes = envelopes.filter((e) => !e.archived || e.id in period.allocations);
   const selected = filter === ALL ? null : envelopes.find((e) => e.id === filter) ?? null;
   const found = searching ? searchMovements(all, query, { envelopes, people, bills }) ?? [] : null;
@@ -71,25 +72,32 @@ export function MovementsPage() {
         title={it.movements.title}
         chip={foundSummary
           ? { icon: <IconReceipt />, text: it.insights.searchSummary(foundSummary.count, formatEuro(foundSummary.total, { decimals: 'always' }), foundSummary.months) }
-          : { icon: <IconReceipt />, text: it.movements.spent(formatEuro(summary.total, { decimals: 'always' })) }}
+          : null}
         extra={foundSummary ? null : <PeriodSelect periods={sorted} value={period} onChange={(id) => setParam('periodo', id)} />}
       />
 
       <SearchField value={query} onChange={(v) => setParam('cerca', v === '' ? null : v)} />
 
-      <FilterChips
-        label={it.movements.filterLabel}
-        chips={[{ value: ALL, label: it.movements.all }, ...visibleEnvelopes.map((e) => ({ value: e.id, label: e.shortName }))]}
-        value={selected ? selected.id : ALL}
-        onChange={(v) => setParam('busta', v === ALL ? null : v)}
-      />
+      {found ? null : (
+        <MonthPanel
+          period={period}
+          txs={txs}
+          envelopes={visibleEnvelopes}
+          colors={colors}
+          selected={selected?.id ?? null}
+          onFilter={(id) => setParam('busta', id)}
+          today={today()}
+        />
+      )}
 
       {balance && !found ? (
-        <p className="filter-line">
-          <span>{it.movements.envelopeLine(balance.envelope.name, formatEuro(balance.spent), formatEuro(balance.put))}</span>
-          <span className={balance.remaining < 0 ? 'filter-line__left is-over' : 'filter-line__left'}>
-            {it.movements.left(formatEuro(balance.remaining))}
+        <p className="filter-line" style={colorVars(colors.get(balance.envelope.id)) as CSSProperties}>
+          <span>
+            {it.movements.envelopeLine(balance.envelope.name, formatEuro(balance.spent), formatEuro(balance.put))}
+            {' · '}
+            <span className={balance.remaining < 0 ? 'filter-line__left is-over' : 'filter-line__left'}>{it.movements.left(formatEuro(balance.remaining))}</span>
           </span>
+          <button type="button" className="filter-line__clear" onClick={() => setParam('busta', null)}>{it.movements.clearFilter}</button>
         </p>
       ) : null}
 
@@ -97,7 +105,8 @@ export function MovementsPage() {
         txs={visible}
         envelopes={envelopes}
         people={people}
-        emptyText={found ? it.insights.searchEmpty(query.trim()) : selected ? it.movements.emptyFiltered(selected.name) : it.movements.empty}
+        emptyText={found ? it.insights.searchEmpty(query.trim()) : selected ? it.movements.emptyEnvelopeMonth(selected.name) : it.movements.empty}
+        colors={colors}
         showYear={!!found}
       />
     </>
@@ -157,28 +166,32 @@ function signed(cents: number): string {
   return formatEuro(cents, { decimals: 'always', sign: 'always' });
 }
 
-type ListProps = { txs: Transaction[]; envelopes: Envelope[]; people: Person[]; emptyText: string; showYear?: boolean };
+type ListProps = { txs: Transaction[]; envelopes: Envelope[]; people: Person[]; emptyText: string; showYear?: boolean; colors: Map<string, EnvelopeColor> };
 
-function MovementList({ txs, envelopes, people, emptyText, showYear = false }: ListProps) {
+function MovementList({ txs, envelopes, people, emptyText, showYear = false, colors }: ListProps) {
   if (txs.length === 0) return <p className="placeholder">{emptyText}</p>;
   const envById = new Map(envelopes.map((e) => [e.id, e]));
   const personById = new Map(people.map((p) => [p.id, p]));
+  const groups = groupByDay(txs);
+  // mini barra del giorno: speso rispetto al giorno più caro dell'elenco
+  const maxDay = Math.max(0, ...groups.map((g) => (g.total < 0 ? -g.total : 0)));
   return (
     <div className="day-groups">
-      {groupByDay(txs).map((group) => {
+      {groups.map((group) => {
         const kind = dayTotalKind(group);
         return (
           <section key={group.date} className="day-group">
             {/* Intestazione fissa in alto mentre si scorre: giorno e cosa conta nel totale */}
             <div className="day-group__head">
               <h2>{dayLabel(group.date)}{showYear && group.date.slice(0, 4) !== today().slice(0, 4) ? ` ${group.date.slice(0, 4)}` : ''}</h2>
+              {kind === 'spent' && maxDay > 0 ? <span className="day-group__bar" aria-hidden="true"><i style={{ width: `${(-group.total / maxDay) * 100}%` }} /></span> : <span className="day-group__gap" />}
               <span>
                 {kind === 'none' ? it.movements.dayNone : kind === 'spent' ? it.movements.daySpent(signed(group.total)) : it.movements.dayIn(signed(group.total))}
               </span>
             </div>
             <ul className="card movement-list">
               {group.transactions.map((tx) => (
-                <MovementRow key={tx.id} tx={tx} envelope={tx.envelopeId ? envById.get(tx.envelopeId) : undefined} person={tx.personId ? personById.get(tx.personId) : undefined} />
+                <MovementRow key={tx.id} tx={tx} envelope={tx.envelopeId ? envById.get(tx.envelopeId) : undefined} person={tx.personId ? personById.get(tx.personId) : undefined} color={tx.envelopeId ? colors.get(tx.envelopeId) : undefined} />
               ))}
             </ul>
           </section>
@@ -188,7 +201,7 @@ function MovementList({ txs, envelopes, people, emptyText, showYear = false }: L
   );
 }
 
-function MovementRow({ tx, envelope, person }: { tx: Transaction; envelope?: Envelope; person?: Person }) {
+function MovementRow({ tx, envelope, person, color }: { tx: Transaction; envelope?: Envelope; person?: Person; color?: EnvelopeColor }) {
   const accounts = useSettings()?.accounts ?? [];
   const pots = usePots();
   const isLoan = tx.type === 'loan' || tx.type === 'loanRepayment' || tx.type === 'debt' || tx.type === 'debtRepayment';
@@ -230,7 +243,8 @@ function MovementRow({ tx, envelope, person }: { tx: Transaction; envelope?: Env
     title = tx.note || it.casa.title;
     detail = it.movements.fromBillsPot;
   } else {
-    icon = <SymbolIcon id={envelope ? symbolFor(envelope) : 'tag'} size={20} />;
+    icon = envelope ? envelope.shortName.charAt(0).toUpperCase() : <SymbolIcon id="tag" size={20} />;
+    iconClass += ' movement__icon--busta';
     title = tx.note || envelope?.name || '';
     // Pagato da un altro conto (rata da Isybank): il conto, e la carta se ne ha più di una.
     const account = tx.accountId ? accounts.find((a) => a.id === tx.accountId) : undefined;
@@ -246,7 +260,11 @@ function MovementRow({ tx, envelope, person }: { tx: Transaction; envelope?: Env
     <>
       <span className={iconClass} aria-hidden="true">{icon}</span>
       <span className="movement__text">
-        <span className="movement__title">{title}</span>
+        <span className="movement__title">
+          <span className="movement__title-text">{title}</span>
+          {tx.impulse && tx.type === 'expense' ? <span className="movement__tag"><SymbolIcon id="zap" size={11} />{it.movements.impulseTag}</span> : null}
+          {tx.source === 'recurring' ? <IconRepeat size={14} className="movement__auto" aria-label={it.movements.autoLabel} /> : null}
+        </span>
         <span className="movement__detail">{detail}</span>
       </span>
       {isLoan ? (
@@ -265,7 +283,7 @@ function MovementRow({ tx, envelope, person }: { tx: Transaction; envelope?: Env
   const to = isRepayment ? `${routes.loans}?persona=${encodeURIComponent(tx.personId ?? '')}` : `${routes.entry}?id=${encodeURIComponent(tx.id)}`;
   return (
     <li>
-      <Link to={to} className="movement">
+      <Link to={to} className="movement" style={colorVars(color) as CSSProperties}>
         {content}
       </Link>
     </li>
