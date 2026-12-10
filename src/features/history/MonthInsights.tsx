@@ -2,7 +2,7 @@
 // (R22), quando spendi (R20), proposito (R24).
 import { Tile } from '../../components/Symbol';
 import { impulseSummary, monthSavings, weekdaySpending } from '../../domain/insights';
-import { formatEuro } from '../../domain/money';
+import { formatEuroWhole as formatEuro } from '../../domain/money';
 import { roundToEuro } from '../../domain/stats';
 import type { Envelope, MonthlyItem, Period, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
@@ -80,12 +80,6 @@ export function WholeMonth({ period, trend, items }: { period: Period; trend: Pe
             </p>
           ) : null}
         </div>
-        {m.goal > 0 ? (
-          <p className={m.goalReached ? 'whole__goal is-reached' : 'whole__goal'}>
-            {it.insights.goal(formatEuro(m.goal), formatEuro(m.split.savings))} · <strong>{m.goalReached ? it.insights.goalReached : it.insights.goalMissed}</strong>
-          </p>
-        ) : null}
-
         {rates.length > 1 ? (
           <div className="rate-trend" aria-label={it.insights.rateTrend}>
             <p className="rate-trend__title">{it.insights.rateTrend}</p>

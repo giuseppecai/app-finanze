@@ -30,8 +30,8 @@
 }
 
 .section-head--muted {
-  margin: 10px 2px 6px;
-  font-size: 12px;
+  margin: 10px 4px 6px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -43,7 +43,7 @@
   text-decoration: none;
 }
 
-.is-over:not(.env):not(.crow):not(.envelope-picker__option) { color: var(--danger) !important; }
+.is-over:not(.env):not(.crow):not(.envelope-picker__option):not(.est):not(.report-row) { color: var(--danger) !important; }
 
 .demo-badge {
   width: fit-content;
@@ -227,7 +227,7 @@
 
 /* Sezioni */
 .sec { margin-top: var(--section-gap); }
-.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 10px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 10px; }
 .sec-head h2 { margin: 0; font-size: var(--fs-section); font-weight: 640; letter-spacing: -0.015em; }
 .sec-tag { font-size: 13px; font-weight: 450; color: var(--text-muted); white-space: nowrap; }
 .sec-total { font-size: var(--fs-section); font-weight: 640; letter-spacing: -0.015em; white-space: nowrap; }
@@ -760,7 +760,8 @@
 
 /* R29 · Buste come stime: un'unica card, barra che si riempie con lo speso, tacca = punto del mese */
 .hero-amount__of { margin-left: 10px; font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--text-on-ink-muted); }
-.hero-over { margin: 0; font-size: 14px; color: #F3B89E; }
+.hero-over { margin: 2px 0 0; font-size: 14px; color: #F3B89E; }
+.hero-foot .hero-link--take { margin-left: auto; padding: 0; border: none; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--link-on-ink); cursor: pointer; }
 .est-list { list-style: none; margin: 0; padding: 0; display: grid; border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
 .est-list > li { position: relative; }
 .est-list > li + li::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--line-soft); }
@@ -781,15 +782,15 @@
 
 /* Spese fisse da pagare (Home) */
 .due-list { list-style: none; margin: 0; padding: 0; }
-.due-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px 6px 12px; }
+.due-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px 6px 12px; }
 .due-row + .due-row, .due-list > li + li { border-top: 1px solid var(--line-soft); }
-.due-date { width: 44px; height: 40px; border-radius: 10px; background: var(--bg); display: grid; place-items: center; align-content: center; font-size: 11px; line-height: 1.1; color: var(--text-muted); text-transform: lowercase; }
+.due-date { width: 36px; height: 36px; border-radius: 11px; background: var(--bg); display: grid; place-items: center; align-content: center; font-size: 11px; line-height: 1.1; color: var(--text-muted); text-transform: lowercase; }
 .due-date b { font-size: 15px; color: var(--text); }
 .due-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 520; }
 .due-name small { display: block; font-size: 12.5px; font-weight: 450; color: var(--state-low-text); }
 .due-amt { font-weight: 600; white-space: nowrap; }
 .due-empty { padding: 14px; color: var(--text-muted); font-size: 14px; }
-.due-more { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.due-more { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px 0 60px; color: var(--accent); font-weight: 600; text-decoration: none; }
 
 /* R30 · Pocket */
 .pot-list { list-style: none; margin: 0; padding: 0; }

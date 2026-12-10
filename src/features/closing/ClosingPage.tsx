@@ -95,7 +95,7 @@ function Report({ period, envelopes, periods, recurring, txs, events }: Props) {
             return (
               <li key={r.envelope.id} className={r.diff > 0 ? 'report-row is-over' : 'report-row'}>
                 <span className="report-row__name">
-                  {r.envelope.name}
+                  {r.envelope.shortName || r.envelope.name}
                   <small>{it.report.spentOf(formatEuroWhole(r.spent), formatEuroWhole(r.estimate))}</small>
                 </span>
                 <span className="report-row__bar" aria-hidden="true">

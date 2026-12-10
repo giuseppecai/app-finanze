@@ -12,8 +12,9 @@ import { PageHeader } from '../../components/PageHeader';
 import { Tile } from '../../components/Symbol';
 import { today } from '../../domain/clock';
 import { addDays, diffDays, formatShortDate, formatShortRange } from '../../domain/dates';
-import { summarizePeriod } from '../../domain/envelopes';
-import { formatEuro } from '../../domain/money';
+import { estimateRows } from '../../domain/estimates';
+import type { EnvelopeBalance } from '../../domain/envelopes';
+import { formatEuroWhole as formatEuro } from '../../domain/money';
 import { calendarPeriodById } from '../../domain/periods';
 import { capSuggestion, cumulativeSpending, monthPace, recentHistory, roundToEuro, whereItWent, type HistoryPeriod } from '../../domain/stats';
 import { symbolFor } from '../../domain/symbols';
@@ -66,7 +67,11 @@ export function HistoryPage() {
   }
 
   const order = envelopes.map((e) => e.id);
-  const currentData = current ? { period: current, balances: summarizePeriod(envelopes, current, txs).balances } : null;
+  // R29: il mese in corso si legge contro la stima (non contano riporti, assegnati e coperti dei mesi vecchi)
+  const currentData = current ? {
+    period: current,
+    balances: estimateRows(envelopes, current, txs).map((r) => ({ envelope: r.envelope, allocated: r.estimate, carryIn: 0, assigned: 0, covered: 0, put: r.estimate, spent: r.spent, remaining: -r.diff }) as EnvelopeBalance),
+  } : null;
   const history = recentHistory(periods, order, currentData);
   if (history.length === 0) {
     return (
@@ -91,6 +96,7 @@ export function HistoryPage() {
     <>
       {header}
 
+      {history.length > 1 ? (
       <div className="segmented month-seg" role="radiogroup" aria-label={it.history.chooseMonth}>
         {history.map((h) => (
           <button
@@ -105,6 +111,7 @@ export function HistoryPage() {
           </button>
         ))}
       </div>
+      ) : null}
 
       <PaceCard sel={sel} period={selPeriod} txs={selTxs} prevId={prevId} prevTxs={prevTxs} history={history} now={now} />
 
@@ -177,13 +184,13 @@ function PaceCard({ sel, period, txs, prevId, prevTxs, history, now }: PaceProps
   const closedSpent = history.filter((h) => !h.inProgress).map((h) => h.spent);
   const pace = monthPace({ spent: sel.spent, day, days, previous: prevCurve, closedSpent });
   const prevName = prevId ? monthName(prevId) : '';
-  const [whole, cents] = formatEuro(sel.spent, { decimals: 'always' }).split(',');
+  const whole = formatEuro(sel.spent);
 
   return (
     <section className="hero pace-card" aria-label={it.history.spentIn(monthName(sel.periodId))}>
       <p className="hero-label">{it.history.spentIn(monthName(sel.periodId))}</p>
       <p className="hero-amount pace-card__amount">
-        {whole}<span className="cents">,{cents}</span>
+        {whole}
         <span className="pace-card__of"> {it.history.of(formatEuro(sel.capsTotal))}</span>
       </p>
       {pace.diff !== null ? (

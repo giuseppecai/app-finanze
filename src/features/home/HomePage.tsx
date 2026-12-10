@@ -107,23 +107,20 @@ function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; env
           <span aria-hidden="true">{formatEuroWhole(spentShown)}</span>
           <span className="hero-amount__of">{it.est.estimate(formatEuroWhole(overview.estimate))}</span>
         </p>
-        {overview.over.length > 0 ? (
-          <p className="hero-over">{it.est.overIn(overview.over.length, overview.over.map((r) => r.envelope.shortName || r.envelope.name).join(', '))}</p>
-        ) : (
-          <p className="hero-text">{it.est.allWithin}</p>
-        )}
-        {overview.overTotal > 0 ? (
-          <button type="button" className="hero-unassigned hero-unassigned--button" onClick={() => onTake(suggestedTake(overview.overTotal))}>
-            <span>{it.est.overMonth(formatEuroWhole(overview.overTotal))}</span>
-            <span className="hero-unassigned__action">{it.est.takeAction} →</span>
-          </button>
-        ) : null}
+        <p className={overview.over.length > 0 ? 'hero-over' : 'hero-text'}>
+          {overview.overTotal > 0
+            ? it.est.overLine(formatEuroWhole(overview.overTotal), overview.over.length)
+            : overview.over.length > 0 ? it.est.overCount(overview.over.length) : it.est.allWithin}
+        </p>
         <div className="hero-foot">
           {timeToClose ? (
             <Link to={routes.closing} className="hero-link">{it.home.closeMonth}</Link>
           ) : (
             <span>{it.home.salaryIn(daysUntilSalary(period, now))}</span>
           )}
+          {overview.overTotal > 0 ? (
+            <button type="button" className="hero-link hero-link--take" onClick={() => onTake(suggestedTake(overview.overTotal))}>{it.est.takeAction} →</button>
+          ) : null}
         </div>
       </section>
 
@@ -231,7 +228,7 @@ function PotsSection({ lines, events, period, loansOwed, debtsOwed, onOpen }: {
               <Tile symbol={symbolFor(l)} tone={l.id === 'savings' ? 'save-1' : l.id === 'bills' ? 'committed' : 'save-2'} />
               <span className="pot-row__text">
                 <span className="pot-row__name">{l.name}</span>
-                <span className="pot-row__detail">{l.id === 'bills' ? it.pot.billsDetail : flows ? `${month}: ${flows}` : it.pot.noFlows}</span>
+                {l.id === 'bills' ? <span className="pot-row__detail">{it.pot.billsDetail}</span> : flows ? <span className="pot-row__detail">{`${month}: ${flows}`}</span> : null}
               </span>
               <span className={l.balance < 0 ? 'pot-row__amt is-over' : 'pot-row__amt'}>{formatEuroWhole(l.balance)}</span>
               <IconChevronRight size={16} className="chev" />
