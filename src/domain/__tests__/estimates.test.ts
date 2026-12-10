@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estimateRows, monthOverview, monthProgress, monthReport, openingSavings, potEventDelta, potFlows, suggestedTake, takenForBudget } from '../estimates';
-import { formatEuroWhole } from '../money';
 import type { Envelope, PotEvent, Transaction } from '../types';
 
-const nb = (s: string) => s.replace(/ /g, ' ');
 const env = (id: string, order: number): Envelope => ({ id, name: id, shortName: id, kind: 'spendable', cap: 0, order, archived: false });
 const envelopes = ['trasporti', 'vita', 'spesa', 'shopping', 'casa', 'regali'].map(env);
 const period = {
@@ -27,10 +25,9 @@ describe('R29 · Buste come stime (dicembre all\'8)', () => {
   const rows = estimateRows(envelopes, period, txs);
   const overview = monthOverview(rows);
 
-  it('stima € 500, speso € 556,35 → in Home "€ 556" e "€ 500"', () => {
+  it('stima € 500, speso € 556,35', () => {
     expect(overview.estimate).toBe(50000);
     expect(overview.spent).toBe(55635);
-    expect(formatEuroWhole(overview.spent)).toBe(nb('€ 556'));
     expect(overview.overTotal).toBe(5635);
   });
 
@@ -65,11 +62,6 @@ describe('R29 · Buste come stime (dicembre all\'8)', () => {
     ]);
   });
 
-  it('euro interi, anche negativi', () => {
-    expect(formatEuroWhole(16758)).toBe(nb('€ 168'));
-    expect(formatEuroWhole(-10758)).toBe('−' + nb(' € 108'));
-    expect(formatEuroWhole(49)).toBe(nb('€ 0'));
-  });
 
   it('Inizia il mese: 1.753,31 − 963,76 − 540 − 50 = Risparmi 199,55', () => {
     expect(openingSavings(175331, 96376, 54000, 5000)).toBe(19955);

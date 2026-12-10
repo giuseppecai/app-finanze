@@ -16,7 +16,7 @@ import { today } from '../../domain/clock';
 import { formatLongRange } from '../../domain/dates';
 import { netSpent } from '../../domain/envelopes';
 import { openingSavings } from '../../domain/estimates';
-import { amountText, formatEuro, formatEuroWhole, parseEuro } from '../../domain/money';
+import { amountText, formatEuro, parseEuro } from '../../domain/money';
 import { transferChecklist, type ChecklistItem } from '../../domain/monthEnd';
 import { activeEnvelopes, itemQuotas, planOpening, withCaps } from '../../domain/opening';
 import { nextPeriodToStart } from '../../domain/periods';
@@ -123,14 +123,14 @@ export function OpeningPage() {
         <Tile symbol="receipt" />
         <span className="link-row__text">
           <span className="link-row__title">{it.start.fixed}</span>
-          <span className="link-row__detail">{it.start.fixedDetail(formatEuroWhole(billsInfo.amount), formatEuroWhole(payments + otherRecurring))}</span>
+          <span className="link-row__detail">{it.start.fixedDetail(formatEuro(billsInfo.amount), formatEuro(payments + otherRecurring))}</span>
         </span>
-        <span className="start-fixed__amt">{formatEuroWhole(fixed)}</span>
+        <span className="start-fixed__amt">{formatEuro(fixed)}</span>
         <IconChevronRight className="chev" />
       </Link>
 
       <section className="sec" aria-labelledby="start-env">
-        <div className="sec-head"><h2 id="start-env">{it.start.estimates}</h2><span className="sec-tag">{formatEuroWhole(estimates)}</span></div>
+        <div className="sec-head"><h2 id="start-env">{it.start.estimates}</h2><span className="sec-tag">{formatEuro(estimates)}</span></div>
         <ul className="card opening-list">
           {active.map((e) => (
             <li key={e.id} className="opening-list__row">
@@ -139,7 +139,7 @@ export function OpeningPage() {
                 <span>
                   <span className="opening-list__name">{e.shortName || e.name}</span>
                   {current && prevName ? (
-                    <small className="start-prev">{it.start.prev(prevName, formatEuroWhole(netSpent(e.id, txs)), formatEuroWhole(current.allocations[e.id] ?? 0))}</small>
+                    <small className="start-prev">{it.start.prev(prevName, formatEuro(netSpent(e.id, txs)), formatEuro(current.allocations[e.id] ?? 0))}</small>
                   ) : null}
                 </span>
               </span>
@@ -169,14 +169,14 @@ export function OpeningPage() {
       <section className="hero" aria-label={it.start.resultLabel}>
         <p className="hero__label">{it.start.resultLabel}</p>
         <p className={toSavings < 0 ? 'hero__amount hero__amount--medium is-over' : 'hero__amount hero__amount--medium'}>
-          {salaryOk ? formatEuroWhole(toSavings) : '—'}
+          {salaryOk ? formatEuro(toSavings) : '—'}
         </p>
         <div className="hero-foot">
           <span>
             {salaryOk
               ? toSavings < 0
-                ? it.start.short(formatEuroWhole(-toSavings))
-                : it.start.sum(formatEuroWhole(salary!), formatEuroWhole(fixed), formatEuroWhole(estimates), formatEuroWhole(potTotal))
+                ? it.start.short(formatEuro(-toSavings))
+                : it.start.sum(formatEuro(salary!), formatEuro(fixed), formatEuro(estimates), formatEuro(potTotal))
               : it.start.needSalary}
           </span>
         </div>

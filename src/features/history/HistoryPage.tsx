@@ -14,7 +14,7 @@ import { today } from '../../domain/clock';
 import { addDays, diffDays, formatShortDate, formatShortRange } from '../../domain/dates';
 import { estimateRows } from '../../domain/estimates';
 import type { EnvelopeBalance } from '../../domain/envelopes';
-import { formatEuroWhole as formatEuro } from '../../domain/money';
+import { formatEuro } from '../../domain/money';
 import { calendarPeriodById } from '../../domain/periods';
 import { capSuggestion, cumulativeSpending, monthPace, recentHistory, roundToEuro, whereItWent, type HistoryPeriod } from '../../domain/stats';
 import { symbolFor } from '../../domain/symbols';
@@ -184,13 +184,13 @@ function PaceCard({ sel, period, txs, prevId, prevTxs, history, now }: PaceProps
   const closedSpent = history.filter((h) => !h.inProgress).map((h) => h.spent);
   const pace = monthPace({ spent: sel.spent, day, days, previous: prevCurve, closedSpent });
   const prevName = prevId ? monthName(prevId) : '';
-  const whole = formatEuro(sel.spent);
+  const [whole, cents] = formatEuro(sel.spent, { decimals: 'always' }).split(',');
 
   return (
     <section className="hero pace-card" aria-label={it.history.spentIn(monthName(sel.periodId))}>
       <p className="hero-label">{it.history.spentIn(monthName(sel.periodId))}</p>
       <p className="hero-amount pace-card__amount">
-        {whole}
+        {whole}<span className="cents">,{cents}</span>
         <span className="pace-card__of"> {it.history.of(formatEuro(sel.capsTotal))}</span>
       </p>
       {pace.diff !== null ? (

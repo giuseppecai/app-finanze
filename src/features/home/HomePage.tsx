@@ -15,7 +15,7 @@ import { formatShortRange, parseISODate } from '../../domain/dates';
 import { estimateRows, monthOverview, monthProgress, potFlows, suggestedTake } from '../../domain/estimates';
 import { openGoals } from '../../domain/goals';
 import { totalDebt, totalOwed } from '../../domain/loans';
-import { formatEuro, formatEuroWhole } from '../../domain/money';
+import { formatEuro } from '../../domain/money';
 import { calendarPeriodFor, daysUntilSalary, isTimeToClose } from '../../domain/periods';
 import { potLines, type PotLine } from '../../domain/pots';
 import { recurringRows } from '../../domain/recurring';
@@ -103,13 +103,13 @@ function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; env
       <section className="hero" aria-label={it.est.spentLabel}>
         <p className="hero-label">{it.est.spentLabel}</p>
         <p className="hero-amount">
-          <span className="visually-hidden">{formatEuroWhole(overview.spent)}</span>
-          <span aria-hidden="true">{formatEuroWhole(spentShown)}</span>
-          <span className="hero-amount__of">{it.est.estimate(formatEuroWhole(overview.estimate))}</span>
+          <span className="visually-hidden">{formatEuro(overview.spent, { decimals: 'always' })}</span>
+          <span aria-hidden="true">{formatEuro(spentShown, { decimals: 'always' }).split(',')[0]}<span className="cents">,{formatEuro(spentShown, { decimals: 'always' }).split(',')[1]}</span></span>
+          <span className="hero-amount__of">{it.est.estimate(formatEuro(overview.estimate))}</span>
         </p>
         <p className={overview.over.length > 0 ? 'hero-over' : 'hero-text'}>
           {overview.overTotal > 0
-            ? it.est.overLine(formatEuroWhole(overview.overTotal), overview.over.length)
+            ? it.est.overLine(formatEuro(overview.overTotal), overview.over.length)
             : overview.over.length > 0 ? it.est.overCount(overview.over.length) : it.est.allWithin}
         </p>
         <div className="hero-foot">
@@ -156,7 +156,7 @@ function DueSection({ period, recurring, bills, txs, now }: { period: Period; re
   const total = items.reduce((s, i) => s + i.amount, 0);
   return (
     <section className="sec" aria-labelledby="due-title">
-      <SectionHead id="due-title" title={it.est.dueTitle} tag={items.length > 0 ? it.est.dueTag(formatEuroWhole(total)) : undefined} />
+      <SectionHead id="due-title" title={it.est.dueTitle} tag={items.length > 0 ? it.est.dueTag(formatEuro(total)) : undefined} />
       <ul className="card due-list">
         {items.length === 0 ? <li className="due-empty">{it.est.dueNone}</li> : null}
         {items.slice(0, 5).map((i) => {
@@ -217,12 +217,12 @@ function PotsSection({ lines, events, period, loansOwed, debtsOwed, onOpen }: {
     <section className="sec" aria-labelledby="pots-title">
       <div className="sec-head">
         <h2 id="pots-title">{it.pot.title}</h2>
-        <span className="sec-total">{formatEuroWhole(total)}</span>
+        <span className="sec-total">{formatEuro(total)}</span>
       </div>
       <ul className="card pot-list">
         {lines.map((l) => {
           const f = period ? potFlows(events, l.id, period.calendarStart, period.calendarEnd) : { in: 0, out: 0 };
-          const flows = [f.in > 0 ? `+ ${formatEuroWhole(f.in)}` : null, f.out > 0 ? `− ${formatEuroWhole(f.out)}` : null].filter(Boolean).join(' ');
+          const flows = [f.in > 0 ? `+ ${formatEuro(f.in)}` : null, f.out > 0 ? `− ${formatEuro(f.out)}` : null].filter(Boolean).join(' ');
           const body = (
             <>
               <Tile symbol={symbolFor(l)} tone={l.id === 'savings' ? 'save-1' : l.id === 'bills' ? 'committed' : 'save-2'} />
@@ -230,7 +230,7 @@ function PotsSection({ lines, events, period, loansOwed, debtsOwed, onOpen }: {
                 <span className="pot-row__name">{l.name}</span>
                 {l.id === 'bills' ? <span className="pot-row__detail">{it.pot.billsDetail}</span> : flows ? <span className="pot-row__detail">{`${month}: ${flows}`}</span> : null}
               </span>
-              <span className={l.balance < 0 ? 'pot-row__amt is-over' : 'pot-row__amt'}>{formatEuroWhole(l.balance)}</span>
+              <span className={l.balance < 0 ? 'pot-row__amt is-over' : 'pot-row__amt'}>{formatEuro(l.balance)}</span>
               <IconChevronRight size={16} className="chev" />
             </>
           );
@@ -248,9 +248,9 @@ function PotsSection({ lines, events, period, loansOwed, debtsOwed, onOpen }: {
               <Tile symbol="hand-coins" tone="neutral" />
               <span className="pot-row__text">
                 <span className="pot-row__name">{it.home.loansToGet}</span>
-                {debtsOwed > 0 ? <span className="pot-row__detail">{it.home.youOwe(formatEuroWhole(debtsOwed))}</span> : null}
+                {debtsOwed > 0 ? <span className="pot-row__detail">{it.home.youOwe(formatEuro(debtsOwed))}</span> : null}
               </span>
-              <span className="pot-row__amt">{formatEuroWhole(loansOwed)}</span>
+              <span className="pot-row__amt">{formatEuro(loansOwed)}</span>
               <IconChevronRight size={16} className="chev" />
             </Link>
           </li>

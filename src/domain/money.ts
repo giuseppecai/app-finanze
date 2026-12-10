@@ -126,8 +126,3 @@ export function stepCents(value: Cents, step: Cents, direction: 1 | -1): Cents {
   return direction === 1 ? value + (step - rest) : value - rest;
 }
 
-/** R29 · Euro interi fuori dai movimenti: € 167,58 → "€ 168" (½ in su, anche per i negativi: − € 107,58 → "− € 108"). */
-export function formatEuroWhole(cents: Cents, options: Omit<FormatEuroOptions, 'decimals'> = {}): string {
-  const whole = Math.sign(cents) * Math.round(Math.abs(cents) / 100) * 100;
-  return formatEuro(whole === 0 ? 0 : whole, options);
-}

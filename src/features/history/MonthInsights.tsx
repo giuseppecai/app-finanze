@@ -2,7 +2,7 @@
 // (R22), quando spendi (R20), proposito (R24).
 import { Tile } from '../../components/Symbol';
 import { impulseSummary, monthSavings, weekdaySpending } from '../../domain/insights';
-import { formatEuroWhole as formatEuro } from '../../domain/money';
+import { formatEuro } from '../../domain/money';
 import { roundToEuro } from '../../domain/stats';
 import type { Envelope, MonthlyItem, Period, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';

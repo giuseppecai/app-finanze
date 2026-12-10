@@ -443,7 +443,7 @@ export const it = {
     rowLabel: (name: string, spent: string, estimate: string, over: string | null) =>
       over ? `${name}: spesi ${spent} di ${estimate}, ${over} sopra la stima` : `${name}: spesi ${spent} di ${estimate}`,
     dueTitle: 'Spese fisse da pagare',
-    dueTag: (amount: string) => `${amount} questo mese`,
+    dueTag: (amount: string) => amount,
     dueNone: 'Niente da pagare fino a fine mese',
     dueAll: 'Tutte le spese fisse',
     toRegister: 'da registrare',

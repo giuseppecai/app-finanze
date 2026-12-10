@@ -4,7 +4,7 @@ import { db } from '../db/database';
 import { deletePotEvent, movePot } from '../db/repositories';
 import { today } from '../domain/clock';
 import { formatShortDate } from '../domain/dates';
-import { amountText, formatEuro, formatEuroWhole, parseEuro } from '../domain/money';
+import { amountText, formatEuro, parseEuro } from '../domain/money';
 import type { Cents, PotEvent, PotEventReason } from '../domain/types';
 import { it } from '../i18n/it';
 import { AmountField } from './AmountField';
@@ -119,7 +119,7 @@ function PotForm({ target, from, to, onDone }: { target: PotTarget; from: string
                   <span className="pot-events__title">{eventTitle(e)}</span>
                   <span className="pot-events__date">{formatShortDate(e.date)}</span>
                 </span>
-                <span className={e.amount < 0 ? 'pot-events__amt is-out' : 'pot-events__amt is-in'}>{formatEuroWhole(e.amount, { sign: 'always' })}</span>
+                <span className={e.amount < 0 ? 'pot-events__amt is-out' : 'pot-events__amt is-in'}>{formatEuro(e.amount, { sign: 'always' })}</span>
                 {i === 0 && e.kind !== 'opening' ? (
                   <button type="button" className="text-link" onClick={() => void deletePotEvent(db, e.id)}>{it.pot.undo}</button>
                 ) : null}

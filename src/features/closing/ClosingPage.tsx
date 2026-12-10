@@ -11,7 +11,7 @@ import { setEnvelopeCaps } from '../../db/repositories';
 import { formatLongRange, formatShortDate, nextMonthId } from '../../domain/dates';
 import { estimateRows, monthReport, takenForBudget } from '../../domain/estimates';
 import { INTENTION_MAX, recentClosedIds } from '../../domain/insights';
-import { formatEuro, formatEuroWhole } from '../../domain/money';
+import { formatEuro } from '../../domain/money';
 import { closingPreview, suggestionsAtClosing } from '../../domain/monthEnd';
 import type { Envelope, IntentionOutcome, Period, PotEvent, Recurring, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
@@ -78,12 +78,12 @@ function Report({ period, envelopes, periods, recurring, txs, events }: Props) {
       <section className="hero" aria-label={it.report.vsEstimate}>
         <p className="hero__label">{it.report.vsEstimate}</p>
         <p className={report.total > 0 ? 'hero__amount hero__amount--medium is-over' : 'hero__amount hero__amount--medium'}>
-          {formatEuroWhole(report.total, { sign: 'always' })}
-          <span className="hero-amount__of">{it.report.on(formatEuroWhole(rows.reduce((s, r) => s + r.estimate, 0)))}</span>
+          {formatEuro(report.total, { sign: 'always' })}
+          <span className="hero-amount__of">{it.report.on(formatEuro(rows.reduce((s, r) => s + r.estimate, 0)))}</span>
         </p>
         <div className="hero-foot hero-foot--stack">
-          <span>{it.report.split(report.overCount, formatEuroWhole(report.overSum), report.underCount, formatEuroWhole(-report.underSum))}</span>
-          {taken > 0 ? <span>{it.report.taken(formatEuroWhole(taken))}</span> : null}
+          <span>{it.report.split(report.overCount, formatEuro(report.overSum), report.underCount, formatEuro(-report.underSum))}</span>
+          {taken > 0 ? <span>{it.report.taken(formatEuro(taken))}</span> : null}
         </div>
       </section>
 
@@ -96,13 +96,13 @@ function Report({ period, envelopes, periods, recurring, txs, events }: Props) {
               <li key={r.envelope.id} className={r.diff > 0 ? 'report-row is-over' : 'report-row'}>
                 <span className="report-row__name">
                   {r.envelope.shortName || r.envelope.name}
-                  <small>{it.report.spentOf(formatEuroWhole(r.spent), formatEuroWhole(r.estimate))}</small>
+                  <small>{it.report.spentOf(formatEuro(r.spent), formatEuro(r.estimate))}</small>
                 </span>
                 <span className="report-row__bar" aria-hidden="true">
                   <span className="report-row__zero" />
                   <i style={r.diff >= 0 ? { left: '50%', width: `${w}%` } : { left: `${50 - w}%`, width: `${w}%` }} />
                 </span>
-                <span className="report-row__val">{r.diff === 0 ? formatEuroWhole(0) : formatEuroWhole(r.diff, { sign: 'always' })}</span>
+                <span className="report-row__val">{r.diff === 0 ? formatEuro(0) : formatEuro(r.diff, { sign: 'always' })}</span>
               </li>
             );
           })}

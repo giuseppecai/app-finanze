@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { EstimateRow as Row } from '../domain/estimates';
-import { formatEuroWhole } from '../domain/money';
+import { formatEuro } from '../domain/money';
 import { symbolFor } from '../domain/symbols';
 import { it } from '../i18n/it';
 import { useCountUp, useFromLast } from './motion';
@@ -20,7 +20,7 @@ type Props = {
 export function EstimateRow({ row, pace, to }: Props) {
   const spent = useCountUp(`est:${row.envelope.id}:spent`, row.spent);
   const fill = useFromLast(`est:${row.envelope.id}:bar`, row.fill);
-  const label = it.est.rowLabel(row.envelope.name, formatEuroWhole(row.spent), formatEuroWhole(row.estimate), row.over ? formatEuroWhole(row.diff) : null);
+  const label = it.est.rowLabel(row.envelope.name, formatEuro(row.spent), formatEuro(row.estimate), row.over ? formatEuro(row.diff) : null);
   return (
     <li>
       <Link to={to} className={row.over ? 'est is-over' : 'est'} aria-label={label}>
@@ -28,13 +28,13 @@ export function EstimateRow({ row, pace, to }: Props) {
         <span className="est-body">
           <span className="est-top">
             <span className="est-name">{row.envelope.name}</span>
-            <span className="est-amt">{formatEuroWhole(spent)} <span className="est-of">{it.est.of(formatEuroWhole(row.estimate))}</span></span>
+            <span className="est-amt">{formatEuro(spent)} <span className="est-of">{it.est.of(formatEuro(row.estimate))}</span></span>
           </span>
           <span className="est-bar" aria-hidden="true">
             <i style={{ width: `${fill * 100}%` }} />
             <u style={{ left: `${Math.min(100, pace * 100)}%` }} />
           </span>
-          {row.over ? <span className="est-note">{it.est.overBy(formatEuroWhole(row.diff))}</span> : null}
+          {row.over ? <span className="est-note">{it.est.overBy(formatEuro(row.diff))}</span> : null}
         </span>
       </Link>
     </li>
