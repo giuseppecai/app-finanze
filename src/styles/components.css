@@ -772,12 +772,13 @@
 .est-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 520; }
 .est-amt { flex: none; font-size: 17px; font-weight: 640; letter-spacing: -0.015em; white-space: nowrap; }
 .est-of { font-size: 13px; font-weight: 450; color: var(--text-muted); letter-spacing: 0; }
-.est-bar { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--track); }
+.est-bot { display: flex; align-items: center; gap: 10px; }
+.est-bar { position: relative; flex: 1; display: block; height: 8px; border-radius: 4px; background: var(--track); }
+.est-over { flex: none; font-size: 12.5px; font-weight: 600; color: var(--state-over-text); white-space: nowrap; }
 .est-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--state-ok); transition: width 250ms var(--ease-out); }
 .est-bar > u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); opacity: .45; }
 .est.is-over .est-bar > i { background: var(--state-over); }
 .est.is-over .est-amt { color: var(--state-over-text); }
-.est-note { font-size: 12.5px; font-weight: 560; color: var(--state-over-text); }
 .est-legend { margin: 8px 4px 0; font-size: 12.5px; color: var(--text-muted); }
 
 /* Spese fisse da pagare (Home) */
@@ -800,7 +801,7 @@
 .pot-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pot-row__name { font-weight: 560; }
 .pot-row__detail { font-size: 12.5px; color: var(--text-muted); }
-.pot-row__now { font-size: 13px; font-weight: 560; color: var(--money-in); }
+.pot-row__now { font-size: 12.5px; font-weight: 560; color: var(--money-in); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pot-row__amt { font-size: 17px; font-weight: 640; white-space: nowrap; }
 .pot-row__amt.is-over { color: var(--state-over-text); }
 .pot-row .chev { color: var(--text-muted); }

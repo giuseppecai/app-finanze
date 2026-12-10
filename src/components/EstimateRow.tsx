@@ -30,11 +30,14 @@ export function EstimateRow({ row, pace, to }: Props) {
             <span className="est-name">{row.envelope.name}</span>
             <span className="est-amt">{formatEuro(spent)} <span className="est-of">{it.est.of(formatEuro(row.estimate))}</span></span>
           </span>
-          <span className="est-bar" aria-hidden="true">
-            <i style={{ width: `${fill * 100}%` }} />
-            <u style={{ left: `${Math.min(100, pace * 100)}%` }} />
+          {/* sopra la stima: "+ € 107,58" accanto alla barra, nella stessa riga (niente riga in più) */}
+          <span className="est-bot">
+            <span className="est-bar" aria-hidden="true">
+              <i style={{ width: `${fill * 100}%` }} />
+              <u style={{ left: `${Math.min(100, pace * 100)}%` }} />
+            </span>
+            {row.over ? <span className="est-over" aria-hidden="true">{formatEuro(row.diff, { sign: 'always' })}</span> : null}
           </span>
-          {row.over ? <span className="est-note">{it.est.overBy(formatEuro(row.diff))}</span> : null}
         </span>
       </Link>
     </li>
