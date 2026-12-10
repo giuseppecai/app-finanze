@@ -508,7 +508,7 @@ export const it = {
   // R30 · Pocket
   pot: {
     title: 'Pocket',
-    balance: (amount: string) => `Saldo nell'app ${amount}`,
+    balance: (amount: string) => `Su Revolut ${amount}`,
     actions: 'Cosa fai',
     put: 'Metti',
     take: 'Prendi',
@@ -527,7 +527,7 @@ export const it = {
     error: 'Non sono riuscito a salvare. Riprova.',
     billsDetail: 'Abbonamenti e bollette',
     noFlows: 'Nessun movimento questo mese',
-    savingsNow: (amount: string) => `Al momento ${amount}`,
+    onRevolut: (amount: string) => `Su Revolut ${amount}`,
     rowLabel: (name: string, amount: string) => `${name}: ${amount}. Metti, prendi o correggi`,
   },
 

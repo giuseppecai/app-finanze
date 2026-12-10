@@ -33,14 +33,14 @@ Le Pocket (Risparmi, Viaggi…, e Spese fisse) restano con il loro saldo, ma **i
 
 Le spese fisse continuano a muovere il saldo della Pocket Spese fisse da sole (R13–R16), senza movimenti della Pocket.
 
-In Home la sezione **Pocket** mostra saldo e, sotto, quanto è entrato e uscito nel mese aperto (somma dei movimenti per segno: "dicembre: + € 200 − € 100"). Tocco → pannello con Metti / Prendi / Correggi e i movimenti del mese. Se lo speso del mese supera la somma delle stime, sotto il riepilogo in Home compare "Speso € X oltre la stima · Prendi dai Risparmi" che apre Prendi su Risparmi con importo proposto = sforamento all'euro per eccesso (modificabile).
+In Home la sezione **Pocket** mostra saldo e, sotto, quanto è entrato e uscito nel mese aperto (somma dei movimenti per segno, correzioni escluse: "dicembre: + € 200 − € 100"). Tocco → pannello con Metti / Prendi / Correggi e i movimenti del mese. Se lo speso del mese supera la somma delle stime, sotto il riepilogo in Home compare "Speso € X oltre la stima · Prendi dai Risparmi" che apre Prendi su Risparmi con importo proposto = sforamento all'euro per eccesso (modificabile).
 
 Esempio: Risparmi 2.242,79 → Prendi 100 "per il Budget del mese" → **2.142,79**; dicembre "+ € 200 − € 100" (con i 199,55 di inizio mese); Com'è andata "presi dai Risparmi € 100".
 
 ## R31 · Prestiti e obiettivi, senza toccare i Risparmi
 
 - **Prestiti** (R4, R9): sono un promemoria di chi ti deve quanto. Prestare, ricevere un prestito o una restituzione **non cambia nessuna Pocket** e nessuna busta. FIFO e saldi per persona restano come R9.
-- **Al momento**: i prestiti non toccano il saldo di Risparmi, ma sotto Risparmi (in Home e nel suo pannello) compare `Risparmi − prestiti da riavere` (R9, solo quelli che ti devono; i debiti non contano), solo se ci sono prestiti aperti. Esempio: Risparmi 2.242,79, prestiti da riavere 594,03 → **"Al momento € 1.648,76"** (una riga sola, in verde).
+- **Risparmi con i prestiti**: il saldo di Risparmi nell'app è quello di **Revolut** (Correggi lo riscrive, R30). In Home il **numero grande** di Risparmi è `Revolut + prestiti da riavere` (R9, solo quelli che ti devono; i debiti non contano): quanto avresti se tutti ti restituissero i soldi. Sotto il nome, in verde e piccolo, **"Su Revolut € X"**, solo se ci sono prestiti aperti. I soldi presi dai Risparmi (Prendi, R30) non si riaggiungono: sono spesi, e si vedono nei movimenti del mese ("dicembre: − € 200"). Quando un prestito ti torna e lo rimetti in Risparmi, correggi con il nuovo saldo di Revolut: il verde sale, i prestiti scendono, il grande resta uguale. Esempio: su Revolut 1.975,21, prestiti da riavere 594,03 → grande **€ 2.569,24**, verde **"Su Revolut € 1.975,21"**.
 - **Obiettivi** (R27): cifra, mese, quanto hai messo da parte (`saved`, lo aggiorni tu con Aggiungi / Togli, senza limiti dai Risparmi) e quota proposta come prima. Non sono più "dentro Risparmi": nessun legame con il saldo, nessuna quota a Inizia il mese, nessun avanzo alla chiusura. "L'ho comprato" chiude l'obiettivo e basta.
 
 ## R32 · Spese fisse per tipo

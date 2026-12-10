@@ -97,12 +97,12 @@ export function openingSavings(salary: Cents, fixed: Cents, estimates: Cents, po
 
 // ── R30 · Pocket ─────────────────────────────────────────────────────────────
 
-/** Entrate e uscite di una Pocket tra due date (comprese). */
+/** Entrate e uscite di una Pocket tra due date (comprese). Le correzioni non contano: riallineano a Revolut, non sono movimenti. */
 export function potFlows(events: readonly PotEvent[], potId: string, from: ISODate, to: ISODate): { in: Cents; out: Cents } {
   let inn = 0;
   let out = 0;
   for (const e of events) {
-    if (e.potId !== potId || e.date < from || e.date > to) continue;
+    if (e.potId !== potId || e.kind === 'correct' || e.date < from || e.date > to) continue;
     if (e.amount > 0) inn += e.amount;
     else out -= e.amount;
   }
@@ -134,7 +134,10 @@ export function potEventDelta(balance: Cents, input: PotEventInput): Cents | nul
   return input.kind === 'put' ? input.amount : -input.amount;
 }
 
-/** R31 · Quanto c'è davvero nei Risparmi: il saldo meno i prestiti da riavere. */
-export function savingsNow(savings: Cents, loansOwed: Cents): Cents {
-  return savings - Math.max(0, loansOwed);
+/**
+ * R31 · Il saldo di Risparmi nell'app è quello di Revolut (Correggi lo riscrive). Il numero grande
+ * aggiunge i prestiti da riavere: quanto avresti se tutti ti restituissero i soldi.
+ */
+export function savingsWithLoans(revolut: Cents, loansOwed: Cents): Cents {
+  return revolut + Math.max(0, loansOwed);
 }

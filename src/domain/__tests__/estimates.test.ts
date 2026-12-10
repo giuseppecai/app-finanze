@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateRows, monthOverview, savingsNow, monthProgress, monthReport, openingSavings, potEventDelta, potFlows, suggestedTake, takenForBudget } from '../estimates';
+import { estimateRows, monthOverview, savingsWithLoans, monthProgress, monthReport, openingSavings, potEventDelta, potFlows, suggestedTake, takenForBudget } from '../estimates';
 import type { Envelope, PotEvent, Transaction } from '../types';
 
 const env = (id: string, order: number): Envelope => ({ id, name: id, shortName: id, kind: 'spendable', cap: 0, order, archived: false });
@@ -86,7 +86,7 @@ describe('R30 · Pocket: Metti, Prendi, Correggi', () => {
   });
 
   it('dicembre: + 199,55 − 100; presi per il Budget 100; fuori dal periodo non conta', () => {
-    const events = [ev(19955, 'opening', '2026-11-27'), ev(-10000, 'take', '2026-12-08', 'budget'), ev(5000, 'opening', '2026-11-27', undefined, 'travel'), ev(-3000, 'take', '2026-11-20', 'budget')];
+    const events = [ev(19955, 'opening', '2026-11-27'), ev(-10000, 'take', '2026-12-08', 'budget'), ev(5000, 'opening', '2026-11-27', undefined, 'travel'), ev(-3000, 'take', '2026-11-20', 'budget'), ev(-26758, 'correct', '2026-12-10')];
     expect(potFlows(events, 'savings', '2026-11-27', '2026-12-26')).toEqual({ in: 19955, out: 10000 });
     expect(takenForBudget(events, '2026-11-27', '2026-12-26')).toBe(10000);
   });
@@ -97,9 +97,9 @@ describe('R30 · Pocket: Metti, Prendi, Correggi', () => {
   });
 });
 
-describe('R31 · Al momento ci sono', () => {
-  it('Risparmi 2.242,79 − prestiti da riavere 594,03 = 1.648,76', () => {
-    expect(savingsNow(224279, 59403)).toBe(164876);
-    expect(savingsNow(224279, 0)).toBe(224279);
+describe('R31 · Risparmi: Revolut + prestiti da riavere', () => {
+  it('Revolut 1.975,21 + prestiti 594,03 = 2.569,24; i 200 presi per il Budget non si riaggiungono', () => {
+    expect(savingsWithLoans(197521, 59403)).toBe(256924);
+    expect(savingsWithLoans(197521, 0)).toBe(197521);
   });
 });
