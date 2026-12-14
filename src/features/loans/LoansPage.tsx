@@ -7,7 +7,7 @@ import { TopBar } from '../../components/TopBar';
 import { PageHeader } from '../../components/PageHeader';
 import { InfoBox } from '../../components/InfoBox';
 import { db } from '../../db/database';
-import { registerRepayment, undoRepaymentTransaction } from '../../db/repositories';
+import { deletePotEvent, movePot, registerRepayment, undoRepaymentTransaction } from '../../db/repositories';
 import { today } from '../../domain/clock';
 import { formatShortDate } from '../../domain/dates';
 import { applyRepayment, personBalances, totalDebt, totalOwed, type PersonBalance } from '../../domain/loans';
@@ -15,7 +15,9 @@ import { formatEuro, parseEuro, amountText } from '../../domain/money';
 import type { Loan, Person } from '../../domain/types';
 import { it } from '../../i18n/it';
 
-type ToastState = { txId: string; text: string } | null;
+type ToastState = { text: string; undo: () => Promise<void> } | null;
+/** Restituzione appena registrata: l'app ricorda di rimetterla in Risparmi (tabella effetti, R30). */
+type PutBack = { amount: number; name: string } | null;
 
 export function LoansPage() {
   const loans = useLoans();
@@ -24,6 +26,8 @@ export function LoansPage() {
   const [open, setOpen] = useState<string | null>(() => params.get('persona'));
   const [toast, setToast] = useState<ToastState>(null);
   const [history, setHistory] = useState(false);
+  const [putBack, setPutBack] = useState<PutBack>(null);
+  const [putting, setPutting] = useState(false);
   const dismiss = useCallback(() => setToast(null), []);
   if (!loans || !people) return null;
 
@@ -36,9 +40,23 @@ export function LoansPage() {
 
   async function undo() {
     if (!toast) return;
-    const id = toast.txId;
+    const run = toast.undo;
     setToast(null);
-    await undoRepaymentTransaction(db, id);
+    await run();
+  }
+
+  async function putInSavings() {
+    if (!putBack || putting) return;
+    setPutting(true);
+    try {
+      const event = await movePot(db, 'savings', { kind: 'put', amount: putBack.amount }, today(), it.movements.repayment(putBack.name));
+      setPutBack(null);
+      setToast({ text: it.loans.putBackDone(formatEuro(putBack.amount)), undo: () => deletePotEvent(db, event.id) });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setPutting(false);
+    }
   }
 
   return (
@@ -60,6 +78,20 @@ export function LoansPage() {
         </div>
       </section>
 
+      {putBack ? (
+        <section className="insight" aria-label={it.loans.putBackTitle}>
+          <span className="tile tile--save-1" aria-hidden="true"><IconPiggyBank /></span>
+          <div className="insight__body">
+            <p className="insight__title">{it.loans.putBackTitle}</p>
+            <p className="insight__text">{it.loans.putBackText(formatEuro(putBack.amount), putBack.name)}</p>
+            <div className="insight__actions">
+              <button type="button" className="insight__action insight__action--primary" disabled={putting} onClick={() => void putInSavings()}>{it.loans.putBackAction}</button>
+              <button type="button" className="insight__action" onClick={() => setPutBack(null)}>{it.loans.putBackLater}</button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="loans-section">
         <h2 className="section-head--muted">{hasDebts ? it.loans.balances : it.loans.whoOwes}</h2>
         {balances.length === 0 ? (
@@ -76,7 +108,16 @@ export function LoansPage() {
                 setToast(null);
                 setOpen(open === b.personId ? null : b.personId);
               }}
-              onRegistered={(txId, text) => setToast({ txId, text })}
+              onRegistered={(txId, text, back) => {
+                setPutBack(back);
+                setToast({
+                  text,
+                  undo: async () => {
+                    setPutBack(null);
+                    await undoRepaymentTransaction(db, txId);
+                  },
+                });
+              }}
             />
           ))
         )}
@@ -101,7 +142,8 @@ type CardProps = {
   loans: Loan[];
   open: boolean;
   onToggle: () => void;
-  onRegistered: (txId: string, text: string) => void;
+  /** back: la restituzione da rimettere in Risparmi (solo prestiti fatti da te) */
+  onRegistered: (txId: string, text: string, back: PutBack) => void;
 };
 
 function PersonCard({ balance, person, loans, open, onToggle, onRegistered }: CardProps) {
@@ -137,7 +179,7 @@ function PersonCard({ balance, person, loans, open, onToggle, onRegistered }: Ca
     try {
       const r = await registerRepayment(db, { personId: balance.personId, amount, date: today() });
       const money = formatEuro(amount);
-      onRegistered(r.transaction.id, lent ? it.loans.toastLent(money, name, r.closedCount) : it.loans.toastBorrowed(money, name, r.closedCount));
+      onRegistered(r.transaction.id, lent ? it.loans.toastLent(money, name, r.closedCount) : it.loans.toastBorrowed(money, name, r.closedCount), lent ? { amount, name } : null);
       setText('');
     } catch (e) {
       console.error(e);

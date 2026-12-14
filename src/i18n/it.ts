@@ -376,6 +376,11 @@ export const it = {
     toastBorrowed: (amount: string, name: string, closed: number) =>
       `Dati ${amount} a ${name}${closed ? ` · ${closed === 1 ? '1 debito chiuso' : `${closed} debiti chiusi`}` : ''}`,
     undo: 'Annulla',
+    putBackTitle: 'Rimetti in Risparmi',
+    putBackText: (amount: string, name: string) => `${name} ti ha restituito ${amount}. Quando li hai spostati in Risparmi su Revolut, segnalo qui: il saldo sale e il totale resta uguale.`,
+    putBackAction: 'Metti in Risparmi',
+    putBackLater: 'Non ora',
+    putBackDone: (amount: string) => `Messi ${amount} in Risparmi`,
     closedHistory: 'Prestiti chiusi',
     hideHistory: 'Nascondi lo storico',
     noClosed: 'Ancora nessun prestito chiuso.',
