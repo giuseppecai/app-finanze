@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { otherAccountsRecurring } from '../accounts';
 import { fixedThisMonth } from '../insights';
-import { calendarPeriodById, closingEnd, nextPeriodToStart, repairEarlyStart } from '../periods';
+import { calendarPeriodById, closingEnd, nextPeriodToStart, repairClosedEnd, repairEarlyStart } from '../periods';
 import {
   chargeDatesInPeriod, chargeToTransaction, dueCharges, recurringQuota, recurringRows, recurringStatus,
 } from '../recurring';
@@ -33,6 +33,11 @@ describe('R2 · stipendio in anticipo', () => {
   it('il mese che si chiude finisce ieri', () => {
     expect(closingEnd(dic, '2026-12-18')).toBe('2026-12-17');
     expect(closingEnd(dic, '2026-12-27')).toBe('2026-12-26');
+  });
+
+  it('con movimenti già scritti il giorno dello stipendio, il mese vecchio finisce quel giorno', () => {
+    expect(closingEnd(dic, '2026-12-18', '2026-12-18')).toBe('2026-12-18');
+    expect(closingEnd(dic, '2026-12-18', '2026-12-10')).toBe('2026-12-17');
   });
 
   it('gli addebiti tra il 18 e il 26 dic restano da pagare: due addebiti del 20 nel periodo', () => {
@@ -82,7 +87,7 @@ describe('R2 · dati salvati prima della regola (Gennaio iniziato il 18 dic ma d
   const txs = [
     { id: 'a', periodId: '2026-12', date: '2026-12-15', recurringId: 'iCloud' },
     { id: 'b', periodId: '2026-12', date: '2026-12-20', recurringId: 'Spotify' },
-    { id: 'c', periodId: '2026-12', date: '2026-12-20', recurringId: null },
+    { id: 'c', periodId: '2026-12', date: '2026-12-10', recurringId: null },
   ];
 
   it('Gennaio parte dal 18, Dicembre finisce il 17, Spotify del 20 passa a Gennaio', () => {
@@ -92,6 +97,22 @@ describe('R2 · dati salvati prima della regola (Gennaio iniziato il 18 dic ma d
       ['2026-12', '2026-11-27', '2026-12-17'],
     ]);
     expect(fix.moveTxIds).toEqual(['b']);
+  });
+
+  it('una spesa scritta il 18 prima di iniziare il mese tiene Dicembre fino al 18', () => {
+    const withToday = [...txs, { id: 'd', periodId: '2026-12', date: '2026-12-18', recurringId: null }];
+    const fix = repairEarlyStart([dicP, genP], withToday)!;
+    expect(fix.periods[1]!.calendarEnd).toBe('2026-12-18');
+    expect(fix.moveTxIds).toEqual(['b']);
+  });
+
+  it('chi ha già la correzione di prima (Dicembre fino al 17): si allunga fino al 18', () => {
+    const fixedDic = { ...dicP, calendarEnd: '2026-12-17' };
+    const fixedGen = { ...genP, calendarStart: '2026-12-18' };
+    const withToday = [...txs, { id: 'd', periodId: '2026-12', date: '2026-12-18', recurringId: null }];
+    expect(repairClosedEnd([fixedDic, fixedGen], withToday)).toMatchObject({ id: '2026-12', calendarEnd: '2026-12-18' });
+    expect(repairClosedEnd([fixedDic, fixedGen], txs)).toBeNull();
+    expect(repairClosedEnd([dicP, genP], withToday)).toBeNull();
   });
 
   it('niente da fare se il periodo è partito il 27 o è già corretto', () => {

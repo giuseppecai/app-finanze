@@ -11,7 +11,7 @@ import {
   allocationAfterRemoval, defaultShortName, envelopeInUse, planCapsChange, planPotRemoval, recurringOnEnvelope,
   DEFAULT_DESTINATION, UNASSIGNED, type CapsChange, type FundsDestination, type PotRemoval,
 } from '../domain/settings';
-import { calendarPeriodById, closingEnd, currentPeriod, nextPeriodToStart } from '../domain/periods';
+import { calendarPeriodById, closingEnd, currentPeriod, lastManualTxDate, nextPeriodToStart } from '../domain/periods';
 import { chargeToTransaction, dueCharges, recurringQuota, savedSubscriptions } from '../domain/recurring';
 import { otherAccountsRecurring } from '../domain/accounts';
 import { cleanIntention } from '../domain/insights';
@@ -291,10 +291,11 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
       if (open) {
         // Stipendio in anticipo: il mese aperto finisce ieri. Gli addebiti da oggi al 26 non si
         // considerano pagati: passano al periodo nuovo (quelli già creati oggi ci vengono spostati).
-        const end = closingEnd(open, target.calendarStart);
-        const ending: Period = { ...open, calendarEnd: end };
         const allTxs = await getPeriodTransactions(db, open.id);
-        const moved = allTxs.filter((t) => t.recurringId !== null && t.date > end);
+        // Se oggi hai già scritto dei movimenti nel mese vecchio, quel mese finisce oggi.
+        const end = closingEnd(open, target.calendarStart, lastManualTxDate(allTxs, open.id));
+        const ending: Period = { ...open, calendarEnd: end };
+        const moved = allTxs.filter((t) => t.recurringId !== null && t.date >= target.calendarStart);
         for (const t of moved) await db.transactions.update(t.id, { periodId: target.id });
         const periodTxs = allTxs.filter((t) => !moved.includes(t));
         const preview = closingPreview(envelopes, ending, periodTxs, recurrings, closedAt);
