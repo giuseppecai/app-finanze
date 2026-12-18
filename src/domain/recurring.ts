@@ -9,16 +9,24 @@ export const RECURRING_FREQUENCIES: readonly RecurringFrequency[] = [1, 2, 3, 6,
 type PeriodRange = Pick<Period, 'calendarStart' | 'calendarEnd'>;
 
 /**
- * Data dell'addebito nel periodo: l'unica data dell'intervallo di calendario con quel giorno del mese
- * (l'ultimo giorno se il mese è più corto). Con inizio il 27: giorni 27–31 nel primo mese, 1–26 nel secondo.
+ * Date dell'addebito nel periodo: le date dell'intervallo con quel giorno del mese (l'ultimo giorno
+ * se il mese è più corto). Di solito una sola (con inizio il 27: giorni 27–31 nel primo mese, 1–26
+ * nel secondo); due se il periodo è iniziato prima perché lo stipendio è arrivato in anticipo (R2):
+ * Gennaio dal 18 dic al 26 gen ha l'addebito del 20 dic e quello del 20 gen.
  */
-export function chargeDateInPeriod(dayOfMonth: number, period: PeriodRange): ISODate | null {
+export function chargeDatesInPeriod(dayOfMonth: number, period: PeriodRange): ISODate[] {
   const start = parseISODate(period.calendarStart);
-  for (let offset = 0; offset <= 1; offset++) {
+  const dates: ISODate[] = [];
+  for (let offset = 0; offset <= 2; offset++) {
     const date = clampedDate(start.y, start.m + offset, dayOfMonth);
-    if (date >= period.calendarStart && date <= period.calendarEnd) return date;
+    if (date >= period.calendarStart && date <= period.calendarEnd) dates.push(date);
   }
-  return null;
+  return dates;
+}
+
+/** La prima data dell'addebito nel periodo (vedi `chargeDatesInPeriod`), null se non ce n'è. */
+export function chargeDateInPeriod(dayOfMonth: number, period: PeriodRange): ISODate | null {
+  return chargeDatesInPeriod(dayOfMonth, period)[0] ?? null;
 }
 
 /** Ogni quanti mesi (1 se non indicato o senza mese di riferimento). */
@@ -47,8 +55,15 @@ export function recurringDateInPeriod(
   recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'> & Partial<Pick<Recurring, 'lastDue'>>,
   period: PeriodRange,
 ): ISODate | null {
-  const date = chargeDateInPeriod(recurring.dayOfMonth, period);
-  return date !== null && isChargeMonth(recurring, date.slice(0, 7)) ? date : null;
+  return recurringDatesInPeriod(recurring, period)[0] ?? null;
+}
+
+/** Tutte le date di addebito di un abbonamento nel periodo (due se il periodo è allungato, R2). */
+export function recurringDatesInPeriod(
+  recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'> & Partial<Pick<Recurring, 'lastDue'>>,
+  period: PeriodRange,
+): ISODate[] {
+  return chargeDatesInPeriod(recurring.dayOfMonth, period).filter((d) => isChargeMonth(recurring, d.slice(0, 7)));
 }
 
 /** R32 · C'è ancora un addebito con data ≥ `from`? (no dopo l'ultima rata) */
@@ -76,10 +91,13 @@ export function nextChargeDate(recurring: Pick<Recurring, 'dayOfMonth' | 'freque
   return from; // non succede: entro 13 mesi c'è sempre un mese di addebito
 }
 
-/** Periodo del primo addebito a partire dal periodo `from` (compreso). */
-export function recurringDuePeriod(recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'>, from: PeriodId, startDay: number): PeriodId {
-  const start = calendarPeriodById(from, startDay).calendarStart;
-  return calendarPeriodFor(nextChargeDate(recurring, start), startDay).id;
+/**
+ * Periodo del primo addebito a partire dal periodo `from` (compreso). `start` = inizio vero del
+ * periodo `from` se è partito prima del giorno dello stipendio (R2); assente = inizio di calendario.
+ */
+export function recurringDuePeriod(recurring: Pick<Recurring, 'dayOfMonth' | 'frequency' | 'anchorMonth'>, from: PeriodId, startDay: number, start?: ISODate): PeriodId {
+  const from0 = start ?? calendarPeriodById(from, startDay).calendarStart;
+  return calendarPeriodFor(nextChargeDate(recurring, from0), startDay).id;
 }
 
 /**
@@ -88,17 +106,22 @@ export function recurringDuePeriod(recurring: Pick<Recurring, 'dayOfMonth' | 'fr
  * - non mensili accantonati: quello che manca diviso per i giroconti prima della scadenza (R15);
  * - non mensili non accantonati: tutto nel mese della scadenza, 0 negli altri.
  */
-export function recurringQuota(recurring: Recurring, opening: PeriodId, startDay: number): Cents {
+export function recurringQuota(recurring: Recurring, opening: PeriodId, startDay: number, start?: ISODate): Cents {
   // Pagato da un altro conto (es. rata iPhone da Isybank): non passa dalla Pocket Spese fisse.
   if (!recurring.active || recurring.payFrom) return 0;
+  const calendar = calendarPeriodById(opening, startDay);
+  const from = start !== undefined && start < calendar.calendarStart ? start : calendar.calendarStart;
   // R32: rata finita, niente più quote
-  if (!hasChargeFrom(recurring, calendarPeriodById(opening, startDay).calendarStart)) return 0;
+  if (!hasChargeFrom(recurring, from)) return 0;
   const freq = frequencyOf(recurring);
+  // Stipendio in anticipo (R2): i mensili con un addebito anche tra oggi e il 26 ne hanno due nel
+  // periodo. Il primo è già nel fondo (messo il mese prima), quindi la quota resta un importo.
+  const charges = freq === 1 ? Math.max(1, recurringDatesInPeriod(recurring, { calendarStart: from, calendarEnd: calendar.calendarEnd }).length) : 1;
   return savingQuota(
     {
-      target: recurring.amount,
+      target: recurring.amount * charges,
       fund: recurring.fund ?? 0,
-      due: recurringDuePeriod(recurring, opening, startDay),
+      due: recurringDuePeriod(recurring, opening, startDay, from),
       saving: freq === 1 || recurring.saving === true,
       saveFrom: freq === 1 ? null : recurring.saveFrom ?? null,
       frequency: freq,
@@ -107,14 +130,14 @@ export function recurringQuota(recurring: Recurring, opening: PeriodId, startDay
   );
 }
 
-export function recurringQuotaTotal(recurrings: readonly Recurring[], opening: PeriodId, startDay: number): Cents {
-  return recurrings.reduce((s, r) => s + recurringQuota(r, opening, startDay), 0);
+export function recurringQuotaTotal(recurrings: readonly Recurring[], opening: PeriodId, startDay: number, start?: ISODate): Cents {
+  return recurrings.reduce((s, r) => s + recurringQuota(r, opening, startDay, start), 0);
 }
 
 /** Quote e fondi degli abbonamenti (tutti nella Pocket Spese fisse), per il giroconto (`billsTransfer`). */
-export function savedSubscriptions(recurrings: readonly Recurring[], opening: PeriodId, startDay: number): { quota: Cents; funds: Cents } {
+export function savedSubscriptions(recurrings: readonly Recurring[], opening: PeriodId, startDay: number, start?: ISODate): { quota: Cents; funds: Cents } {
   return {
-    quota: recurringQuotaTotal(recurrings, opening, startDay),
+    quota: recurringQuotaTotal(recurrings, opening, startDay, start),
     funds: recurrings.reduce((s, r) => s + (r.fund ?? 0), 0),
   };
 }
@@ -125,9 +148,11 @@ export interface DueCharge {
 }
 
 /**
- * Addebiti da generare nel periodo: ricorrenze attive con data ≤ `upTo` e senza un movimento
- * con la stessa coppia (recurringId, periodId). Idempotente: dopo averli creati restituisce [].
- * `upTo` è oggi; alla chiusura si passa la fine del periodo per non perdere gli ultimi addebiti.
+ * Addebiti da generare nel periodo: per ogni ricorrenza attiva, le date di addebito ≤ `upTo` non
+ * ancora coperte da un movimento con la stessa coppia (recurringId, periodId). Si contano: con N
+ * movimenti già creati le prime N date sono fatte (così una data corretta a mano non si duplica).
+ * Idempotente: dopo averli creati restituisce []. `upTo` è oggi; alla chiusura si passa la fine del
+ * periodo per non perdere gli ultimi addebiti.
  */
 export function dueCharges(
   recurrings: readonly Recurring[],
@@ -135,16 +160,23 @@ export function dueCharges(
   periodTxs: readonly Transaction[],
   upTo: ISODate,
 ): DueCharge[] {
-  const done = new Set(
-    periodTxs.filter((t) => t.recurringId !== null && t.periodId === period.id).map((t) => t.recurringId),
-  );
+  const done = chargedCounts(periodTxs, period.id);
   const due: DueCharge[] = [];
   for (const recurring of recurrings) {
-    if (!recurring.active || done.has(recurring.id)) continue;
-    const date = recurringDateInPeriod(recurring, period);
-    if (date !== null && date <= upTo) due.push({ recurring, date });
+    if (!recurring.active) continue;
+    const dates = recurringDatesInPeriod(recurring, period).filter((d) => d <= upTo);
+    for (const date of dates.slice(done.get(recurring.id) ?? 0)) due.push({ recurring, date });
   }
   return due.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/** Quanti addebiti automatici di ogni ricorrenza ci sono già nel periodo. */
+function chargedCounts(periodTxs: readonly Transaction[], periodId: PeriodId): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const t of periodTxs) {
+    if (t.recurringId !== null && t.periodId === periodId) counts.set(t.recurringId, (counts.get(t.recurringId) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /** Il movimento 'expense' generato da un addebito automatico. */
@@ -178,7 +210,8 @@ export function monthlyTotal(recurrings: readonly Recurring[]): Cents {
 export type RecurringStatus =
   | { kind: 'paused' }
   | { kind: 'charged'; date: ISODate }
-  | { kind: 'upcoming'; date: ISODate; inDays: number }
+  /** `remaining` = addebiti ancora da fare nel periodo (2 se il periodo è allungato e nessuno è passato) */
+  | { kind: 'upcoming'; date: ISODate; inDays: number; remaining: number }
   /** non mensile, non tocca questo periodo: il prossimo addebito è più avanti */
   | { kind: 'later'; date: ISODate }
   | { kind: 'none' };
@@ -191,15 +224,21 @@ export function recurringStatus(
   today: ISODate,
 ): RecurringStatus {
   if (!recurring.active) return { kind: 'paused' };
-  const date = recurringDateInPeriod(recurring, period);
-  if (date === null) {
+  const dates = recurringDatesInPeriod(recurring, period);
+  if (dates.length === 0) {
     if (frequencyOf(recurring) === 1) return { kind: 'none' };
     return { kind: 'later', date: nextChargeDate(recurring, period.calendarEnd > today ? period.calendarEnd : today) };
   }
-  const charged = periodTxs.find((t) => t.recurringId === recurring.id && t.periodId === period.id);
-  if (charged) return { kind: 'charged', date: charged.date };
-  if (date <= today) return { kind: 'charged', date };
-  return { kind: 'upcoming', date, inDays: diffDays(today, date) };
+  const charged = periodTxs.filter((t) => t.recurringId === recurring.id && t.periodId === period.id);
+  // Le date coperte: quelle dei movimenti già creati, poi quelle passate (si generano a breve).
+  const left = dates.slice(charged.length).filter((d) => d > today);
+  if (left.length === 0) {
+    const last = charged.reduce<ISODate | null>((m, t) => (!m || t.date > m ? t.date : m), null);
+    const passed = dates.slice(charged.length).filter((d) => d <= today);
+    return { kind: 'charged', date: passed[passed.length - 1] ?? last ?? dates[dates.length - 1]! };
+  }
+  const date = left[0]!;
+  return { kind: 'upcoming', date, inDays: diffDays(today, date), remaining: left.length };
 }
 
 export interface RecurringRow {
@@ -223,8 +262,10 @@ export function recurringRows(
 ): RecurringRow[] {
   return recurrings
     .map((recurring) => {
-      const date = recurringDateInPeriod(recurring, period);
       const status = recurringStatus(recurring, period, periodTxs, today);
+      const dates = recurringDatesInPeriod(recurring, period);
+      // Con due addebiti nel periodo si mostra il prossimo (o l'ultimo, se sono passati entrambi).
+      const date = status.kind === 'upcoming' || status.kind === 'charged' ? status.date : (dates[0] ?? null);
       const after = period.calendarEnd > today ? period.calendarEnd : today;
       const shownDate = date ?? (status.kind === 'later' ? status.date : nextChargeDate(recurring, after));
       return { recurring, date, shownDate, status };

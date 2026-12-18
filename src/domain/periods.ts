@@ -50,12 +50,27 @@ export function currentPeriod(periods: readonly Period[]): Period | null {
  * Quale periodo crea "Inizio del mese". È il successivo dell'ultimo periodo; se però è passato
  * più tempo (app non usata per mesi), è il periodo di domani. Per il primo periodo in assoluto:
  * il periodo di domani (così lo stipendio arrivato il 26 apre già il periodo nuovo).
+ *
+ * Stipendio in anticipo (R2): se oggi è prima dell'inizio di calendario, il periodo comincia oggi
+ * (es. stipendio il 18 dic → Gennaio dal 18 dic al 26 gen). Gli addebiti dal 18 al 26 dic restano
+ * da pagare e cadono nel periodo nuovo.
  */
 export function nextPeriodToStart(lastPeriod: Pick<Period, 'id'> | null, today: ISODate, startDay: number): CalendarPeriod {
   const byTomorrow = calendarPeriodFor(addDays(today, 1), startDay);
   if (!lastPeriod) return byTomorrow;
   const successor = calendarPeriodById(nextMonthId(lastPeriod.id), startDay);
-  return byTomorrow.id > successor.id ? byTomorrow : successor;
+  const target = byTomorrow.id > successor.id ? byTomorrow : successor;
+  return today < target.calendarStart ? { ...target, calendarStart: today } : target;
+}
+
+/**
+ * Fine del periodo che si chiude: se lo stipendio arriva prima della fine di calendario, il giorno
+ * prima dell'inizio del periodo nuovo (mai prima del suo inizio); altrimenti la fine di calendario.
+ */
+export function closingEnd(period: Pick<Period, 'calendarStart' | 'calendarEnd'>, nextStart: ISODate): ISODate {
+  if (nextStart > period.calendarEnd) return period.calendarEnd;
+  const end = addDays(nextStart, -1);
+  return end < period.calendarStart ? period.calendarStart : end;
 }
 
 /** Id del periodo del prossimo "Inizio del mese" (dove andrà il prossimo giroconto). */
@@ -75,4 +90,32 @@ export function isTimeToClose(period: Pick<Period, 'calendarEnd'>, today: ISODat
 /** "Stipendio tra 8 giorni": giorni da oggi al giorno dopo la fine di calendario. */
 export function daysUntilSalary(period: Pick<Period, 'calendarEnd'>, today: ISODate): number {
   return diffDays(today, addDays(period.calendarEnd, 1));
+}
+
+export interface EarlyStartRepair {
+  /** periodi con l'intervallo corretto (quello aperto e quello chiuso prima) */
+  periods: Period[];
+  /** id dei movimenti automatici da spostare nel periodo aperto */
+  moveTxIds: string[];
+}
+
+/**
+ * Dati salvati prima della regola dello stipendio in anticipo (R2): il periodo aperto era iniziato
+ * prima del 27 ma partiva dal 27, e alla chiusura gli addebiti fino al 26 erano finiti nel mese vecchio.
+ * Il periodo aperto parte da `startedAt`, il mese prima finisce il giorno prima e i suoi addebiti
+ * automatici con data da `startedAt` in poi passano al periodo aperto. Null se non serve.
+ */
+export function repairEarlyStart(
+  periods: readonly Period[],
+  txs: readonly { id: string; periodId: string; date: ISODate; recurringId: string | null }[],
+): EarlyStartRepair | null {
+  const open = currentPeriod(periods);
+  if (!open || open.startedAt >= open.calendarStart) return null;
+  const prev = periods.filter((p) => p.id < open.id).reduce<Period | null>((a, p) => (!a || p.id > a.id ? p : a), null);
+  if (!prev || open.startedAt <= prev.calendarStart) return null;
+  const end = closingEnd(prev, open.startedAt);
+  return {
+    periods: [{ ...open, calendarStart: open.startedAt }, { ...prev, calendarEnd: end }],
+    moveTxIds: txs.filter((t) => t.periodId === prev.id && t.recurringId !== null && t.date > end).map((t) => t.id),
+  };
 }

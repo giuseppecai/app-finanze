@@ -2,6 +2,7 @@
 // non modificare mai una versione già rilasciata.
 import Dexie, { type EntityTable } from 'dexie';
 import { DEFAULT_MONTHLY_ITEMS } from '../domain/pots';
+import { repairEarlyStart } from '../domain/periods';
 import { symbolFor } from '../domain/symbols';
 import { envelopeInUse } from '../domain/settings';
 import type {
@@ -118,6 +119,17 @@ export function openDatabase(name: string): FinanzeDB {
   db.version(7).stores({ goals: 'id, doneAt' });
   // v8 (R30 · Pocket): movimenti delle Pocket (Metti / Prendi / Correggi / inizio mese).
   db.version(8).stores({ potEvents: 'id, potId, date' });
+  // v9 (R2 · stipendio in anticipo): il periodo aperto iniziato prima del 27 parte dal giorno vero.
+  db.version(9)
+    .stores({})
+    .upgrade(async (tx) => {
+      const periods = (await tx.table('periods').toArray()) as Period[];
+      const txs = (await tx.table('transactions').toArray()) as Transaction[];
+      const fix = repairEarlyStart(periods, txs);
+      if (!fix) return;
+      await tx.table('periods').bulkPut(fix.periods);
+      for (const id of fix.moveTxIds) await tx.table('transactions').update(id, { periodId: fix.periods[0]!.id });
+    });
   return db;
 }
 

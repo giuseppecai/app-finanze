@@ -94,7 +94,7 @@ export function HistoryPage() {
 
       {history.length > 1 ? <MonthStrip history={history} selected={sel.periodId} onSelect={setSelected} /> : null}
 
-      <PaceCard sel={sel} period={selPeriod} txs={selTxs} prevId={prevId} prevTxs={prevTxs} history={history} now={now} envById={envById} items={settings.monthlyItems} />
+      <PaceCard sel={sel} period={selPeriod} txs={selTxs} prevId={prevId} prevStored={periods.find((p) => p.id === prevId) ?? null} startDay={settings.periodStartDay} prevTxs={prevTxs} history={history} now={now} envById={envById} items={settings.monthlyItems} />
 
       <section className="sec" aria-labelledby="where-title">
         <div className="sec-head">
@@ -139,6 +139,8 @@ type PaceProps = {
   period: Period;
   txs: Txs;
   prevId: string | null;
+  prevStored: Period | null;
+  startDay: number;
   prevTxs: Txs;
   history: HistoryPeriod[];
   now: string;
@@ -147,11 +149,12 @@ type PaceProps = {
 };
 
 /** Card viola "Speso a novembre": totale contro la stima, curva lime con il ritmo; sotto, i riquadri 2 × 2. */
-function PaceCard({ sel, period, txs, prevId, prevTxs, history, now, envById, items }: PaceProps) {
+function PaceCard({ sel, period, txs, prevId, prevStored, startDay, prevTxs, history, now, envById, items }: PaceProps) {
   const days = diffDays(period.calendarStart, period.calendarEnd) + 1;
   const day = sel.inProgress ? Math.min(days, diffDays(period.calendarStart, now) + 1) : days;
   const curve = cumulativeSpending(txs, period.calendarStart, days).slice(0, day);
-  const prevPeriod = prevId ? calendarPeriodById(prevId, Number(period.calendarStart.slice(8, 10))) : null;
+  // Il mese prima com'è stato davvero (può essere finito prima: stipendio in anticipo, R2).
+  const prevPeriod = prevId ? (prevStored ?? calendarPeriodById(prevId, startDay)) : null;
   const prevDays = prevPeriod ? diffDays(prevPeriod.calendarStart, prevPeriod.calendarEnd) + 1 : 0;
   const prevCurve = prevPeriod && prevTxs.some((t) => t.envelopeId !== null) ? cumulativeSpending(prevTxs, prevPeriod.calendarStart, prevDays) : null;
   const closed = history.filter((h) => !h.inProgress);

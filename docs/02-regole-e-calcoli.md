@@ -91,6 +91,12 @@ Test:
 
 **Periodo reale**: un periodo inizia davvero quando l'utente completa "Inizio del mese" (salva `startedAt`), anche se è un giorno prima del 27. Il **periodo corrente** è l'ultimo iniziato e non chiuso. I movimenti appartengono al periodo corrente al momento dell'inserimento (campo `periodId` salvato sul movimento, non ricalcolato dalla data).
 
+**Stipendio in anticipo**: lo stipendio può arrivare prima del giorno prestabilito. Se "Inizia il mese" si fa prima dell'inizio di calendario del periodo nuovo, il periodo nuovo **comincia oggi** (`calendarStart = startedAt`) e il periodo che si chiude **finisce ieri** (`calendarEnd = oggi − 1`). Gli addebiti automatici tra oggi e il vecchio 26 **non si considerano pagati** alla chiusura: si generano nel periodo nuovo quando arriva il loro giorno (R8). Il periodo nuovo può quindi avere **due addebiti** dello stesso abbonamento mensile (es. il 20 dic e il 20 gen). Il primo è già nel fondo della Pocket Spese fisse (l'ha messo il mese prima), quindi il giroconto → Spese fisse resta di un importo: `quota = importo × addebiti nel periodo − fondo` (R16). Le uscite e gli abbonamenti pagati da altri conti (R17) si contano sul mese di calendario (27 dic – 26 gen): il pezzo in anticipo l'aveva già lasciato il mese prima. Dal 27 in poi non cambia niente: il periodo parte dal 27.
+
+Esempio: periodo Dicembre (27 nov – 26 dic), stipendio il **18 dic**, Spotify 8,50 il 20 (fondo 8,50 messo a inizio dicembre), rata iPhone 70 il 5 → Dicembre finisce il **17 dic**, Gennaio va dal **18 dic al 26 gen**; Spotify si addebita il 20 dic e il 20 gen, entrambi a Gennaio; giroconto Spese fisse: Spotify **8,50** (17 − 8,50), iPhone **70**.
+
+I dati salvati prima di questa regola si correggono da soli all'aggiornamento (periodo aperto iniziato prima del 27 → parte da `startedAt`; gli addebiti automatici del mese prima con data da `startedAt` in poi passano al periodo aperto).
+
 Se `today()` è oltre la fine di calendario del periodo corrente, oppure è il giorno `startDay − 1` o successivo, la Home mostra il link "Stipendio arrivato? Chiudi il mese →".
 
 ## R3 · Residuo di una busta *(superata da R29)*
@@ -224,7 +230,7 @@ Esempi (S = 1.500, buste 700):
 `Recurring { name, amount, dayOfMonth, frequency (1 · 2 · 3 · 6 · 12 mesi, default 1), anchorMonth, envelopeId (default Rate & Abbonamenti), card (default Extra), active }`.
 
 - **Data dell'addebito nel periodo**: l'unica data nell'intervallo di calendario del periodo con quel giorno del mese (se il mese è più corto, l'ultimo giorno). Con startDay 27: i giorni 27–31 cadono nel primo mese del periodo, i giorni 1–26 nel secondo.
-- **Generazione automatica**: all'avvio e quando cambia la data, per il periodo corrente, per ogni ricorrenza attiva con data addebito `<= today()` e senza movimento con la stessa coppia (`recurringId`, `periodId`) → crea una `expense` con `source: 'recurring'`. Deve essere **idempotente** (eseguirla due volte non duplica).
+- **Generazione automatica**: all'avvio e quando cambia la data, per il periodo corrente, per ogni ricorrenza attiva con data addebito `<= today()` e senza movimento con la stessa coppia (`recurringId`, `periodId`) → crea una `expense` con `source: 'recurring'`. Deve essere **idempotente** (eseguirla due volte non duplica). In un periodo allungato dallo stipendio in anticipo (R2) le date possono essere due: con N movimenti già creati per quella coppia, le prime N date sono fatte.
 - In pausa (`active: false`) → non genera e non conta nel totale mensile.
 - Modificare l'importo vale dai prossimi addebiti; eliminare una ricorrenza non cancella i movimenti già creati.
 

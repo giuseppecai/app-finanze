@@ -73,7 +73,7 @@ describe('R8 · totale mensile e stati', () => {
     const novAll = data.transactions.filter((t) => t.periodId === nov.id);
     const byName = (n: string) => data.recurring.find((r) => r.name === n)!;
     expect(recurringStatus(byName('Spotify'), nov, novAll, DEMO_TODAY)).toEqual({ kind: 'charged', date: '2026-11-05' });
-    expect(recurringStatus(byName('iCloud'), nov, novAll, DEMO_TODAY)).toEqual({ kind: 'upcoming', date: '2026-11-24', inDays: 5 });
+    expect(recurringStatus(byName('iCloud'), nov, novAll, DEMO_TODAY)).toEqual({ kind: 'upcoming', date: '2026-11-24', inDays: 5, remaining: 1 });
     expect(recurringStatus(byName('iCloud'), nov, novAll, '2026-11-23')).toMatchObject({ inDays: 1 });
     expect(recurringStatus({ ...byName('iCloud'), active: false }, nov, novAll, DEMO_TODAY)).toEqual({ kind: 'paused' });
   });

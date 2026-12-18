@@ -11,7 +11,7 @@ import {
   allocationAfterRemoval, defaultShortName, envelopeInUse, planCapsChange, planPotRemoval, recurringOnEnvelope,
   DEFAULT_DESTINATION, UNASSIGNED, type CapsChange, type FundsDestination, type PotRemoval,
 } from '../domain/settings';
-import { currentPeriod, nextPeriodToStart } from '../domain/periods';
+import { calendarPeriodById, closingEnd, currentPeriod, nextPeriodToStart } from '../domain/periods';
 import { chargeToTransaction, dueCharges, recurringQuota, savedSubscriptions } from '../domain/recurring';
 import { otherAccountsRecurring } from '../domain/accounts';
 import { cleanIntention } from '../domain/insights';
@@ -281,18 +281,29 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
       ]);
       const open = currentPeriod(periods);
       const closedAt = nowISO();
+      // Il periodo nuovo: se lo stipendio arriva in anticipo comincia oggi (R2).
+      const last = periods.reduce<Period | null>((a, p) => (!a || p.id > a.id ? p : a), null);
+      const target = nextPeriodToStart(last, input.today, settings.periodStartDay);
+      if (await db.periods.get(target.id)) throw new Error(`Il periodo ${target.id} esiste già`);
 
       let closing: ClosingPlan | null = null;
       let closed: Period | null = null;
       if (open) {
-        const periodTxs = await getPeriodTransactions(db, open.id);
-        const preview = closingPreview(envelopes, open, periodTxs, recurrings, closedAt);
+        // Stipendio in anticipo: il mese aperto finisce ieri. Gli addebiti da oggi al 26 non si
+        // considerano pagati: passano al periodo nuovo (quelli già creati oggi ci vengono spostati).
+        const end = closingEnd(open, target.calendarStart);
+        const ending: Period = { ...open, calendarEnd: end };
+        const allTxs = await getPeriodTransactions(db, open.id);
+        const moved = allTxs.filter((t) => t.recurringId !== null && t.date > end);
+        for (const t of moved) await db.transactions.update(t.id, { periodId: target.id });
+        const periodTxs = allTxs.filter((t) => !moved.includes(t));
+        const preview = closingPreview(envelopes, ending, periodTxs, recurrings, closedAt);
         const generated = preview.pending.map((c) => chargeToTransaction(c, open.id, newId(), closedAt));
         if (generated.length > 0) await db.transactions.bulkAdd(generated);
         await applyFundCharges(db, generated);
         if (input.closingOption) closing = planClosing(preview.leftovers, preview.unassigned, input.closingOption);
         closed = {
-          ...open,
+          ...ending,
           closedAt,
           // R29: senza scelta gli avanzi si fotografano soltanto (Storico), nessun giroconto di chiusura
           leftoverChoice: closing ? closing.choice : null,
@@ -311,24 +322,22 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
       for (const [id, cap] of Object.entries(input.caps ?? {})) await db.envelopes.update(id, { cap });
       const envelopesNow = input.caps ? await db.envelopes.orderBy('order').toArray() : envelopes;
 
-      const last = periods.reduce<Period | null>((a, p) => (!a || p.id > a.id ? p : a), null);
-      const target = nextPeriodToStart(last, input.today, settings.periodStartDay);
-      if (await db.periods.get(target.id)) throw new Error(`Il periodo ${target.id} esiste già`);
-
+      // Conti esterni e quote: sul mese di calendario (il pezzo in anticipo l'ha già coperto il mese prima).
+      const calendarTarget = calendarPeriodById(target.id, settings.periodStartDay);
       const { period, potDeltas } = buildNewPeriod({
         target,
         today: input.today,
         salary: input.salary,
         envelopes: envelopesNow,
         items: itemQuotas(settings.monthlyItems, input.quotas),
-        otherAccounts: otherAccountsRecurring(await db.recurring.toArray(), target),
+        otherAccounts: otherAccountsRecurring(await db.recurring.toArray(), calendarTarget),
         savingsGoal: input.savingsGoal ?? settings.savingsGoal ?? 0,
         intention: cleanIntention(input.intention),
         billsQuota: billsTransfer(
           bills,
           (await db.pots.get('bills'))?.balance ?? 0,
           target.id,
-          savedSubscriptions(await db.recurring.toArray(), target.id, settings.periodStartDay),
+          savedSubscriptions(await db.recurring.toArray(), target.id, settings.periodStartDay, target.calendarStart),
         ).amount,
         closing,
       });
@@ -341,7 +350,7 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
       }
       // …e ogni abbonamento la sua (R16: tutti si pagano dalla Pocket Spese fisse).
       for (const r of await db.recurring.toArray()) {
-        const quota = recurringQuota(r, target.id, settings.periodStartDay);
+        const quota = recurringQuota(r, target.id, settings.periodStartDay, target.calendarStart);
         if (quota > 0) await db.recurring.update(r.id, { fund: (r.fund ?? 0) + quota });
       }
 
@@ -370,7 +379,7 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
       for (const [id, saved] of Object.entries(reserved)) await db.goals.update(id, { saved });
 
       // Abbonamenti già maturati nel periodo nuovo (es. un addebito il 27).
-      const due = dueCharges(await db.recurring.toArray(), period, [], input.today);
+      const due = dueCharges(await db.recurring.toArray(), period, await getPeriodTransactions(db, period.id), input.today);
       const dueTxs = due.map((c) => chargeToTransaction(c, period.id, newId(), closedAt));
       if (dueTxs.length > 0) await db.transactions.bulkAdd(dueTxs);
       await applyFundCharges(db, dueTxs);

@@ -319,7 +319,8 @@ export function fixedThisMonth(input: {
       if (status.kind === 'upcoming' || status.kind === 'charged') fromSalary += r.amount;
       continue;
     }
-    if (status.kind === 'upcoming') dueThisMonth += r.amount;
+    // Periodo allungato (stipendio in anticipo, R2): può avere ancora due addebiti.
+    if (status.kind === 'upcoming') dueThisMonth += r.amount * status.remaining;
     if (status.kind === 'upcoming' || status.kind === 'charged') dueIds.add(r.id);
   }
   for (const b of bills) {
