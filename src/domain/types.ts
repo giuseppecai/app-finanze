@@ -136,6 +136,8 @@ export interface Transaction {
   loanAllocations: LoanAllocation[] | null;
   /** movimento nato da una bolletta (R13, v2) */
   billId: string | null;
+  /** R33: il mese a cui si riferisce una bolletta mensile (può essere prima di `periodId`); assente = `periodId` */
+  billPeriod?: PeriodId;
   /** pagato da un altro conto (es. rata iPhone da Isybank) e, se il conto ne ha più di una, con quale carta */
   accountId?: string | null;
   accountCardId?: string | null;
@@ -304,6 +306,8 @@ export interface Bill {
   saving?: boolean;
   /** periodiche: primo periodo in cui si accantona; null = da subito */
   saveFrom?: PeriodId | null;
+  /** R33, mensili: mesi già chiusi senza averla registrata, dal più vecchio; restano da pagare */
+  unpaid?: PeriodId[];
   active: boolean;
   order: number;
   createdAt: string;

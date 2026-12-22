@@ -39,6 +39,11 @@ export function usePeriodTransactions(periodId: string | null | undefined): Tran
   );
 }
 
+/** Tutte le registrazioni di una bolletta, in ogni mese (R33). */
+export function useBillTransactions(billId: string): Transaction[] | undefined {
+  return useLiveQuery(() => db.transactions.where('billId').equals(billId).toArray(), [billId]);
+}
+
 /** Movimenti degli ultimi giorni (ordine delle buste per uso, R12). */
 export function useTransactionsSince(date: string): Transaction[] | undefined {
   return useLiveQuery(() => db.transactions.where('date').aboveOrEqual(date).toArray(), [date]);

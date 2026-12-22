@@ -4,20 +4,25 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { Switch } from '../../components/Switch';
+import { useBillTransactions } from '../../app/data';
 import { db } from '../../db/database';
-import { deleteBill, newId, registerBill, saveBill } from '../../db/repositories';
+import { deleteBill, dropUnpaidBill, newId, registerBill, saveBill } from '../../db/repositories';
 import { nowISO, today } from '../../domain/clock';
-import { expectedShare, isPeriodic, monthlyQuota, planBillPayment, type BillTransfer } from '../../domain/bills';
+import { billMonthChoices, expectedShare, isPeriodic, monthlyQuota, planBillPayment, type BillTransfer } from '../../domain/bills';
 import { SavingPrompt } from '../../components/SavingPrompt';
 import { addMonthsId } from '../../domain/dates';
+import { currentPeriod } from '../../domain/periods';
 import { balanceWith } from '../../domain/loans';
 import { amountText, formatEuro, parseEuro } from '../../domain/money';
-import type { Bill, BillFrequency, Loan, Person } from '../../domain/types';
+import type { Bill, BillFrequency, Loan, Period, Person } from '../../domain/types';
 import { it } from '../../i18n/it';
 import { PersonPicker } from '../entry/PersonPicker';
 
 type Props = {
   target: Bill | 'new' | null;
+  /** R33: mese arretrato da registrare (null = il più vecchio, o il mese in corso) */
+  month: string | null;
+  periods: Period[];
   people: Person[];
   loans: Loan[];
   hasPeriod: boolean;
@@ -28,13 +33,15 @@ type Props = {
 };
 
 /** Pannello di una bolletta: Registra (bolletta arrivata) o Modifica. Per una bolletta nuova solo Modifica. */
-export function BillSheet({ target, people, loans, hasPeriod, defaultPersonId, opening, onClose }: Props) {
+export function BillSheet({ target, month, periods, people, loans, hasPeriod, defaultPersonId, opening, onClose }: Props) {
   return (
     <BottomSheet open={target !== null} onClose={onClose} title={target === 'new' ? it.casa.sheetNew : target?.name ?? ''}>
       {target !== null ? (
         <BillSheetBody
           key={target === 'new' ? 'new' : target.id}
           target={target}
+          month={month}
+          periods={periods}
           people={people}
           loans={loans}
           hasPeriod={hasPeriod}
@@ -47,7 +54,7 @@ export function BillSheet({ target, people, loans, hasPeriod, defaultPersonId, o
   );
 }
 
-function BillSheetBody({ target, people, loans, hasPeriod, defaultPersonId, opening, onDone }: Omit<Props, 'onClose'> & { target: Bill | 'new'; onDone: () => void }) {
+function BillSheetBody({ target, month, periods, people, loans, hasPeriod, defaultPersonId, opening, onDone }: Omit<Props, 'onClose'> & { target: Bill | 'new'; onDone: () => void }) {
   const [tab, setTab] = useState<'register' | 'edit'>(target === 'new' || !target.active ? 'edit' : 'register');
   if (target === 'new') {
     return <BillForm bill={null} people={people} loans={loans} defaultPersonId={defaultPersonId} opening={opening} onDone={onDone} />;
@@ -64,7 +71,7 @@ function BillSheetBody({ target, people, loans, hasPeriod, defaultPersonId, open
         onChange={setTab}
       />
       {tab === 'register' ? (
-        <RegisterForm bill={target} people={people} loans={loans} hasPeriod={hasPeriod} onDone={onDone} />
+        <RegisterForm bill={target} initialMonth={month} periods={periods} people={people} loans={loans} hasPeriod={hasPeriod} onDone={onDone} />
       ) : (
         <BillForm bill={target} people={people} loans={loans} defaultPersonId={defaultPersonId} opening={opening} onDone={onDone} />
       )}
@@ -76,13 +83,18 @@ function transferText(t: BillTransfer): string {
   return it.casa.transfer(it.casa.fromAccount[t.from], it.casa.toAccount[t.to], formatEuro(t.amount, { decimals: 'always' }));
 }
 
-function RegisterForm({ bill, people, loans, hasPeriod, onDone }: { bill: Bill; people: Person[]; loans: Loan[]; hasPeriod: boolean; onDone: () => void }) {
+function RegisterForm({ bill, initialMonth, periods, people, loans, hasPeriod, onDone }: { bill: Bill; initialMonth: string | null; periods: Period[]; people: Person[]; loans: Loan[]; hasPeriod: boolean; onDone: () => void }) {
   const [amountValue, setAmountValue] = useState(amountText(bill.estimate));
   const [date, setDate] = useState(today());
   const [payer, setPayer] = useState<Bill['payer']>(bill.payer);
+  const [month, setMonth] = useState<string | null>(initialMonth ?? bill.unpaid?.[0] ?? null);
+  const billTxs = useBillTransactions(bill.id);
   const [done, setDone] = useState<BillTransfer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const current = currentPeriod(periods)?.id ?? null;
+  const months = current && billTxs ? billMonthChoices(bill, billTxs, periods, current) : [];
+  const chosen = month ?? current;
   const person = people.find((p) => p.id === bill.personId);
   const name = person?.name ?? it.movements.unknownPerson;
   const amount = parseEuro(amountValue);
@@ -109,7 +121,7 @@ function RegisterForm({ bill, people, loans, hasPeriod, onDone }: { bill: Bill; 
     setSaving(true);
     setError(null);
     try {
-      const r = await registerBill(db, { billId: bill.id, amount, date, payer });
+      const r = await registerBill(db, { billId: bill.id, amount, date, payer, ...(chosen ? { month: chosen } : {}) });
       setDone(r.plan.transfers);
     } catch (e) {
       console.error(e);
@@ -135,6 +147,14 @@ function RegisterForm({ bill, people, loans, hasPeriod, onDone }: { bill: Bill; 
           <input id="bill-date" className="text-input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </div>
       </div>
+      {months.length > 1 && chosen ? (
+        <div className="select-field">
+          <label htmlFor="bill-month">{it.casa.billMonth}</label>
+          <select id="bill-month" value={chosen} onChange={(e) => setMonth(e.target.value)}>
+            {months.map((id) => <option key={id} value={id}>{monthLabel(id)}</option>)}
+          </select>
+        </div>
+      ) : null}
       {bill.personId ? (
         <div className="recurring-form__card">
           <span className="entry__label">{it.casa.whoPaid}</span>
@@ -176,6 +196,11 @@ function RegisterForm({ bill, people, loans, hasPeriod, onDone }: { bill: Bill; 
       ) : null}
       {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
       <button type="submit" className="primary-button" disabled={!plan || !hasPeriod || saving}>{it.casa.register}</button>
+      {chosen && bill.unpaid?.includes(chosen) ? (
+        <button type="button" className="quiet-button" onClick={() => void dropUnpaidBill(db, bill.id, chosen).then(onDone)}>
+          {it.casa.dropUnpaid(it.months.long[Number(chosen.slice(5, 7)) - 1] ?? chosen)}
+        </button>
+      ) : null}
     </form>
   );
 }

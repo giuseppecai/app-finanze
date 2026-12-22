@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  billsAsEnvelope, billsQuotaTotal, billsTransfer, billsToRegister, depositsLeft, nextDueAfterPayment, expectedShare, fundStatus, monthlyQuota, myShare, otherShare, planBillPayment,
+  billMonthChoices, billsAsEnvelope, billsQuotaTotal, carryUnpaid, billsTransfer, billsToRegister, depositsLeft, nextDueAfterPayment, expectedShare, fundStatus, monthlyQuota, myShare, otherShare, planBillPayment,
 } from '../bills';
+import { fixedThisMonth } from '../insights';
 import { planOpening, type ItemQuota } from '../opening';
 import { DEFAULT_MONTHLY_ITEMS } from '../pots';
 import type { Bill } from '../types';
@@ -169,8 +170,8 @@ describe('Home · bollette da registrare', () => {
     const internet = bill({ id: 'internet', estimate: 2800 });
     const gas = bill({ id: 'gas', frequency: 2, estimate: 6000 });
     const vecchia = bill({ id: 'vecchia', estimate: 1000, active: false });
-    const txs = [{ billId: 'internet', type: 'expense' }];
-    expect(billsToRegister([luce, internet, gas, vecchia], txs).map((b) => b.id)).toEqual(['luce']);
+    const txs = [{ billId: 'internet', type: 'expense' as const, periodId: '2026-11' }];
+    expect(billsToRegister([luce, internet, gas, vecchia], txs, '2026-11').map((d) => d.bill.id)).toEqual(['luce']);
   });
 });
 
@@ -197,5 +198,41 @@ describe('R13 · giroconto Bollette al netto della Pocket', () => {
     const water = { ...acqua, fund: 12000, nextDue: '2027-11' };
     // Pocket 120 tutta dell'acqua: nessun credito libero
     expect(billsTransfer([m1, water], 12000, '2026-12').credit).toBe(0);
+  });
+});
+
+describe('R33 · bollette arretrate', () => {
+  const wifi = bill({ id: 'wifi', name: 'WiFi', estimate: 2600, fund: 1300 });
+  const paid = (periodId: string, billPeriod?: string) => ({ billId: 'wifi', type: 'expense' as const, periodId, ...(billPeriod ? { billPeriod } : {}) });
+  const late = carryUnpaid([wifi], [], '2026-12')[0]!;
+
+  it('dicembre chiuso senza WiFi: a gennaio sono da registrare tutte e due', () => {
+    expect(late.unpaid).toEqual(['2026-12']);
+    expect(billsToRegister([late], [], '2027-01').map((d) => [d.month, d.late])).toEqual([['2026-12', true], ['2027-01', false]]);
+  });
+  it('registrata in tempo, in pausa o periodica: niente arretrato', () => {
+    const others = [{ ...wifi, active: false }, { ...wifi, frequency: 2 as const }];
+    expect(carryUnpaid([wifi], [paid('2026-12')], '2026-12')[0]!.unpaid).toBeUndefined();
+    expect(carryUnpaid(others, [], '2026-12').map((b) => b.unpaid)).toEqual([undefined, undefined]);
+  });
+  it('pagare dicembre a gennaio non segna pagata quella di gennaio', () => {
+    const done = { ...late, unpaid: [] };
+    expect(billsToRegister([done], [paid('2027-01', '2026-12')], '2027-01').map((d) => d.month)).toEqual(['2027-01']);
+  });
+  it('il fondo di dicembre non riduce la quota di gennaio: € 13, non 0', () => {
+    expect(monthlyQuota(late, '2027-01')).toBe(1300);
+    expect(monthlyQuota({ ...late, fund: 0 }, '2027-01')).toBe(2600);
+    expect(monthlyQuota(wifi, '2027-01')).toBe(0);
+  });
+  it('dicembre già chiuso prima di questa regola: si può scegliere quando si registra', () => {
+    const periods = [{ id: '2026-12', closedAt: '2026-12-22T08:00:00.000Z' }, { id: '2027-01', closedAt: null }];
+    expect(billMonthChoices(wifi, [], periods, '2027-01')).toEqual(['2026-12', '2027-01']);
+    expect(billMonthChoices(wifi, [paid('2026-12')], periods, '2027-01')).toEqual(['2027-01']);
+    expect(billMonthChoices({ ...wifi, createdAt: '2027-01-02T00:00:00.000Z' }, [], periods, '2027-01')).toEqual(['2027-01']);
+  });
+  it('"Esce questo mese" conta anche l’arretrata', () => {
+    const period = { id: '2027-01', calendarStart: '2026-12-23', calendarEnd: '2027-01-26' };
+    expect(fixedThisMonth({ recurrings: [], bills: [{ ...late, fund: 2600 }], items: [], period, periodTxs: [], today: '2026-12-23', pocket: 2600 }))
+      .toMatchObject({ dueThisMonth: 2600, forLater: 0 });
   });
 });

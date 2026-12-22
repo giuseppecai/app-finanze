@@ -339,6 +339,18 @@ Esempio (coinquilina Elisa):
 - Luce da € 80,01 pagata da te con `fund` 40 → tua quota **€ 40,01** dal fondo (`fund` − 0,01: "Mancano € 0,01"), prestito **€ 40** a Elisa.
 - Internet da € 28 pagata da Elisa → spesa 14 dal fondo, debito 14, "Sposta € 14 da Bollette a Risparmi".
 
+## R33 · Bollette arretrate
+
+Se inizi il mese nuovo prima di aver registrato una bolletta **mensile**, quella del mese vecchio **resta da pagare** accanto a quella nuova.
+
+- Alla chiusura, ogni mensile attiva senza registrazione aggiunge il mese chiuso a `Bill.unpaid`. In Home e in Spese fisse c'è una riga per ogni mese da registrare, prima le arretrate.
+- Registrando si sceglie **Di quale mese** (`Transaction.billPeriod`; proposto il più vecchio arretrato). Il movimento sta nel mese in cui lo registri (R2) e si chiama "WiFi · dicembre"; quella di gennaio resta da registrare. Si può scegliere anche il mese appena chiuso, se la bolletta esisteva e non risulta registrata.
+- **Quota** di una mensile: `max(0, tua quota prevista × (1 + arretrati) − fund)`: il fondo di un mese non pagato non è un avanzo. "Esce questo mese" conta anche gli arretrati.
+- "La bolletta di dicembre non c'è: toglila" cancella l'arretrato senza movimenti; il fondo resta per i mesi dopo. Eliminando la registrazione di un mese già chiuso, la bolletta torna arretrata.
+- Le periodiche restano già attese finché non le registri (`nextDue`, R13).
+
+Esempio: WiFi € 26 a metà, `fund` 13, Dicembre chiuso senza registrarla → giroconto di gennaio **€ 13** (13 × 2 − 13), `fund` 26, "Esce questo mese" **€ 26**, da registrare dicembre e gennaio. Registrata dicembre → `fund` 13, resta gennaio.
+
 ## R15 · Accantonare o pagare tutto nel mese (bollette periodiche e abbonamenti non mensili)
 
 Ogni bolletta periodica e ogni abbonamento non mensile ha l'interruttore **Accantona ogni mese**. Accenderlo apre un piccolo popup (*"Iniziamo ad accantonare per Prime Video?"*) con:

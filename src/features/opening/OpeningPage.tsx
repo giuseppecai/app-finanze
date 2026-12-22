@@ -11,7 +11,7 @@ import { Tile } from '../../components/Symbol';
 import { db } from '../../db/database';
 import { startPeriod } from '../../db/repositories';
 import { accountPayments, otherAccountsRecurring, salaryAccountPlan } from '../../domain/accounts';
-import { billsTransfer } from '../../domain/bills';
+import { billsTransfer, carryUnpaid } from '../../domain/bills';
 import { today } from '../../domain/clock';
 import { formatLongRange } from '../../domain/dates';
 import { netSpent } from '../../domain/envelopes';
@@ -62,7 +62,9 @@ export function OpeningPage() {
   const salaryOk = salary !== null && salary > 0;
 
   // Spese fisse: giroconto nella Pocket Spese fisse + pagamenti (affitto) + abbonamenti da altri conti.
-  const billsInfo = billsTransfer(bills, pots.find((p) => p.id === 'bills')?.balance ?? 0, target.id, savedSubscriptions(recurring, target.id, startDay, target.calendarStart));
+  // R33: le bollette del mese che si chiude, se non registrate, restano da pagare insieme alle nuove.
+  const carried = current ? carryUnpaid(bills, txs, current.id) : bills;
+  const billsInfo = billsTransfer(carried, pots.find((p) => p.id === 'bills')?.balance ?? 0, target.id, savedSubscriptions(recurring, target.id, startDay, target.calendarStart));
   const otherRecurring = otherAccountsRecurring(recurring, calendarTarget);
   const quotaOf = (id: string, fallback: Cents) => {
     const t = quotaTexts[id];

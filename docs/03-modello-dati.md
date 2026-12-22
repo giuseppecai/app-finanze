@@ -342,3 +342,7 @@ interface Settings {
   capKept?: Record<string, PeriodId>;
 }
 ```
+
+## Bollette arretrate (R33)
+
+Campi opzionali, nessuna migrazione: `Bill.unpaid?: PeriodId[]` (mensili: mesi chiusi senza registrarla) e `Transaction.billPeriod?: PeriodId` (il mese della bolletta; assente = `periodId`).

@@ -2,7 +2,7 @@
 import { addMonthsId } from './dates';
 import { savingQuota } from './saving';
 import type { EnvelopeBalance } from './envelopes';
-import type { Bill, Cents, LoanDirection, PeriodId, PotId } from './types';
+import type { Bill, Cents, LoanDirection, Period, PeriodId, PotId, Transaction } from './types';
 
 export function isPeriodic(bill: Pick<Bill, 'frequency'>): boolean {
   return bill.frequency > 1;
@@ -38,11 +38,14 @@ export function isSaving(bill: Pick<Bill, 'frequency'> & Partial<Pick<Bill, 'sav
  * - periodiche senza data: la tua quota divisa per i mesi del ciclo.
  */
 export function monthlyQuota(
-  bill: Pick<Bill, 'estimate' | 'split' | 'frequency'> & Partial<Pick<Bill, 'fund' | 'nextDue' | 'saving' | 'saveFrom'>>,
+  bill: Pick<Bill, 'estimate' | 'split' | 'frequency'> & Partial<Pick<Bill, 'fund' | 'nextDue' | 'saving' | 'saveFrom' | 'unpaid'>>,
   nextOpening?: PeriodId,
 ): Cents {
   // Mensili: quello che è avanzato dal mese prima (bolletta più bassa del previsto) si sottrae.
-  if (!isPeriodic(bill)) return Math.max(0, expectedShare(bill) - Math.max(0, bill.fund ?? 0));
+  // R33: se ci sono mesi arretrati il fondo serve a quelli, non è un avanzo.
+  if (!isPeriodic(bill)) {
+    return Math.max(0, expectedShare(bill) * (1 + (bill.unpaid?.length ?? 0)) - Math.max(0, bill.fund ?? 0));
+  }
   if (!nextOpening) return isSaving(bill) ? Math.ceil(expectedShare(bill) / bill.frequency) : 0;
   return savingQuota(
     {
@@ -178,7 +181,68 @@ export function billsAsEnvelope(bills: readonly Bill[], potBalance: Cents): Enve
   };
 }
 
-/** Bollette mensili attive non ancora registrate nel periodo (Home: "2 da registrare questo mese"). */
-export function billsToRegister(bills: readonly Bill[], periodTxs: readonly { billId: string | null; type: string }[]): Bill[] {
-  return bills.filter((b) => b.active && !isPeriodic(b) && !periodTxs.some((t) => t.billId === b.id && t.type === 'expense'));
+// ── R33 · Bollette arretrate ──────────────────────────────────────────────────
+
+type BillTx = Pick<Transaction, 'billId' | 'type' | 'periodId' | 'billPeriod'>;
+
+/** Il mese a cui si riferisce la registrazione di una bolletta mensile. */
+export function billMonthOf(tx: Pick<Transaction, 'periodId' | 'billPeriod'>): PeriodId {
+  return tx.billPeriod ?? tx.periodId;
+}
+
+/** La bolletta di quel mese è già registrata? */
+export function isBillRegistered(billId: string, month: PeriodId, txs: readonly BillTx[]): boolean {
+  return txs.some((t) => t.billId === billId && t.type === 'expense' && billMonthOf(t) === month);
+}
+
+/** Mesi arretrati di una bolletta: solo mensili attive. */
+export function unpaidMonths(bill: Pick<Bill, 'frequency' | 'active' | 'unpaid'>): PeriodId[] {
+  return bill.active && !isPeriodic(bill) ? bill.unpaid ?? [] : [];
+}
+
+/** Alla chiusura di un mese le mensili attive non registrate restano da pagare. */
+export function carryUnpaid(bills: readonly Bill[], txs: readonly BillTx[], closing: PeriodId): Bill[] {
+  return bills.map((b) => {
+    if (!b.active || isPeriodic(b) || isBillRegistered(b.id, closing, txs)) return b;
+    return { ...b, unpaid: addUnpaid(b.unpaid, closing) };
+  });
+}
+
+export function addUnpaid(unpaid: readonly PeriodId[] | undefined, month: PeriodId): PeriodId[] {
+  return [...new Set([...(unpaid ?? []), month])].sort();
+}
+
+export interface DueBill {
+  bill: Bill;
+  /** mese della bolletta */
+  month: PeriodId;
+  /** di un mese già chiuso */
+  late: boolean;
+}
+
+/** Bollette mensili da registrare: prima le arretrate (dalla più vecchia), poi quelle del mese in corso. */
+export function billsToRegister(bills: readonly Bill[], periodTxs: readonly BillTx[], current: PeriodId): DueBill[] {
+  const late = bills
+    .flatMap((bill) => unpaidMonths(bill).map((month): DueBill => ({ bill, month, late: true })))
+    .sort((a, b) => a.month.localeCompare(b.month));
+  const now = bills
+    .filter((b) => b.active && !isPeriodic(b) && !isBillRegistered(b.id, current, periodTxs))
+    .map((bill): DueBill => ({ bill, month: current, late: false }));
+  return [...late, ...now];
+}
+
+/**
+ * Mesi tra cui scegliere quando si registra una mensile: gli arretrati, il mese appena chiuso
+ * (se la bolletta esisteva già e non risulta registrata) e quello in corso.
+ */
+export function billMonthChoices(
+  bill: Bill,
+  billTxs: readonly BillTx[],
+  periods: readonly Pick<Period, 'id' | 'closedAt'>[],
+  current: PeriodId,
+): PeriodId[] {
+  if (isPeriodic(bill)) return [current];
+  const previous = periods.find((p) => p.id === addMonthsId(current, -1));
+  const missed = previous?.closedAt && bill.createdAt < previous.closedAt && !isBillRegistered(bill.id, previous.id, billTxs);
+  return addUnpaid(missed ? addUnpaid(bill.unpaid, previous.id) : bill.unpaid, current);
 }

@@ -14,7 +14,7 @@ import { annualCost, fixedThisMonth, reviewDue } from '../../domain/insights';
 import { TopBar } from '../../components/TopBar';
 import { PageHeader } from '../../components/PageHeader';
 import { ScheduleRow } from '../../components/ScheduleRow';
-import { billsToRegister, expectedShare, fundStatus, isPeriodic, isSaving, monthlyQuota } from '../../domain/bills';
+import { billMonthOf, billsToRegister, expectedShare, fundStatus, isPeriodic, isSaving, monthlyQuota, unpaidMonths } from '../../domain/bills';
 import { today } from '../../domain/clock';
 import { formatShortDate, monthsBetween, parseISODate } from '../../domain/dates';
 import { calendarPeriodFor, nextOpeningId } from '../../domain/periods';
@@ -48,6 +48,8 @@ export function BillsPage() {
   const periods = usePeriods();
   const settings = useSettings();
   const [bill, setBill] = useState<Bill | 'new' | null>(null);
+  /** R33: mese arretrato toccato nell'elenco */
+  const [billMonth, setBillMonth] = useState<string | null>(null);
   const [sub, setSub] = useState<Recurring | 'new' | null>(null);
   const [choosing, setChoosing] = useState(false);
   /** pagamento (affitto…) da creare o modificare */
@@ -62,7 +64,7 @@ export function BillsPage() {
   const startDay = settings.periodStartDay;
   const pot = pots.find((p) => p.id === 'bills')?.balance ?? 0;
   const opening = nextOpeningId(periods, now, startDay);
-  const toRegister = billsToRegister(bills, txs).length;
+  const toRegister = period ? billsToRegister(bills, txs, period.id).length : 0;
   // Pagamenti come l'affitto: spese fisse anche loro, ma escono dallo stipendio (non dalla Pocket).
   const payments = settings.monthlyItems.filter((i) => i.kind === 'payment');
   const range = period ?? calendarPeriodFor(now, startDay);
@@ -82,12 +84,13 @@ export function BillsPage() {
   const byActive = <T extends { active: boolean }>(a: T, b: T) => (a.active ? 0 : 1) - (b.active ? 0 : 1);
   const items: Item[] = [
     ...rows.map((row): Item => ({ kind: 'sub', row })),
-    ...bills.map((b): Item => ({ kind: 'bill', bill: b })),
+    // R33: una riga per ogni mese arretrato, oltre a quella del mese in corso.
+    ...bills.flatMap((b): Item[] => [...unpaidMonths(b).map((late): Item => ({ kind: 'bill', bill: b, late })), { kind: 'bill', bill: b }]),
     ...payments.map((p): Item => ({ kind: 'pay', item: p })),
   ];
   const isNow = (i: Item) => (i.kind === 'sub' ? i.row.date !== null : i.kind === 'pay' ? true : billNow(i.bill));
   const sortKey = (i: Item) =>
-    i.kind === 'sub' ? i.row.shownDate : i.kind === 'pay' ? '0' : i.bill.nextDue && isPeriodic(i.bill) ? `${i.bill.nextDue}-99` : `${current}-99`;
+    i.kind === 'sub' ? i.row.shownDate : i.kind === 'pay' ? '0' : i.late ? `${i.late}-00` : i.bill.nextDue && isPeriodic(i.bill) ? `${i.bill.nextDue}-99` : `${current}-99`;
   const sort = (a: Item, b: Item) =>
     byActive(active(a), active(b)) || sortKey(a).localeCompare(sortKey(b)) || nameOf(a).localeCompare(nameOf(b), 'it');
   // R32: tre gruppi per tipo; in ogni gruppo prima quello che tocca questo mese (per data), poi il resto.
@@ -100,7 +103,7 @@ export function BillsPage() {
     names, txs, current, opening, startDay, period: !!period, now,
     accountName: (id) => settings.accounts?.find((a) => a.id === id)?.name ?? null,
   };
-  const open = (i: Item) => (i.kind === 'sub' ? setSub(i.row.recurring) : i.kind === 'pay' ? setPay(i.item) : setBill(i.bill));
+  const open = (i: Item) => (i.kind === 'sub' ? setSub(i.row.recurring) : i.kind === 'pay' ? setPay(i.item) : (setBillMonth(i.late ?? current), setBill(i.bill)));
 
   return (
     <div className="flow">
@@ -189,7 +192,7 @@ export function BillsPage() {
             <span className="choose-kind__title">{it.fixed.chooseSubscription}</span>
             <span className="choose-kind__hint">{it.fixed.chooseSubscriptionHint}</span>
           </button>
-          <button type="button" className="choose-kind__option" onClick={() => { setChoosing(false); setBill('new'); }}>
+          <button type="button" className="choose-kind__option" onClick={() => { setChoosing(false); setBillMonth(null); setBill('new'); }}>
             <span className="choose-kind__title">{it.fixed.chooseBill}</span>
             <span className="choose-kind__hint">{it.fixed.chooseBillHint}</span>
           </button>
@@ -205,6 +208,8 @@ export function BillsPage() {
       <RecurringSheet target={sub} defaultEnvelopeId={defaultEnvelope} opening={opening} periodStartDay={startDay} onClose={() => setSub(null)} />
       <BillSheet
         target={bill}
+        month={billMonth}
+        periods={periods}
         people={people}
         loans={loans}
         hasPeriod={!!period}
@@ -318,7 +323,7 @@ function YearList({ group, recurring, onOpen }: { group: FixedGroup; recurring: 
   );
 }
 
-type Item = { kind: 'sub'; row: RecurringRow } | { kind: 'bill'; bill: Bill } | { kind: 'pay'; item: MonthlyItem };
+type Item = { kind: 'sub'; row: RecurringRow } | { kind: 'bill'; bill: Bill; late?: string } | { kind: 'pay'; item: MonthlyItem };
 
 const active = (i: Item) => (i.kind === 'sub' ? i.row.recurring : i.kind === 'pay' ? { active: !i.item.archived } : i.bill);
 const nameOf = (i: Item) => (i.kind === 'sub' ? i.row.recurring.name : i.kind === 'pay' ? i.item.name : i.bill.name);
@@ -369,10 +374,10 @@ function ItemList({ kind, title, tag, items, ctx, onOpen }: { kind: FixedKind; t
       </div>
       <ul className="card movement-list">
         {items.map((i) => (
-          <li key={`${i.kind}-${i.kind === 'sub' ? i.row.recurring.id : i.kind === 'pay' ? i.item.id : i.bill.id}`}>
+          <li key={`${i.kind}-${i.kind === 'sub' ? i.row.recurring.id : i.kind === 'pay' ? i.item.id : `${i.bill.id}-${i.late ?? ''}`}`}>
             {i.kind === 'sub' ? <SubRow row={i.row} ctx={ctx} onOpen={() => onOpen(i)} />
               : i.kind === 'pay' ? <PaymentRow item={i.item} ctx={ctx} onOpen={() => onOpen(i)} />
-              : <BillRow bill={i.bill} ctx={ctx} onOpen={() => onOpen(i)} />}
+              : <BillRow bill={i.bill} lateMonth={i.late ?? null} ctx={ctx} onOpen={() => onOpen(i)} />}
           </li>
         ))}
       </ul>
@@ -425,20 +430,20 @@ function PaymentRow({ item, ctx, onOpen }: { item: MonthlyItem; ctx: RowContext;
   );
 }
 
-function BillRow({ bill: b, ctx, onOpen }: { bill: Bill; ctx: RowContext; onOpen: () => void }) {
+function BillRow({ bill: b, lateMonth, ctx, onOpen }: { bill: Bill; lateMonth: string | null; ctx: RowContext; onOpen: () => void }) {
   const name = b.personId ? ctx.names.get(b.personId)?.name ?? it.movements.unknownPerson : '';
   const periodic = isPeriodic(b);
   const split = b.split === 'half' ? (b.payer === 'me' ? it.fixed.halfYouPay : it.fixed.halfTheyPay(name)) : it.casa.splitMine;
-  const paid = ctx.txs.filter((t) => t.billId === b.id && t.type === 'expense').sort((x, y) => (x.date < y.date ? 1 : -1))[0];
+  const paid = ctx.txs.filter((t) => t.billId === b.id && t.type === 'expense' && (isPeriodic(b) || billMonthOf(t) === ctx.current)).sort((x, y) => (x.date < y.date ? 1 : -1))[0];
   const late = periodic && b.nextDue ? b.nextDue < ctx.current : false;
   const from = b.saveFrom && b.saveFrom > ctx.opening ? b.saveFrom : ctx.opening;
   // Riquadro: il mese in cui arriva (mensili: questo mese; senza data: trattino)
-  const month = periodic ? b.nextDue ?? null : ctx.current;
+  const month = periodic ? b.nextDue ?? null : lateMonth ?? ctx.current;
   const [y, m] = month ? month.split('-') : [null, null];
   const chip = !b.active ? (
     <span className="chip chip--paused">{it.casa.paused}</span>
   ) : !periodic ? (
-    !ctx.period ? null : paid
+    !ctx.period ? null : paid && !lateMonth
       ? <span className="chip chip--done">{it.casa.registeredOn(formatShortDate(paid.date))}</span>
       : <span className="chip chip--upcoming">{it.casa.toRegister}</span>
   ) : b.nextDue ? (

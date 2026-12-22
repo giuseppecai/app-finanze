@@ -9,7 +9,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { useCountUp } from '../../components/motion';
 import { PotSheet, type PotTarget } from '../../components/PotSheet';
 import { Tile } from '../../components/Symbol';
-import { billsToRegister } from '../../domain/bills';
+import { billsToRegister, unpaidMonths } from '../../domain/bills';
 import { today } from '../../domain/clock';
 import { formatShortRange, parseISODate } from '../../domain/dates';
 import { estimateRows, monthOverview, monthProgress, potFlows, savingsWithLoans, suggestedTake } from '../../domain/estimates';
@@ -154,14 +154,22 @@ function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; env
   );
 }
 
+function monthName(id: string): string {
+  return it.months.long[Number(id.slice(5, 7)) - 1] ?? id;
+}
+
 /** Le scadenze delle spese fisse ancora da pagare in questo mese (abbonamenti e bollette da registrare). */
 function DueSection({ period, recurring, bills, txs, now }: { period: Period; recurring: Recurring[]; bills: Bill[]; txs: Transaction[]; now: string }) {
   const subs = recurringRows(recurring, period, txs, now).filter((r) => r.status.kind === 'upcoming' && r.recurring.active);
-  const toRegister = billsToRegister(bills, txs);
+  const toRegister = billsToRegister(bills, txs, period.id);
+  // Le bollette arretrate in cima, con accanto quella del mese in corso (R33).
   const items = [
-    ...subs.map((r) => ({ id: r.recurring.id, name: r.recurring.name, amount: r.recurring.amount, date: r.date ?? r.shownDate, icon: symbolFor(r.recurring) })),
-    ...toRegister.map((b) => ({ id: b.id, name: b.name, amount: b.estimate, date: null as string | null, icon: 'receipt' })),
-  ].sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'));
+    ...subs.map((r) => ({ id: r.recurring.id, first: false, note: '', name: r.recurring.name, amount: r.recurring.amount, date: r.date ?? r.shownDate, icon: symbolFor(r.recurring) })),
+    ...toRegister.map(({ bill: b, month, late }) => ({
+      id: `${b.id}-${month}`, first: unpaidMonths(b).length > 0, note: late ? it.casa.toRegisterOf(monthName(month)) : it.est.toRegister,
+      name: b.name, amount: b.estimate, date: null as string | null, icon: 'receipt',
+    })),
+  ].sort((a, b) => Number(b.first) - Number(a.first) || (a.date ?? '9999').localeCompare(b.date ?? '9999'));
   const total = items.reduce((s, i) => s + i.amount, 0);
   return (
     <section className="sec" aria-labelledby="due-title">
@@ -173,7 +181,7 @@ function DueSection({ period, recurring, bills, txs, now }: { period: Period; re
           return (
             <li key={i.id} className="due-row">
               {d ? <span className="due-date"><b>{d.d}</b>{it.months.short[d.m - 1]}</span> : <Tile symbol={i.icon} tone="busta" />}
-              <span className="due-name">{i.name}{i.date ? null : <small>{it.est.toRegister}</small>}</span>
+              <span className="due-name">{i.name}{i.date ? null : <small>{i.note}</small>}</span>
               <span className="due-amt">{formatEuro(i.amount)}</span>
             </li>
           );

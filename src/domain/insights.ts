@@ -1,6 +1,6 @@
 // M10 · Capire dove vanno i soldi: R18 (il mese intero), R19 (cerca), R20 (ritmo), R22 (impulso),
 // R23 (costo annuo), R24 (proposito), R25 (tetto: tenere). R21 (prima i risparmi) è in opening.ts.
-import { expectedShare, isPeriodic } from './bills';
+import { isBillRegistered, unpaidMonths, expectedShare, isPeriodic } from './bills';
 import { addDays, diffDays, weekday } from './dates';
 import { frequencyOf, recurringStatus } from './recurring';
 import type {
@@ -325,9 +325,10 @@ export function fixedThisMonth(input: {
   }
   for (const b of bills) {
     if (!b.active) continue;
-    const registered = periodTxs.some((t) => t.billId === b.id && t.type === 'expense');
+    const registered = isBillRegistered(b.id, period.id, periodTxs);
     const dueNow = isPeriodic(b) ? !!b.nextDue && b.nextDue <= period.id : !registered;
     if (dueNow) dueThisMonth += expectedShare(b);
+    dueThisMonth += expectedShare(b) * unpaidMonths(b).length; // R33: gli arretrati
     if (dueNow || !isPeriodic(b)) dueIds.add(b.id);
   }
   const later = [

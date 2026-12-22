@@ -3,7 +3,7 @@ import { isEnvelopeColor, type EnvelopeColor } from '../domain/envelopeColor';
 import { nowISO } from '../domain/clock';
 import { planClosing, type ClosingOption, type ClosingPlan } from '../domain/closing';
 import { closingPreview } from '../domain/monthEnd';
-import { billsTransfer, monthlyQuota, nextDueAfterPayment, planBillPayment, type BillPaymentPlan } from '../domain/bills';
+import { addUnpaid, billMonthOf, billsTransfer, carryUnpaid, isBillRegistered, isPeriodic, monthlyQuota, nextDueAfterPayment, planBillPayment, type BillPaymentPlan } from '../domain/bills';
 import { addMonthsId, localISODate } from '../domain/dates';
 import { it } from '../i18n/it';
 import { buildNewPeriod, itemQuotas } from '../domain/opening';
@@ -22,7 +22,7 @@ import {
   applyRepayment, canDeleteLoan, createLoanEntry, deleteLoanEntry, undoRepayment as undoLoanAllocations,
 } from '../domain/loans';
 import type {
-  Bill, Card, Cents, Envelope, Goal, IntentionOutcome, PotEvent, ISODate, Loan, LoanDirection, MonthlyItem, OtherAccount, Period, Person, Pot, PotId, Recurring, Settings, Transaction,
+  Bill, Card, Cents, Envelope, Goal, IntentionOutcome, PotEvent, ISODate, Loan, LoanDirection, MonthlyItem, OtherAccount, Period, PeriodId, Person, Pot, PotId, Recurring, Settings, Transaction,
 } from '../domain/types';
 import type { FinanzeDB } from './schema';
 
@@ -272,7 +272,7 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
     'rw',
     [db.settings, db.envelopes, db.periods, db.transactions, db.recurring, db.pots, db.bills, db.goals, db.potEvents],
     async () => {
-      const [settings, envelopes, periods, recurrings, bills] = await Promise.all([
+      const [settings, envelopes, periods, recurrings, savedBills] = await Promise.all([
         getSettings(db),
         db.envelopes.orderBy('order').toArray(),
         db.periods.toArray(),
@@ -288,6 +288,7 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
 
       let closing: ClosingPlan | null = null;
       let closed: Period | null = null;
+      let bills = savedBills;
       if (open) {
         // Stipendio in anticipo: il mese aperto finisce ieri. Gli addebiti da oggi al 26 non si
         // considerano pagati: passano al periodo nuovo (quelli già creati oggi ci vengono spostati).
@@ -298,6 +299,9 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
         const moved = allTxs.filter((t) => t.recurringId !== null && t.date >= target.calendarStart);
         for (const t of moved) await db.transactions.update(t.id, { periodId: target.id });
         const periodTxs = allTxs.filter((t) => !moved.includes(t));
+        // R33: le bollette del mese non registrate restano da pagare nel mese nuovo.
+        bills = carryUnpaid(savedBills, periodTxs, open.id);
+        await db.bills.bulkPut(bills);
         const preview = closingPreview(envelopes, ending, periodTxs, recurrings, closedAt);
         const generated = preview.pending.map((c) => chargeToTransaction(c, open.id, newId(), closedAt));
         if (generated.length > 0) await db.transactions.bulkAdd(generated);
@@ -709,7 +713,10 @@ export async function saveBill(db: FinanzeDB, bill: Bill): Promise<void> {
   if (!Number.isInteger(bill.fund)) throw new Error('Fondo non valido');
   await db.transaction('rw', [db.bills, db.pots], async () => {
     const old = await db.bills.get(bill.id);
-    await db.bills.put({ ...bill, name: bill.name.trim() });
+    // Gli arretrati (R33) non passano dal modulo; diventando periodica non servono più.
+    const { unpaid: _form, ...rest } = bill;
+    const unpaid = isPeriodic(bill) ? undefined : old?.unpaid;
+    await db.bills.put({ ...rest, name: bill.name.trim(), ...(unpaid ? { unpaid } : {}) });
     // "Già messo da parte" in più (popup R15): sono soldi che stanno nella Pocket Bollette.
     await adjustPot(db, 'bills', Math.max(0, bill.fund - (old?.fund ?? 0)));
   });
@@ -720,11 +727,21 @@ export async function deleteBill(db: FinanzeDB, id: string): Promise<void> {
   await db.bills.delete(id);
 }
 
+/** R33 · Toglie un mese arretrato senza registrarlo (bolletta mai arrivata). Il fondo resta per i mesi dopo. */
+export async function dropUnpaidBill(db: FinanzeDB, billId: string, month: PeriodId): Promise<void> {
+  await db.transaction('rw', db.bills, async () => {
+    const bill = await db.bills.get(billId);
+    if (bill) await db.bills.update(billId, { unpaid: (bill.unpaid ?? []).filter((m) => m !== month) });
+  });
+}
+
 export interface RegisterBillInput {
   billId: string;
   amount: Cents;
   date: ISODate;
   payer: Bill['payer'];
+  /** R33, mensili: il mese della bolletta (default: il mese aperto) */
+  month?: PeriodId;
 }
 
 export interface RegisterBillResult {
@@ -747,13 +764,15 @@ export async function registerBill(db: FinanzeDB, input: RegisterBillInput): Pro
     const plan = planBillPayment(bill, input.amount, input.payer);
     if (plan.loan && !bill.personId) throw new Error('Manca la coinquilina');
     const createdAt = nowISO();
-    const month = it.months.long[Number(input.date.slice(5, 7)) - 1] ?? '';
+    // Mensili: il mese della bolletta, anche se la paghi nel mese dopo (R33). Periodiche: quello del pagamento.
+    const billPeriod = isPeriodic(bill) ? null : input.month ?? period.id;
+    const month = it.months.long[Number((billPeriod ?? input.date).slice(5, 7)) - 1] ?? '';
 
     const expense: Transaction = {
       id: newId(), periodId: period.id, date: input.date, type: 'expense', amount: plan.expense.amount,
       envelopeId: plan.expense.envelopeId, note: `${bill.name} · ${month}`,
       card: input.payer === 'me' ? 'extra' : null, source: 'manual', recurringId: null, personId: null,
-      loanAllocations: null, billId: bill.id, createdAt,
+      loanAllocations: null, billId: bill.id, ...(billPeriod ? { billPeriod } : {}), createdAt,
     };
     await db.transactions.add(expense);
     const ids = [expense.id];
@@ -768,7 +787,11 @@ export async function registerBill(db: FinanzeDB, input: RegisterBillInput): Pro
     }
     // Le periodiche passano alla bolletta successiva: un ciclo dopo il periodo di questo pagamento.
     const nextDue = nextDueAfterPayment(bill, period.id);
-    await db.bills.update(bill.id, { fund: bill.fund + plan.fundDelta, ...(nextDue ? { nextDue } : {}) });
+    await db.bills.update(bill.id, {
+      fund: bill.fund + plan.fundDelta,
+      ...(nextDue ? { nextDue } : {}),
+      ...(billPeriod && bill.unpaid ? { unpaid: bill.unpaid.filter((m) => m !== billPeriod) } : {}),
+    });
     await adjustPot(db, 'bills', plan.potDeltas.bills ?? 0);
     return { plan, transactionIds: ids };
   });
@@ -786,7 +809,7 @@ export async function billPaymentSiblings(db: FinanzeDB, txId: string): Promise<
  * fondo e salvadanaio Bollette tornano come prima.
  */
 export async function deleteBillPayment(db: FinanzeDB, txId: string): Promise<void> {
-  await db.transaction('rw', [db.transactions, db.loans, db.pots, db.bills], async () => {
+  await db.transaction('rw', [db.periods, db.transactions, db.loans, db.pots, db.bills], async () => {
     const siblings = await billPaymentSiblings(db, txId);
     if (siblings.length === 0) throw new Error('Movimento non trovato');
     for (const t of siblings) {
@@ -804,6 +827,13 @@ export async function deleteBillPayment(db: FinanzeDB, txId: string): Promise<vo
           const nextDue = bill && bill.frequency > 1 && bill.nextDue ? addMonthsId(bill.nextDue, -bill.frequency) : bill?.nextDue;
           if (bill) await db.bills.update(bill.id, { fund: bill.fund + t.amount, nextDue: nextDue ?? null });
           await adjustPot(db, 'bills', t.amount);
+          // R33: tolta la registrazione di un mese già chiuso, quella bolletta torna arretrata.
+          const month = billMonthOf(t);
+          const current = await getCurrentPeriod(db);
+          const others = (await db.transactions.where('billId').equals(t.billId).toArray()).filter((x) => x.id !== t.id);
+          if (bill && !isPeriodic(bill) && current && month < current.id && !isBillRegistered(bill.id, month, others)) {
+            await db.bills.update(bill.id, { unpaid: addUnpaid(bill.unpaid, month) });
+          }
         }
         await db.transactions.delete(t.id);
       }
