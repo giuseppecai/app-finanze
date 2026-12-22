@@ -458,7 +458,7 @@ export const it = {
     splitYes: 'Toglili dai Risparmi',
     splitNo: 'Sono già a parte',
     missingOf: (amount: string) => `mancano ${amount}`,
-    quotaHint: (amount: string) => `È quello che serve per arrivarci in tempo. Su Revolut fai un solo giroconto di ${amount} in Obiettivi. Se questo mese non puoi, cambia la cifra: le quote dopo si ricalcolano.`,
+    quotaHint: (amount: string) => `Hai scelto di accantonare ${amount} per i tuoi obiettivi. Non è un obbligo: puoi cambiare le cifre o mettere 0, e le quote dopo si ricalcolano.`,
     amount: 'Importo',
     bought: 'L’ho comprato',
     boughtTitle: 'Quanto è costato?',
