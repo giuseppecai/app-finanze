@@ -243,6 +243,8 @@ export interface Goal {
   dueMonth: PeriodId;
   /** quanto c'è dentro: la somma degli obiettivi aperti è il saldo della Pocket Obiettivi (R34) */
   saved: Cents;
+  /** R35: accantona ogni mese, con la quota nel giroconto di inizio mese; false = solo a mano; assente = true */
+  saving?: boolean;
   createdAt: string;
   /** comprato (o chiuso): da qui è tra i completati */
   doneAt: string | null;

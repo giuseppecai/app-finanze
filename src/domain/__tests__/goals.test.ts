@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyGoalReservations, doneGoals, GOALS_POT, goalsQuotaItem, freeSavings, goalProgress, goalStatus, monthsLeft, moveGoalMoney, openGoals,
-  planPurchase, reservedTotal, suggestedQuota, validateGoal,
+  monthlyQuota, monthlyTransfer, planPurchase, reservedTotal, suggestedQuota, validateGoal,
 } from '../goals';
 import { buildNewPeriod, planOpening } from '../opening';
 import { transferChecklist } from '../monthEnd';
@@ -130,5 +130,28 @@ describe('R34 · Pocket Obiettivi', () => {
   });
   it('tutto a 0: nessun giroconto', () => {
     expect(goalsQuotaItem(goals, { g: 0 }, 'Obiettivi')).toEqual([]);
+  });
+});
+
+describe('R35 · Gli obiettivi accantonano come le spese fisse', () => {
+  const gioco = goal({ saved: 2000 });
+  const cuffie = goal({ id: 'c', name: 'Cuffie', target: 15000, saved: 4500, dueMonth: '2027-06' });
+
+  it('giroconto di gennaio: 20 + 18 = € 38', () => {
+    expect(monthlyTransfer([gioco, cuffie, goal({ id: 'x', doneAt: '2026-11-01' })], '2027-01')).toBe(3800);
+  });
+  it('€ 50 di regalo nel Videogioco: la quota passa da € 20 a € 4', () => {
+    const r = moveGoalMoney(gioco, 5000, 'add', Number.MAX_SAFE_INTEGER);
+    expect(r).toEqual({ saved: 7000 });
+    expect(monthlyQuota({ ...gioco, saved: 7000 }, '2027-01')).toBe(400);
+  });
+  it('senza "Accantona": nessuna quota, solo a mano', () => {
+    const off = { ...cuffie, saving: false };
+    expect(monthlyQuota(off, '2027-01')).toBe(0);
+    expect(monthlyTransfer([gioco, off], '2027-01')).toBe(2000);
+    expect(goalStatus(off, '2026-12')).toEqual({ kind: 'manual' });
+  });
+  it('una quota saltata si recupera nei mesi dopo: 60 in 2 mesi = € 30', () => {
+    expect(monthlyQuota(gioco, '2027-02')).toBe(3000);
   });
 });

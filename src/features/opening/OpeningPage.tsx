@@ -77,7 +77,8 @@ export function OpeningPage() {
     return parseEuro(t) ?? fallback;
   };
   const quotaInvalid = Object.values(quotaTexts).some((t) => t.trim() !== '' && parseEuro(t) === null);
-  const goalList = openGoals(goals);
+  // R35: solo quelli che accantonano e a cui manca ancora qualcosa
+  const goalList = openGoals(goals).filter((g) => g.saving !== false && missing(g) > 0);
   const goalQuotas = Object.fromEntries(goalList.map((g) => [g.id, goalAmounts[g.id] ?? suggestedQuota(g, target.id)]));
   const goalItem = goalsQuotaItem(goals, goalQuotas, it.goals.title);
   const goalTotal = goalItem.reduce((s, q) => s + q.amount, 0);
@@ -186,14 +187,14 @@ export function OpeningPage() {
                 <span className="opening-env">
                   <span>
                     <span className="opening-list__name">{g.name}</span>
-                    <small className="start-prev">{missing(g) === 0 ? it.goals.statusReached : it.goals.missingOf(formatEuro(missing(g)))}</small>
+                    <small className="start-prev">{it.goals.missingOf(formatEuro(missing(g)))}</small>
                   </span>
                 </span>
                 <Stepper label={g.name} value={goalQuotas[g.id] ?? 0} onChange={(c) => setGoalAmounts({ ...goalAmounts, [g.id]: c })} />
               </li>
             ))}
           </ul>
-          <p className="muted-note goals-hint">{it.goals.quotaHint}</p>
+          <p className="muted-note goals-hint">{it.goals.quotaHint(formatEuro(goalTotal))}</p>
         </section>
       ) : null}
 

@@ -142,10 +142,12 @@ export interface GoalInput {
   icon?: string;
   target: Cents;
   dueMonth: string;
+  /** R35: accantona ogni mese (default sì) */
+  saving?: boolean;
 }
 
-/** Da dove arrivano (o dove tornano) i soldi di un obiettivo. */
-export type GoalAccount = 'budget' | 'savings';
+/** Da dove arrivano (o dove tornano) i soldi di un obiettivo. 'gift' = soldi in più (un regalo): non escono da nessuna parte. */
+export type GoalAccount = 'gift' | 'budget' | 'savings';
 
 /** Movimento di un obiettivo sulla Pocket Obiettivi (o sui Risparmi, se passano da lì). */
 async function addGoalEvent(db: FinanzeDB, potId: PotId, goal: Pick<Goal, 'id' | 'name'>, amount: Cents, date: ISODate): Promise<void> {
@@ -167,13 +169,13 @@ export async function saveGoal(db: FinanzeDB, input: GoalInput, firstMonth: stri
   return db.transaction('rw', [db.goals, db.pots], async () => {
     const existing = input.id ? await db.goals.get(input.id) : undefined;
     if (existing) {
-      const patch = { name: input.name.trim(), icon: input.icon ?? existing.icon, target: input.target, dueMonth: input.dueMonth };
+      const patch = { name: input.name.trim(), icon: input.icon ?? existing.icon, target: input.target, dueMonth: input.dueMonth, saving: input.saving ?? existing.saving ?? true };
       await db.goals.update(existing.id, patch);
       return { ...existing, ...patch };
     }
     const goal: Goal = {
       id: newId(), name: input.name.trim(), icon: input.icon, target: input.target, dueMonth: input.dueMonth,
-      saved: 0, createdAt: nowISO(), doneAt: null,
+      saved: 0, saving: input.saving ?? true, createdAt: nowISO(), doneAt: null,
     };
     await db.goals.add(goal);
     return goal;

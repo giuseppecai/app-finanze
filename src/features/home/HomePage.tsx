@@ -13,10 +13,10 @@ import { billsToRegister, unpaidMonths } from '../../domain/bills';
 import { today } from '../../domain/clock';
 import { formatShortRange, parseISODate } from '../../domain/dates';
 import { estimateRows, monthOverview, monthProgress, potFlows, savingsWithLoans, suggestedTake } from '../../domain/estimates';
-import { GOALS_POT, openGoals, reservedTotal } from '../../domain/goals';
+import { GOALS_POT, monthlyTransfer, openGoals, reservedTotal } from '../../domain/goals';
 import { totalDebt, totalOwed } from '../../domain/loans';
 import { formatEuro } from '../../domain/money';
-import { daysUntilSalary, isTimeToClose } from '../../domain/periods';
+import { daysUntilSalary, isTimeToClose, nextOpeningId } from '../../domain/periods';
 import { potLines, type PotLine } from '../../domain/pots';
 import { recurringRows } from '../../domain/recurring';
 import { symbolFor } from '../../domain/symbols';
@@ -72,7 +72,7 @@ export function HomePage() {
       ) : <NoPeriod />}
       {period ? <DueSection period={period} recurring={recurring} bills={bills} txs={txs} now={now} /> : null}
       <SplitGoalsCard settings={settings} />
-      <PotsSection lines={lines} goals={goals} events={events} period={period} loansOwed={owed} debtsOwed={totalDebt(loans)} onOpen={openPot} noteOf={nowNote} shownOf={shownOf} />
+      <PotsSection lines={lines} goals={goals} goalsMonthly={monthlyTransfer(goals, nextOpeningId(periods, now, settings.periodStartDay))} events={events} period={period} loansOwed={owed} debtsOwed={totalDebt(loans)} onOpen={openPot} noteOf={nowNote} shownOf={shownOf} />
       <PotSheet target={pot} onClose={() => setPot(null)} from={period?.calendarStart ?? null} to={period?.calendarEnd ?? null} />
     </>
   );
@@ -193,8 +193,8 @@ function DueSection({ period, recurring, bills, txs, now }: { period: Period; re
 }
 
 /** R30 · Pocket: saldo e, sotto, quanto è entrato e uscito nel mese. Tocco → Metti / Prendi / Correggi. */
-function PotsSection({ lines, goals, events, period, loansOwed, debtsOwed, onOpen, noteOf, shownOf }: {
-  lines: PotLine[]; goals: Goal[]; events: PotEvent[]; period: Period | null; loansOwed: number; debtsOwed: number; onOpen: (l: PotLine) => void;
+function PotsSection({ lines, goals, goalsMonthly, events, period, loansOwed, debtsOwed, onOpen, noteOf, shownOf }: {
+  lines: PotLine[]; goals: Goal[]; goalsMonthly: number; events: PotEvent[]; period: Period | null; loansOwed: number; debtsOwed: number; onOpen: (l: PotLine) => void;
   noteOf: (l: PotLine) => string | undefined;
   /** importo grande della riga (Risparmi: con i prestiti da riavere, R31) */
   shownOf: (l: PotLine) => number;
@@ -221,7 +221,7 @@ function PotsSection({ lines, goals, events, period, loansOwed, debtsOwed, onOpe
               <span className="pot-row__text">
                 <span className="pot-row__name">{l.name}</span>
                 {noteOf(l) ? <span className="pot-row__now">{noteOf(l)}</span> : null}
-                {l.id === GOALS_POT ? <span className="pot-row__detail">{it.goals.count(open)}</span> : null}
+                {l.id === GOALS_POT ? <span className="pot-row__detail">{[it.goals.count(open), goalsMonthly > 0 ? it.goals.perMonth(formatEuro(goalsMonthly)) : null].filter(Boolean).join(' · ')}</span> : null}
                 {l.id === 'bills' ? <span className="pot-row__detail">{it.pot.billsDetail}</span> : flows ? <span className="pot-row__detail">{`${month}: ${flows}`}</span> : null}
               </span>
               <span className={shownOf(l) < 0 ? 'pot-row__amt is-over' : 'pot-row__amt'}>{formatEuro(shownOf(l))}</span>

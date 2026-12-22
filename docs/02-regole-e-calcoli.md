@@ -615,7 +615,7 @@ Esempio: a dicembre crei "Videogioco", € 80, entro marzo 2027, e prenoti subit
 Gli obiettivi hanno una **Pocket loro**, separata dai Risparmi, su Revolut e nell'app. Il saldo non si salva: è **la somma degli obiettivi aperti** (`Σ saved`), quindi non si scrive niente due volte.
 
 - **Home**: riga "Obiettivi" tra le Pocket, dopo Risparmi, contata nel totale delle Pocket; tocco → la lista.
-- **Metti / Prendi** in un obiettivo, scegliendo **Budget del mese** (proposto, i Risparmi non cambiano) o **Risparmi** (cambiano della stessa cifra; non si può mettere più del loro saldo). Non si prende più di `saved`.
+- **Metti / Prendi** in un obiettivo, scegliendo la provenienza (R35): **Budget del mese** (i Risparmi non cambiano) o **Risparmi** (cambiano della stessa cifra; non si può mettere più del loro saldo). Non si prende più di `saved`.
 - **Rimborso in un obiettivo**: `refund` con `potId = 'goals'` e `goalId`; vale tutto quello che vale per il rimborso in una Pocket (R4). Eliminarlo o cambiarlo corregge l'obiettivo; se nel frattempo è comprato o eliminato non si tocca niente.
 - **Inizia il mese**: una cifra per obiettivo, proposta = quota di R27 (`min(mancano, ceil all'euro(mancano / mesi))`), modificabile, anche 0. `Risparmi = S − F − Σ stime − Σ quote Pocket − Σ obiettivi`. Un solo giroconto "Obiettivi" con la somma. In `Period.quotas` e nello Storico conta tra le Pocket.
 - **L'ho comprato** a prezzo P: dall'obiettivo escono `min(saved, P)`, l'avanzo `saved − P` va nei Risparmi, quello che manca lo metti dal Budget del mese (se vuoi contarlo, si registra come spesa).
@@ -623,6 +623,17 @@ Gli obiettivi hanno una **Pocket loro**, separata dai Risparmi, su Revolut e nel
 - **All'aggiornamento**: se gli obiettivi hanno già dei soldi, l'app chiede una volta sola se sono ancora nei Risparmi (`Settings.goalsToSplit`). "Toglili dai Risparmi" abbassa Risparmi di quella cifra, "Sono già a parte" non cambia niente.
 
 Esempio: Videogioco 20 di 80 entro marzo, Cuffie 45 di 150 entro giugno → Pocket Obiettivi **€ 65**. A gennaio proposti 20 + 18 → giroconto **€ 38**. Videogioco con € 80 comprato a € 75 → € 5 nei Risparmi; a € 90 → € 10 dal Budget del mese.
+
+## R35 · Obiettivi: "Accantona ogni mese"
+
+Un obiettivo funziona come una rata: l'interruttore **Accantona ogni mese** (`Goal.saving`, assente = acceso) decide se ha una quota.
+
+- **Acceso**: la quota (R27) entra da sola nel giroconto "Obiettivi" di Inizia il mese, dove si può cambiare solo per quel mese. Una quota saltata o ridotta si recupera nei mesi dopo.
+- **Spento**: nessuna quota e non compare in Inizia il mese; ci metti soldi solo a mano ("Solo a mano · mancano € X").
+- La schermata Obiettivi mostra in grande il **giroconto del prossimo Inizia il mese** (Σ quote) e sotto il saldo della Pocket; in Home la riga dice "2 obiettivi · € 38 al mese".
+- **Metti** ha tre provenienze: **Regalo** (proposta: soldi in più, Budget e Risparmi non cambiano), **Budget**, **Risparmi**. Prima di salvare si vede come cambia la quota.
+
+Esempio: Videogioco 20 di 80 entro marzo, Cuffie 45 di 150 entro giugno → giroconto di gennaio 20 + 18 = **€ 38**. Con € 50 di regalo nel Videogioco la quota passa da € 20 a **€ 4**. Con le Cuffie spente il giroconto è € 20. Se a gennaio salti il Videogioco, a febbraio la quota è € 30.
 
 ## R28 · Copri da Risparmi *(superata da R30: Prendi)*
 

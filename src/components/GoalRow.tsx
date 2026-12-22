@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { goalProgress, goalStatus } from '../domain/goals';
+import { goalProgress, goalStatus, missing } from '../domain/goals';
 import { formatEuro } from '../domain/money';
 import { symbolFor } from '../domain/symbols';
 import type { Goal, PeriodId } from '../domain/types';
@@ -13,6 +13,7 @@ export function goalStatusText(goal: Goal, current: PeriodId): string {
   const s = goalStatus(goal, current);
   if (s.kind === 'reached') return it.goals.statusReached;
   if (s.kind === 'overdue') return it.goals.statusOverdue(it.goals.month(goal.dueMonth));
+  if (s.kind === 'manual') return it.goals.statusManual(formatEuro(missing(goal)));
   if (s.months === 0) return it.goals.statusLast(formatEuro(s.quota));
   return it.goals.statusSaving(formatEuro(s.quota), it.goals.month(goal.dueMonth));
 }

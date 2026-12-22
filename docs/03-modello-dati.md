@@ -350,3 +350,5 @@ Campi opzionali, nessuna migrazione: `Bill.unpaid?: PeriodId[]` (mensili: mesi c
 ## Pocket Obiettivi (R34)
 
 Nessuna Pocket in `pots`: il saldo è `Σ Goal.saved` degli aperti. Campi opzionali, nessuna migrazione: `Transaction.goalId` (con `potId: 'goals'`), `PotEvent.goalId` (movimenti di un obiettivo, `potId` `'goals'` o `'savings'`), `Settings.goalsToSplit` (assente = da controllare all'avvio, > 0 = da chiedere, 0 = deciso). Id riservato: `'goals'`.
+
+`Goal.saving?: boolean` (R35): accantona ogni mese; assente = `true`, nessuna migrazione.

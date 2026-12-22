@@ -56,16 +56,29 @@ export function suggestedQuota(goal: Pick<Goal, 'target' | 'saved' | 'dueMonth'>
   return Math.min(left, Math.ceil(left / months / 100) * 100);
 }
 
+/** R35 · Quota del mese `period` come per le spese fisse: 0 se l'obiettivo non accantona (ci metti soldi solo a mano). */
+export function monthlyQuota(goal: Pick<Goal, 'target' | 'saved' | 'dueMonth' | 'saving'>, period: PeriodId): Cents {
+  return goal.saving === false ? 0 : suggestedQuota(goal, period);
+}
+
+/** R35 · Il giroconto verso la Pocket Obiettivi nel mese `period`: la somma delle quote degli obiettivi aperti. */
+export function monthlyTransfer(goals: readonly Pick<Goal, 'target' | 'saved' | 'dueMonth' | 'saving' | 'doneAt'>[], period: PeriodId): Cents {
+  return goals.reduce((s, g) => (g.doneAt === null ? s + monthlyQuota(g, period) : s), 0);
+}
+
 export type GoalStatus =
   | { kind: 'reached' }
   | { kind: 'overdue' }
+  /** non accantona: soldi solo a mano */
+  | { kind: 'manual' }
   /** `quota` al mese dal mese dopo quello aperto fino a dueMonth */
   | { kind: 'saving'; quota: Cents; months: number };
 
 /** Stato con `current` = il mese aperto (null se nessuno: si guarda il mese di oggi). */
-export function goalStatus(goal: Pick<Goal, 'target' | 'saved' | 'dueMonth'>, current: PeriodId): GoalStatus {
+export function goalStatus(goal: Pick<Goal, 'target' | 'saved' | 'dueMonth' | 'saving'>, current: PeriodId): GoalStatus {
   if (goal.saved >= goal.target) return { kind: 'reached' };
   if (current > goal.dueMonth) return { kind: 'overdue' };
+  if (goal.saving === false) return { kind: 'manual' };
   const next = nextMonthId(current);
   const months = monthsLeft(goal.dueMonth, next);
   // scade proprio nel mese aperto: quello che manca va messo adesso
