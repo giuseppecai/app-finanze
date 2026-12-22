@@ -758,7 +758,7 @@
 .hero-foot--stack { flex-direction: column; align-items: flex-start; gap: 4px; }
 .hero-foot .is-warn { color: #F3B89E; }
 
-/* R29 · Buste come stime: un'unica card, barra che si riempie con lo speso, tacca = punto del mese */
+/* R29 · Buste come stime: un'unica card, barra che si riempie con lo speso,  */
 .hero-amount__of { margin-left: 10px; font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--text-on-ink-muted); }
 .hero-over { margin: 2px 0 0; font-size: 14px; color: #F3B89E; }
 .hero-foot .hero-link--take { margin-left: auto; padding: 0; border: none; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--link-on-ink); cursor: pointer; }
@@ -776,10 +776,8 @@
 .est-bar { position: relative; flex: 1; display: block; height: 8px; border-radius: 4px; background: var(--track); }
 .est-over { flex: none; font-size: 12.5px; font-weight: 600; color: var(--state-over-text); white-space: nowrap; }
 .est-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--state-ok); transition: width 250ms var(--ease-out); }
-.est-bar > u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); opacity: .45; }
 .est.is-over .est-bar > i { background: var(--state-over); }
 .est.is-over .est-amt { color: var(--state-over-text); }
-.est-legend { margin: 8px 4px 0; font-size: 12.5px; color: var(--text-muted); }
 
 /* Spese fisse da pagare (Home) */
 .due-list { list-style: none; margin: 0; padding: 0; }

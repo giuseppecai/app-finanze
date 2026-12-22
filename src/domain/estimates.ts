@@ -48,7 +48,7 @@ export function monthOverview(rows: readonly EstimateRow[]): MonthOverview {
   return { spent, estimate, over, overTotal: Math.max(0, spent - estimate) };
 }
 
-/** Dove siamo nel mese: giorno N di M, e la frazione per la tacca sulle barre. */
+/** Dove siamo nel mese: giorno N di M, e la frazione del mese già passata. */
 export function monthProgress(period: Pick<Period, 'calendarStart' | 'calendarEnd'>, today: ISODate): { day: number; days: number; fraction: number } {
   const days = diffDays(period.calendarStart, period.calendarEnd) + 1;
   const day = Math.min(days, Math.max(1, diffDays(period.calendarStart, today) + 1));

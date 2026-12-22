@@ -229,6 +229,7 @@ function buildDemoDataRaw(): DataSet {
       onboardingDone: true,
       lastBackupAt: '2026-11-10T20:00:00.000Z',
       backupSnoozedUntil: null,
+      goalsToSplit: 0,
     },
     envelopes: demoEnvelopes(),
     periods: demoPeriods(),
@@ -254,7 +255,7 @@ function buildDemoDataRaw(): DataSet {
       },
     ],
     bills: demoBills(),
-    // R27: un obiettivo di esempio, € 80 entro marzo con € 20 già prenotati nei Risparmi
+    // R27: un obiettivo di esempio, € 80 entro marzo con € 20 già nella Pocket Obiettivi
     goals: [
       { id: 'goal-videogioco', name: 'Videogioco', icon: 'gamepad-2', target: eur(80), dueMonth: '2027-03', saved: eur(20), createdAt: '2026-11-10T18:00:00.000Z', doneAt: null },
     ],

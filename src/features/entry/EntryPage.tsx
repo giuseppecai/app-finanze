@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  useBills, useCurrentPeriod, useEnvelopeColors, useEnvelopes, useLoans, usePeople, usePeriods, usePeriodTransactions, usePots, useSettings, useTransaction,
+  useBills, useCurrentPeriod, useEnvelopeColors, useEnvelopes, useGoals, useLoans, usePeople, usePeriods, usePeriodTransactions, usePots, useSettings, useTransaction,
   useTransactionsSince,
 } from '../../app/data';
 import { routes } from '../../app/routes';
@@ -25,9 +25,10 @@ import { summarizePeriod } from '../../domain/envelopes';
 import { colorVars } from '../../domain/envelopeColor';
 import { balanceWith } from '../../domain/loans';
 import { formatEuro, KEYPAD_MAX_CENTS, keypadCents, keypadDisplay, keypadText } from '../../domain/money';
+import { GOALS_POT, openGoals } from '../../domain/goals';
 import { entryFeedback } from '../../domain/movements';
 import { potDeltaOf, potLines, refundPots, type PotLine } from '../../domain/pots';
-import type { Card, Cents, Envelope, ISODate, Loan, LoanDirection, Period, Person, Settings, Transaction } from '../../domain/types';
+import type { Card, Cents, Envelope, Goal, ISODate, Loan, LoanDirection, Period, Person, Settings, Transaction } from '../../domain/types';
 import { it } from '../../i18n/it';
 import { BillTxEdit } from './BillTxEdit';
 import { LoanEntryEdit } from './LoanEntryEdit';
@@ -50,12 +51,13 @@ export function EntryPage() {
   const loans = useLoans();
   const bills = useBills();
   const pots = usePots();
+  const goals = useGoals();
   const now = today();
   const recent = useTransactionsSince(addDays(now, -60));
   const periodId = editing ? editing.periodId : current?.id;
   const periodTxs = usePeriodTransactions(periodId);
 
-  if (editing === undefined || current === undefined || !periods || !envelopes || !settings || !recent || !periodTxs || !people || !loans || !bills || !pots) {
+  if (editing === undefined || current === undefined || !periods || !envelopes || !settings || !recent || !periodTxs || !people || !loans || !bills || !pots || !goals) {
     return null;
   }
   if (editId && editing === null) return <Message text={it.entry.notFound} />;
@@ -83,6 +85,8 @@ export function EntryPage() {
       people={people}
       loans={loans}
       pots={refundPots(potLines(pots, settings.monthlyItems))}
+      // aperti, più quello del rimborso che sto modificando anche se nel frattempo è comprato
+      goals={[...openGoals(goals), ...goals.filter((g) => g.doneAt !== null && g.id === editing?.goalId)]}
       today={now}
       params={params}
     />
@@ -112,6 +116,8 @@ type FormProps = {
   loans: Loan[];
   /** Pocket dove può andare un rimborso (R4) */
   pots: PotLine[];
+  /** obiettivi dove può andare un rimborso (R34) */
+  goals: Goal[];
   today: ISODate;
   params: URLSearchParams;
 };
@@ -123,7 +129,7 @@ function initialAmount(params: URLSearchParams): Cents {
   return Number(raw);
 }
 
-function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs, people, loans, pots, today: now, params }: FormProps) {
+function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs, people, loans, pots, goals, today: now, params }: FormProps) {
   const close = useCloseScreen();
   const [ask, confirmSheet] = useConfirmSheet();
   const colors = useEnvelopeColors();
@@ -140,8 +146,9 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
     () => editing?.envelopeId ?? preselectedEnvelope(sorted, settings.lastEnvelopeId)?.id ?? null,
   );
   /** R4: il rimborso va in una busta o in una Pocket (un regalo da mettere da parte) */
-  const [refundTo, setRefundTo] = useState<'envelope' | 'pot'>(() => (editing?.potId ? 'pot' : 'envelope'));
-  const [potId, setPotId] = useState<string | null>(() => editing?.potId ?? pots[0]?.id ?? null);
+  const [refundTo, setRefundTo] = useState<'envelope' | 'pot' | 'goal'>(() => (editing?.goalId ? 'goal' : editing?.potId ? 'pot' : 'envelope'));
+  const [goalId, setGoalId] = useState<string | null>(() => editing?.goalId ?? goals[0]?.id ?? null);
+  const [potId, setPotId] = useState<string | null>(() => (editing?.goalId ? null : editing?.potId) ?? pots[0]?.id ?? null);
   const [personId, setPersonId] = useState<string | null>(() => params.get('persona'));
   const [direction, setDirection] = useState<LoanDirection>('lent');
   const [note, setNote] = useState(() => editing?.note ?? params.get('nota') ?? '');
@@ -170,8 +177,11 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
 
   const isIncome = type === 'income';
   const isLoan = type === 'loan';
-  const toPot = type === 'refund' && refundTo === 'pot';
-  const pot = toPot ? pots.find((p) => p.id === potId) ?? null : null;
+  const toGoal = type === 'refund' && refundTo === 'goal';
+  /** in una Pocket: una qualsiasi, o quella degli Obiettivi */
+  const toPot = toGoal || (type === 'refund' && refundTo === 'pot');
+  const goalLines: PotLine[] = goals.map((g) => ({ id: g.id, name: g.name, balance: g.saved }));
+  const pot = !toPot ? null : (toGoal ? goalLines.find((g) => g.id === goalId) : pots.find((p) => p.id === potId)) ?? null;
   const envelope = envelopes.find((e) => e.id === envelopeId) ?? null;
   const person = people.find((p) => p.id === personId) ?? null;
   const pickerEnvelopes = envelope && !sorted.some((e) => e.id === envelope.id) ? [...sorted, envelope] : sorted;
@@ -198,7 +208,7 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
     if (pot) {
       // Saldo della Pocket senza il movimento che sto modificando.
       const old = editing ? potDeltaOf(editing) : null;
-      const before = pot.balance - (old && old.potId === pot.id ? old.delta : 0);
+      const before = pot.balance - (old && (toGoal ? editing?.goalId : old.potId) === pot.id ? old.delta : 0);
       feedback = { text: it.entry.feedbackPot(pot.name, formatEuro(before + amount, { decimals: 'always' })), tone: 'accent' };
     }
   } else if (!isIncome && !isLoan && envelope) {
@@ -221,6 +231,7 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
     };
   });
   const potChips: ChipItem[] = pots.map((p) => ({ id: p.id, initial: initialOf(p.name), title: p.name, sub: formatEuro(p.balance), fill: null }));
+  const goalChips: ChipItem[] = goalLines.map((g) => ({ id: g.id, initial: initialOf(g.name), title: g.name, sub: formatEuro(g.balance), fill: null }));
   // Il colore della busta scelta tinge cursore, pillola dell'effetto e Salva; prestiti e Pocket restano viola.
   const look = !isLoan && !toPot && envelope ? (colorVars(colors.get(envelope.id)) as CSSProperties) : undefined;
   const [whole, decimals] = keypadDisplay(amountInput).split(',');
@@ -252,7 +263,8 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
       } else {
         const t = type as 'expense' | 'refund' | 'income';
         const fields = {
-          type: t, amount, envelopeId: isIncome || toPot ? null : envelopeId, potId: toPot ? potId : null,
+          type: t, amount, envelopeId: isIncome || toPot ? null : envelopeId, potId: toGoal ? GOALS_POT : toPot ? potId : null,
+          goalId: toGoal ? goalId : null,
           note: note.trim(), date, impulse: t === 'expense' && impulse,
         };
         if (editing) {
@@ -348,17 +360,19 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
       ) : !isIncome ? (
         <div className="entry__section">
           <div className="entry__head">
-            <h2 className="entry__label">{toPot ? it.entry.whichPot : type === 'refund' ? it.entry.whereBack : it.entry.whichEnvelope}</h2>
+            <h2 className="entry__label">{toGoal ? it.entry.whichGoal : toPot ? it.entry.whichPot : type === 'refund' ? it.entry.whereBack : it.entry.whichEnvelope}</h2>
             {type === 'refund' && pots.length > 0 ? (
               <MiniToggle
                 label={it.entry.refundTo}
-                options={[{ value: 'envelope', label: it.entry.refundToEnvelope }, { value: 'pot', label: it.entry.refundToPot }]}
+                options={[{ value: 'envelope', label: it.entry.refundToEnvelope }, { value: 'pot', label: it.entry.refundToPot }, ...(goals.length > 0 ? [{ value: 'goal' as const, label: it.entry.refundToGoal }] : [])]}
                 value={refundTo}
                 onChange={setRefundTo}
               />
             ) : null}
           </div>
-          {toPot
+          {toGoal
+            ? <ChipRow label={it.entry.whichGoal} items={goalChips} value={goalId} onChange={setGoalId} />
+            : toPot
             ? <ChipRow label={it.entry.potLabel} items={potChips} value={potId} onChange={setPotId} />
             : <ChipRow label={it.entry.envelopeLabel} items={envelopeChips} value={envelopeId} onChange={setEnvelopeId} />}
         </div>

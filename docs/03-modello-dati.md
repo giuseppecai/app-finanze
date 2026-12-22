@@ -346,3 +346,7 @@ interface Settings {
 ## Bollette arretrate (R33)
 
 Campi opzionali, nessuna migrazione: `Bill.unpaid?: PeriodId[]` (mensili: mesi chiusi senza registrarla) e `Transaction.billPeriod?: PeriodId` (il mese della bolletta; assente = `periodId`).
+
+## Pocket Obiettivi (R34)
+
+Nessuna Pocket in `pots`: il saldo è `Σ Goal.saved` degli aperti. Campi opzionali, nessuna migrazione: `Transaction.goalId` (con `potId: 'goals'`), `PotEvent.goalId` (movimenti di un obiettivo, `potId` `'goals'` o `'savings'`), `Settings.goalsToSplit` (assente = da controllare all'avvio, > 0 = da chiedere, 0 = deciso). Id riservato: `'goals'`.

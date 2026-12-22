@@ -2,7 +2,7 @@
 import { setToday, today } from '../domain/clock';
 import { db, devToday, isDemo } from './database';
 import { replaceAll } from './dataset';
-import { newId, runRecurringCharges } from './repositories';
+import { checkGoalsToSplit, newId, runRecurringCharges } from './repositories';
 import { buildSeed } from './seed';
 import type { FinanzeDB } from './schema';
 
@@ -38,6 +38,7 @@ export async function initDatabase(): Promise<void> {
     if (devToday) setToday(devToday);
     await seedIfEmpty(db);
   }
+  await checkGoalsToSplit(db);
   await runRecurringCharges(db, today());
 }
 

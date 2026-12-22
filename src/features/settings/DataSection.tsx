@@ -9,7 +9,7 @@ import { IconTrash, IconChevronRight, IconDownload, IconPlus, IconUpload } from 
 import { BackupError, backupFileName, buildBackup, parseBackup } from '../../db/backup';
 import { db } from '../../db/database';
 import { readAll, replaceAll } from '../../db/dataset';
-import { addPot, newId, removePot, renamePot, saveMonthlyItem, setCardReserve, setPotBalances, updateSettings, setPotIcon } from '../../db/repositories';
+import { checkGoalsToSplit, addPot, newId, removePot, renamePot, saveMonthlyItem, setCardReserve, setPotBalances, updateSettings, setPotIcon } from '../../db/repositories';
 import { nowISO, today } from '../../domain/clock';
 import { formatShortDate, localISODate } from '../../domain/dates';
 import { formatEuro, parseEuro, amountText } from '../../domain/money';
@@ -322,6 +322,7 @@ export function BackupGroup({ settings }: { settings: Settings }) {
     if (!pending) return;
     try {
       await replaceAll(db, pending.backup.data);
+      await checkGoalsToSplit(db); // backup di prima di R34
       setMessage(it.settings.imported);
     } catch (e) {
       console.error(e);

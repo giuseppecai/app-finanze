@@ -3,8 +3,8 @@ import { Link, Navigate } from 'react-router-dom';
 import { useBills, useCurrentPeriod, useEnvelopeColors, useEnvelopes, useGoals, useLoans, usePeriods, usePeriodTransactions, usePotEvents, usePots, useRecurring, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
 import { EstimateRow } from '../../components/EstimateRow';
-import { GoalRow } from '../../components/GoalRow';
-import { IconCalendar, IconChevronRight, IconPlus } from '../../components/icons';
+import { SplitGoalsCard } from '../../components/SplitGoalsCard';
+import { IconCalendar, IconChevronRight } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { useCountUp } from '../../components/motion';
 import { PotSheet, type PotTarget } from '../../components/PotSheet';
@@ -13,10 +13,10 @@ import { billsToRegister, unpaidMonths } from '../../domain/bills';
 import { today } from '../../domain/clock';
 import { formatShortRange, parseISODate } from '../../domain/dates';
 import { estimateRows, monthOverview, monthProgress, potFlows, savingsWithLoans, suggestedTake } from '../../domain/estimates';
-import { openGoals } from '../../domain/goals';
+import { GOALS_POT, openGoals, reservedTotal } from '../../domain/goals';
 import { totalDebt, totalOwed } from '../../domain/loans';
 import { formatEuro } from '../../domain/money';
-import { calendarPeriodFor, daysUntilSalary, isTimeToClose } from '../../domain/periods';
+import { daysUntilSalary, isTimeToClose } from '../../domain/periods';
 import { potLines, type PotLine } from '../../domain/pots';
 import { recurringRows } from '../../domain/recurring';
 import { symbolFor } from '../../domain/symbols';
@@ -71,8 +71,8 @@ export function HomePage() {
         />
       ) : <NoPeriod />}
       {period ? <DueSection period={period} recurring={recurring} bills={bills} txs={txs} now={now} /> : null}
-      <GoalsSection goals={goals} current={period?.id ?? calendarPeriodFor(now, settings.periodStartDay).id} />
-      <PotsSection lines={lines} events={events} period={period} loansOwed={owed} debtsOwed={totalDebt(loans)} onOpen={openPot} noteOf={nowNote} shownOf={shownOf} />
+      <SplitGoalsCard settings={settings} />
+      <PotsSection lines={lines} goals={goals} events={events} period={period} loansOwed={owed} debtsOwed={totalDebt(loans)} onOpen={openPot} noteOf={nowNote} shownOf={shownOf} />
       <PotSheet target={pot} onClose={() => setPot(null)} from={period?.calendarStart ?? null} to={period?.calendarEnd ?? null} />
     </>
   );
@@ -114,7 +114,6 @@ function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; env
         </p>
         <span className={overview.spent > overview.estimate ? 'hero-bar is-over' : 'hero-bar'} aria-hidden="true">
           <i style={{ width: `${overview.estimate > 0 ? Math.min(100, (spentShown / overview.estimate) * 100) : 0}%` }} />
-          <u style={{ left: `${Math.min(100, progress.fraction * 100)}%` }} />
         </span>
         <p className={overview.over.length > 0 ? 'hero-over' : 'hero-text'}>
           {overview.overTotal > 0
@@ -146,9 +145,8 @@ function CurrentPeriod({ period, envelopes, txs, onTake }: { period: Period; env
       <section className="sec" aria-labelledby="envelopes-title">
         <SectionHead id="envelopes-title" title={it.home.envelopes} tag={it.est.tag} />
         <ul className="est-list">
-          {rows.map((r) => <EstimateRow key={r.envelope.id} row={r} pace={progress.fraction} to={envelopeLink(r.envelope)} color={colors.get(r.envelope.id)} />)}
+          {rows.map((r) => <EstimateRow key={r.envelope.id} row={r} to={envelopeLink(r.envelope)} color={colors.get(r.envelope.id)} />)}
         </ul>
-        <p className="est-legend">{it.est.legend}</p>
       </section>
     </>
   );
@@ -194,44 +192,18 @@ function DueSection({ period, recurring, bills, txs, now }: { period: Period; re
   );
 }
 
-/** R31 · Obiettivi: cose da comprare, ognuna con quanto hai messo da parte. */
-function GoalsSection({ goals, current }: { goals: Goal[]; current: string }) {
-  const active = openGoals(goals);
-  return (
-    <section className="sec" aria-labelledby="goals-title">
-      <SectionHead id="goals-title" title={it.goals.title} />
-      {active.length > 0 ? (
-        <>
-          <ul className="goal-card">
-            {active.map((g) => (
-              <li key={g.id}><GoalRow goal={g} current={current} to={`${routes.goals}?obiettivo=${encodeURIComponent(g.id)}`} /></li>
-            ))}
-          </ul>
-          <Link to={`${routes.goals}?nuovo=1`} className="goal-add goal-add--compact">
-            <IconPlus size={18} />{it.goals.newGoal}
-          </Link>
-        </>
-      ) : (
-        <Link to={`${routes.goals}?nuovo=1`} className="goal-add">
-          <Tile symbol="plus" tone="goal" />
-          <span className="goal-add__text">
-            <span className="goal-add__title">{it.goals.emptyTitle}</span>
-            <span className="goal-add__detail">{it.goals.emptyDetail}</span>
-          </span>
-        </Link>
-      )}
-    </section>
-  );
-}
-
 /** R30 · Pocket: saldo e, sotto, quanto è entrato e uscito nel mese. Tocco → Metti / Prendi / Correggi. */
-function PotsSection({ lines, events, period, loansOwed, debtsOwed, onOpen, noteOf, shownOf }: {
-  lines: PotLine[]; events: PotEvent[]; period: Period | null; loansOwed: number; debtsOwed: number; onOpen: (l: PotLine) => void;
+function PotsSection({ lines, goals, events, period, loansOwed, debtsOwed, onOpen, noteOf, shownOf }: {
+  lines: PotLine[]; goals: Goal[]; events: PotEvent[]; period: Period | null; loansOwed: number; debtsOwed: number; onOpen: (l: PotLine) => void;
   noteOf: (l: PotLine) => string | undefined;
   /** importo grande della riga (Risparmi: con i prestiti da riavere, R31) */
   shownOf: (l: PotLine) => number;
 }) {
-  const total = lines.reduce((s, l) => s + shownOf(l), 0);
+  // R34: la Pocket Obiettivi, subito dopo i Risparmi: il saldo è la somma degli obiettivi aperti.
+  const goalsLine: PotLine = { id: GOALS_POT, name: it.goals.title, balance: reservedTotal(goals), icon: 'target' };
+  const rows = [...lines.slice(0, 1), goalsLine, ...lines.slice(1)];
+  const open = openGoals(goals).length;
+  const total = rows.reduce((s, l) => s + shownOf(l), 0);
   const month = period?.name.toLowerCase() ?? '';
   return (
     <section className="sec" aria-labelledby="pots-title">
@@ -240,15 +212,16 @@ function PotsSection({ lines, events, period, loansOwed, debtsOwed, onOpen, note
         <span className="sec-total">{formatEuro(total)}</span>
       </div>
       <ul className="card pot-list">
-        {lines.map((l) => {
+        {rows.map((l) => {
           const f = period ? potFlows(events, l.id, period.calendarStart, period.calendarEnd) : { in: 0, out: 0 };
           const flows = [f.in > 0 ? `+ ${formatEuro(f.in)}` : null, f.out > 0 ? `− ${formatEuro(f.out)}` : null].filter(Boolean).join(' ');
           const body = (
             <>
-              <Tile symbol={symbolFor(l)} tone={l.id === 'savings' ? 'save-1' : l.id === 'bills' ? 'committed' : 'save-2'} />
+              <Tile symbol={l.id === GOALS_POT ? 'target' : symbolFor(l)} tone={l.id === 'savings' ? 'save-1' : l.id === 'bills' ? 'committed' : l.id === GOALS_POT ? 'goal' : 'save-2'} />
               <span className="pot-row__text">
                 <span className="pot-row__name">{l.name}</span>
                 {noteOf(l) ? <span className="pot-row__now">{noteOf(l)}</span> : null}
+                {l.id === GOALS_POT ? <span className="pot-row__detail">{it.goals.count(open)}</span> : null}
                 {l.id === 'bills' ? <span className="pot-row__detail">{it.pot.billsDetail}</span> : flows ? <span className="pot-row__detail">{`${month}: ${flows}`}</span> : null}
               </span>
               <span className={shownOf(l) < 0 ? 'pot-row__amt is-over' : 'pot-row__amt'}>{formatEuro(shownOf(l))}</span>
@@ -257,7 +230,9 @@ function PotsSection({ lines, events, period, loansOwed, debtsOwed, onOpen, note
           );
           return (
             <li key={l.id}>
-              {l.id === 'bills'
+              {l.id === GOALS_POT
+                ? <Link to={routes.goals} className="pot-row">{body}</Link>
+                : l.id === 'bills'
                 ? <Link to={routes.bills} className="pot-row">{body}</Link>
                 : <button type="button" className="pot-row" onClick={() => onOpen(l)} aria-label={it.pot.rowLabel(l.name, formatEuro(l.balance))}>{body}</button>}
             </li>

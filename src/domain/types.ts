@@ -28,6 +28,8 @@ export interface Settings {
   fixedReviewedAt?: ISODate | null;
   /** R25: busta → id del periodo chiuso in cui si è scelto "Tieni il tetto" */
   capKept?: Record<string, PeriodId>;
+  /** R34: soldi degli obiettivi di prima, da chiedere se stanno ancora nei Risparmi; 0 = già deciso, assente = da controllare */
+  goalsToSplit?: Cents;
 }
 
 /** Conto fuori da Revolut: ci arriva lo stipendio e/o da lì escono dei pagamenti fissi (affitto, rata). */
@@ -145,6 +147,8 @@ export interface Transaction {
   impulse?: boolean;
   /** R4: rimborso messo in una Pocket (regalo, soldi da mettere da parte) invece che in una busta */
   potId?: string | null;
+  /** R34: rimborso in un obiettivo (con `potId` = 'goals') */
+  goalId?: string | null;
   createdAt: string;
 }
 
@@ -237,7 +241,7 @@ export interface Goal {
   target: Cents;
   /** il mese entro cui (id del periodo, 'YYYY-MM') */
   dueMonth: PeriodId;
-  /** quanto è già prenotato nei Risparmi */
+  /** quanto c'è dentro: la somma degli obiettivi aperti è il saldo della Pocket Obiettivi (R34) */
   saved: Cents;
   createdAt: string;
   /** comprato (o chiuso): da qui è tra i completati */
@@ -266,6 +270,8 @@ export interface PotEvent {
   amount: Cents;
   /** solo per Prendi: "per il Budget del mese" (proposto), "per una spesa", altro */
   reason?: PotEventReason;
+  /** R34: movimento di un obiettivo (sulla Pocket Obiettivi, o su Risparmi se i soldi vengono da lì): non si annulla da solo */
+  goalId?: string;
   note: string;
   createdAt: string;
 }

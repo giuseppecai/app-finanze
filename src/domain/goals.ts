@@ -1,6 +1,17 @@
-// R27 · Obiettivi: parti dei Risparmi prenotate per una cosa da comprare entro un mese.
+// R27/R34 · Obiettivi: cose da comprare entro un mese. I soldi stanno nella Pocket Obiettivi, separata dai Risparmi:
+// il suo saldo non si salva, è la somma degli obiettivi aperti.
 import { monthsBetween, nextMonthId } from './dates';
+import type { ItemQuota } from './opening';
 import type { Cents, Goal, PeriodId } from './types';
+
+/** Id della Pocket Obiettivi nei movimenti, nelle quote e nei PotEvent (non esiste tra i salvadanai). */
+export const GOALS_POT = 'goals';
+
+/** R34 · Le quote degli obiettivi come una sola voce di "Inizia il mese": un giroconto verso la Pocket Obiettivi. */
+export function goalsQuotaItem(goals: readonly Pick<Goal, 'id' | 'doneAt'>[], quotas: Readonly<Record<string, Cents>>, name: string): ItemQuota[] {
+  const amount = goals.reduce((s, g) => (g.doneAt === null ? s + (quotas[g.id] ?? 0) : s), 0);
+  return amount > 0 ? [{ item: { id: GOALS_POT, name, kind: 'pot' }, amount }] : [];
+}
 
 /** Obiettivi ancora aperti (non comprati), dal più vicino alla scadenza. */
 export function openGoals<G extends Pick<Goal, 'doneAt' | 'dueMonth' | 'createdAt'>>(goals: readonly G[]): G[] {
@@ -14,7 +25,7 @@ export function doneGoals<G extends Pick<Goal, 'doneAt'>>(goals: readonly G[]): 
   return goals.filter((g) => g.doneAt !== null).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''));
 }
 
-/** prenotati = Σ saved degli obiettivi aperti */
+/** Saldo della Pocket Obiettivi = Σ saved degli obiettivi aperti */
 export function reservedTotal(goals: readonly Pick<Goal, 'saved' | 'doneAt'>[]): Cents {
   return goals.reduce((s, g) => (g.doneAt === null ? s + g.saved : s), 0);
 }
@@ -70,7 +81,7 @@ export function goalProgress(goal: Pick<Goal, 'target' | 'saved'>): number {
 
 export type GoalMoveError = 'invalidAmount' | 'notEnoughFree' | 'notEnoughSaved';
 
-/** Aggiungi (da Risparmi liberi) o togli (torna libero): il nuovo `saved`, o l'errore. */
+/** Metti o Prendi: il nuovo `saved`, o l'errore. `free` = quanto si può mettere (il saldo dei Risparmi, se vengono da lì). */
 export function moveGoalMoney(
   goal: Pick<Goal, 'saved'>,
   amount: Cents,
@@ -87,15 +98,12 @@ export function moveGoalMoney(
 }
 
 /**
- * "L'ho comprato" a `price`: Risparmi scende di `price`; quello che supera `saved` esce dai liberi,
- * quello che avanza torna libero. `fromFree` = la parte presa dai Risparmi liberi (0 se è costato meno).
+ * R34 · "L'ho comprato" a `price`: si paga con i soldi dell'obiettivo. Quello che avanza va nei Risparmi,
+ * quello che manca lo metti dal Budget del mese.
  */
-export function planPurchase(goal: Pick<Goal, 'saved'>, price: Cents): { savingsDelta: Cents; fromFree: Cents; backToFree: Cents } {
-  return {
-    savingsDelta: -price,
-    fromFree: Math.max(0, price - goal.saved),
-    backToFree: Math.max(0, goal.saved - price),
-  };
+export function planPurchase(goal: Pick<Goal, 'saved'>, price: Cents): { fromGoal: Cents; toSavings: Cents; fromBudget: Cents } {
+  const saved = Math.max(0, goal.saved);
+  return { fromGoal: Math.min(saved, price), toSavings: Math.max(0, saved - price), fromBudget: Math.max(0, price - saved) };
 }
 
 export type GoalInputError = 'name' | 'target' | 'dueMonth';

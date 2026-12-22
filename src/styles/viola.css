@@ -59,14 +59,13 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .hero .pill-btn { background: rgba(255, 255, 255, .16); }
 .hero-foot .is-warn, .hero-unassigned.is-over { color: #FFD0B8; }
 
-/* barra della card principale: binario viola scuro, riempimento lime, tacca bianca */
+/* barra della card principale: binario viola scuro, riempimento lime */
 .hero-bar { position: relative; display: block; height: 10px; border-radius: 999px; background: var(--track-on-ink); }
 .hero-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--spark); transition: width 250ms var(--ease-out); }
-.hero-bar > u { position: absolute; top: -3px; width: 2px; height: 16px; margin-left: -1px; border-radius: 1px; background: #fff; }
 .hero-bar.is-over > i { background: #FFB08A; }
 
 /* ── Riga della busta (EnvelopeRow) ───────────────────────── */
-.est-list, .env-list { border-radius: var(--r-card); padding: 2px 16px; }
+.est-list, .env-list { border-radius: var(--r-card); padding: 2px 16px; grid-template-columns: minmax(0, 1fr); }
 .est-list > li + li::before { left: 0; }
 .est { --busta: var(--state-ok); --busta-soft: var(--tile-spend-bg); --busta-text: var(--tile-spend-fg);
   align-items: flex-start; min-height: 64px; margin: 0 -16px; padding: 12px 16px; }
@@ -76,11 +75,9 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .est-of { font-family: var(--font); font-size: 12px; font-weight: 400; }
 .est-bar { height: var(--bar-h); border-radius: 999px; }
 .est-bar > i { border-radius: 999px; background: var(--busta); }
-.est-bar > u { top: -3px; bottom: auto; height: 14px; background: var(--state-notch); opacity: 1; }
 .est-over { font-size: 12px; }
 .est.is-over .est-bar > i { background: var(--state-over); }
 .est.is-over .est-amt { color: var(--state-over-text); }
-.est-legend { margin: 10px 4px 0; font-size: 12px; line-height: 1.45; }
 
 /* ── Tile ─────────────────────────────────────────────────── */
 .tile { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); }
@@ -105,6 +102,7 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 
 /* Spese fisse da pagare (Home): DateTile */
 .due-row { grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 64px; padding: 8px 16px; }
+.due-row.start-move { grid-template-columns: minmax(0, 1fr) auto; }
 .due-date { width: 40px; height: 40px; border-radius: 12px; background: var(--bg); color: var(--text-muted); font-size: 10px; font-weight: 600; text-transform: uppercase; }
 .due-date b { font-size: 15px; font-weight: 700; }
 .due-name { font-size: var(--fs-body); font-weight: 600; }
@@ -433,7 +431,7 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .cats .cat-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* consiglio (TipCard): lampadina ambra */
 .insight { padding: 16px; border-radius: var(--r-card); }
-.insight > .tile { background: var(--state-low-soft); color: var(--state-low-text); }
+.insight > .tile:not(.tile--goal) { background: var(--state-low-soft); color: var(--state-low-text); }
 .insight__title { font-size: 15px; font-weight: 600; }
 .insight__text { font-size: 13px; }
 .insight__action { min-height: 44px; }

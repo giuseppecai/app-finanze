@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useBills, useCurrentPeriod, useEnvelopes, usePeriodTransactions, usePeriods, usePots, useRecurring, useSettings } from '../../app/data';
+import { useBills, useCurrentPeriod, useEnvelopes, useGoals, usePeriodTransactions, usePeriods, usePots, useRecurring, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
 import { AmountField } from '../../components/AmountField';
 import { IconChevronRight } from '../../components/icons';
@@ -16,6 +16,7 @@ import { today } from '../../domain/clock';
 import { formatLongRange } from '../../domain/dates';
 import { netSpent } from '../../domain/envelopes';
 import { openingSavings } from '../../domain/estimates';
+import { goalsQuotaItem, missing, openGoals, suggestedQuota } from '../../domain/goals';
 import { amountText, formatEuro, parseEuro } from '../../domain/money';
 import { transferChecklist, type ChecklistItem } from '../../domain/monthEnd';
 import { activeEnvelopes, itemQuotas, planOpening, withCaps } from '../../domain/opening';
@@ -39,12 +40,15 @@ export function OpeningPage() {
   const txs = usePeriodTransactions(current?.id ?? null);
   const bills = useBills();
   const pots = usePots();
+  const goals = useGoals();
+  /** R34: quanto metti in ogni obiettivo (assente = la cifra proposta) */
+  const [goalAmounts, setGoalAmounts] = useState<Record<string, Cents>>({});
   const [salaryText, setSalaryText] = useState('');
   const [caps, setCaps] = useState<Record<string, Cents> | null>(null);
   const [quotaTexts, setQuotaTexts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (current === undefined || !periods || !envelopes || !settings || !recurring || !txs || !bills || !pots) return null;
+  if (current === undefined || !periods || !envelopes || !settings || !recurring || !txs || !bills || !pots || !goals) return null;
   // C'è un mese aperto: prima "Com'è andata".
   if (current && params.get('chiuso') !== '1') return <Navigate to={routes.closing} replace />;
 
@@ -73,16 +77,20 @@ export function OpeningPage() {
     return parseEuro(t) ?? fallback;
   };
   const quotaInvalid = Object.values(quotaTexts).some((t) => t.trim() !== '' && parseEuro(t) === null);
+  const goalList = openGoals(goals);
+  const goalQuotas = Object.fromEntries(goalList.map((g) => [g.id, goalAmounts[g.id] ?? suggestedQuota(g, target.id)]));
+  const goalItem = goalsQuotaItem(goals, goalQuotas, it.goals.title);
+  const goalTotal = goalItem.reduce((s, q) => s + q.amount, 0);
   const quotas = itemQuotas(settings.monthlyItems).map((q) => (q.item.kind === 'pot' ? { ...q, amount: quotaOf(q.item.id, q.amount) } : q));
   const payments = quotas.filter((q) => q.item.kind === 'payment').reduce((s, q) => s + q.amount, 0);
   const potQuotas = quotas.filter((q) => q.item.kind === 'pot');
   const potTotal = potQuotas.reduce((s, q) => s + q.amount, 0);
   const fixed = billsInfo.amount + payments + otherRecurring;
   const estimates = Object.values(capsNow).reduce((s, c) => s + c, 0);
-  const toSavings = openingSavings(salary ?? 0, fixed, estimates, potTotal);
+  const toSavings = openingSavings(salary ?? 0, fixed, estimates, potTotal + goalTotal);
 
   // Giroconti da fare su Revolut: solo da leggere.
-  const opening = planOpening(salary ?? 0, withCaps(envelopes, capsNow), quotas, billsInfo.amount, otherRecurring);
+  const opening = planOpening(salary ?? 0, withCaps(envelopes, capsNow), [...quotas, ...goalItem], billsInfo.amount, otherRecurring);
   const salaryAccount = salaryAccountPlan(settings, salary ?? 0, settings.salaryAccountId ? accountPayments(settings.salaryAccountId, recurring, quotas, calendarTarget) : []);
   const moves = salaryOk ? transferChecklist(opening, null, salaryAccount).filter((i) => i.amount !== 0) : [];
 
@@ -101,6 +109,7 @@ export function OpeningPage() {
       await startPeriod(db, {
         salary,
         quotas: Object.fromEntries(quotas.map((q) => [q.item.id, q.amount])),
+        goalQuotas,
         caps: capsNow,
         today: now,
         savingsGoal: 0,
@@ -168,6 +177,26 @@ export function OpeningPage() {
         </section>
       ) : null}
 
+      {goalList.length > 0 ? (
+        <section className="sec" aria-labelledby="start-goals">
+          <div className="sec-head"><h2 id="start-goals">{it.goals.title}</h2><span className="sec-tag">{formatEuro(goalTotal)}</span></div>
+          <ul className="card opening-list">
+            {goalList.map((g) => (
+              <li key={g.id} className="opening-list__row">
+                <span className="opening-env">
+                  <span>
+                    <span className="opening-list__name">{g.name}</span>
+                    <small className="start-prev">{missing(g) === 0 ? it.goals.statusReached : it.goals.missingOf(formatEuro(missing(g)))}</small>
+                  </span>
+                </span>
+                <Stepper label={g.name} value={goalQuotas[g.id] ?? 0} onChange={(c) => setGoalAmounts({ ...goalAmounts, [g.id]: c })} />
+              </li>
+            ))}
+          </ul>
+          <p className="muted-note goals-hint">{it.goals.quotaHint}</p>
+        </section>
+      ) : null}
+
       <section className="hero" aria-label={it.start.resultLabel}>
         <p className="hero__label">{it.start.resultLabel}</p>
         <p className={toSavings < 0 ? 'hero__amount hero__amount--medium is-over' : 'hero__amount hero__amount--medium'}>
@@ -178,7 +207,7 @@ export function OpeningPage() {
             {salaryOk
               ? toSavings < 0
                 ? it.start.short(formatEuro(-toSavings))
-                : it.start.sum(formatEuro(salary!), formatEuro(fixed), formatEuro(estimates), formatEuro(potTotal))
+                : it.start.sum(formatEuro(salary!), formatEuro(fixed), formatEuro(estimates), formatEuro(potTotal + goalTotal))
               : it.start.needSalary}
           </span>
         </div>

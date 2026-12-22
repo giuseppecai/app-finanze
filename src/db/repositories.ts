@@ -16,7 +16,7 @@ import { chargeToTransaction, dueCharges, recurringQuota, savedSubscriptions } f
 import { otherAccountsRecurring } from '../domain/accounts';
 import { cleanIntention } from '../domain/insights';
 import { potDeltaOf } from '../domain/pots';
-import { applyGoalReservations, moveGoalMoney, validateGoal } from '../domain/goals';
+import { applyGoalReservations, GOALS_POT, goalsQuotaItem, moveGoalMoney, planPurchase, reservedTotal, validateGoal } from '../domain/goals';
 import { potEventDelta, type PotEventInput } from '../domain/estimates';
 import {
   applyRepayment, canDeleteLoan, createLoanEntry, deleteLoanEntry, undoRepayment as undoLoanAllocations,
@@ -63,14 +63,13 @@ export type NewTransaction = Omit<Transaction, 'id' | 'periodId' | 'createdAt'>;
  */
 export async function addTransaction(db: FinanzeDB, input: NewTransaction): Promise<Transaction> {
   if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error('Importo non valido');
-  return db.transaction('rw', [db.periods, db.transactions, db.settings, db.pots], async () => {
+  return db.transaction('rw', [db.periods, db.transactions, db.settings, db.pots, db.goals], async () => {
     const period = await getCurrentPeriod(db);
     if (!period) throw new Error('Nessun periodo aperto: fai prima "Inizio del mese"');
     const tx: Transaction = { ...input, id: newId(), periodId: period.id, createdAt: nowISO() };
     await db.transactions.add(tx);
     // Rimborso in una Pocket (un regalo da mettere da parte): il salvadanaio sale (R4).
-    const pot = potDeltaOf(tx);
-    if (pot) await adjustPot(db, pot.potId, pot.delta);
+    await applyPotRefund(db, tx, 1);
     if (tx.envelopeId && (tx.type === 'expense' || tx.type === 'refund')) {
       await db.settings.update('settings', { lastEnvelopeId: tx.envelopeId });
     }
@@ -87,28 +86,37 @@ export async function updateTransaction(
   if (patch.amount !== undefined && (!Number.isInteger(patch.amount) || patch.amount <= 0)) {
     throw new Error('Importo non valido');
   }
-  await db.transaction('rw', [db.transactions, db.pots], async () => {
+  await db.transaction('rw', [db.transactions, db.pots, db.goals], async () => {
     const old = await db.transactions.get(id);
     if (!old) throw new Error(`Movimento non trovato: ${id}`);
     await db.transactions.update(id, patch);
     // Rimborso in una Pocket: tolgo l'effetto di prima e metto quello nuovo (importo o Pocket cambiati).
-    const before = potDeltaOf(old);
-    const after = potDeltaOf({ ...old, ...patch });
-    if (before) await adjustPotIfAny(db, before.potId, -before.delta);
-    if (after) await adjustPot(db, after.potId, after.delta);
+    await applyPotRefund(db, old, -1);
+    await applyPotRefund(db, { ...old, ...patch }, 1);
   });
 }
 
 export async function deleteTransaction(db: FinanzeDB, id: string): Promise<void> {
-  await db.transaction('rw', [db.transactions, db.recurring, db.pots], async () => {
+  await db.transaction('rw', [db.transactions, db.recurring, db.pots, db.goals], async () => {
     const tx = await db.transactions.get(id);
     // Addebito di un abbonamento accantonato: i soldi tornano nel suo fondo e nella Pocket Bollette (R15).
     if (tx && tx.type === 'expense' && tx.recurringId && tx.envelopeId === null) await applyFundCharges(db, [tx], +1);
     // Rimborso in una Pocket: i soldi escono di nuovo dal salvadanaio (se esiste ancora).
-    const pot = tx ? potDeltaOf(tx) : null;
-    if (pot) await adjustPotIfAny(db, pot.potId, -pot.delta);
+    if (tx) await applyPotRefund(db, tx, -1);
     await db.transactions.delete(id);
   });
+}
+
+/** Rimborso in una Pocket (R4) o in un obiettivo (R34): lo mette (+1) o lo toglie (−1). */
+async function applyPotRefund(db: FinanzeDB, tx: Transaction, sign: 1 | -1): Promise<void> {
+  const pot = potDeltaOf(tx);
+  if (!pot) return;
+  if (pot.potId === GOALS_POT) {
+    const goal = tx.goalId ? await db.goals.get(tx.goalId) : undefined;
+    // Obiettivo comprato o eliminato: i suoi soldi sono già usciti, non c'è più niente da correggere.
+    if (goal && goal.doneAt === null) await db.goals.update(goal.id, { saved: goal.saved + sign * pot.delta });
+  } else if (sign === 1) await adjustPot(db, pot.potId, pot.delta);
+  else await adjustPotIfAny(db, pot.potId, -pot.delta);
 }
 
 /**
@@ -126,7 +134,7 @@ async function applyFundCharges(db: FinanzeDB, txs: readonly Transaction[], sign
   }
 }
 
-// ── Obiettivi (R27) ──────────────────────────────────────────────────────────
+// ── Obiettivi (R27, R34) ──────────────────────────────────────────────────────────
 
 export interface GoalInput {
   id?: string;
@@ -134,8 +142,22 @@ export interface GoalInput {
   icon?: string;
   target: Cents;
   dueMonth: string;
-  /** solo creando: quanto prenotare subito dai Risparmi liberi */
-  reserveNow?: Cents;
+}
+
+/** Da dove arrivano (o dove tornano) i soldi di un obiettivo. */
+export type GoalAccount = 'budget' | 'savings';
+
+/** Movimento di un obiettivo sulla Pocket Obiettivi (o sui Risparmi, se passano da lì). */
+async function addGoalEvent(db: FinanzeDB, potId: PotId, goal: Pick<Goal, 'id' | 'name'>, amount: Cents, date: ISODate): Promise<void> {
+  if (amount === 0) return;
+  await db.potEvents.add({ id: newId(), potId, date, kind: amount > 0 ? 'put' : 'take', amount, note: goal.name, goalId: goal.id, createdAt: nowISO() });
+}
+
+/** Sposta soldi tra Risparmi e obiettivi: + entra nei Risparmi, − esce. */
+async function moveSavingsForGoal(db: FinanzeDB, goal: Pick<Goal, 'id' | 'name'>, amount: Cents, date: ISODate): Promise<void> {
+  if (amount === 0) return;
+  await adjustPot(db, 'savings', amount);
+  await addGoalEvent(db, 'savings', goal, amount, date);
 }
 
 /** Crea o modifica un obiettivo. `firstMonth` = il mese aperto (non si sceglie un mese passato). */
@@ -149,42 +171,73 @@ export async function saveGoal(db: FinanzeDB, input: GoalInput, firstMonth: stri
       await db.goals.update(existing.id, patch);
       return { ...existing, ...patch };
     }
-    // R31: "quanto hai già messo da parte" si scrive e basta, senza legami con i Risparmi
-    const saved = input.reserveNow && input.reserveNow > 0 ? input.reserveNow : 0;
     const goal: Goal = {
       id: newId(), name: input.name.trim(), icon: input.icon, target: input.target, dueMonth: input.dueMonth,
-      saved, createdAt: nowISO(), doneAt: null,
+      saved: 0, createdAt: nowISO(), doneAt: null,
     };
     await db.goals.add(goal);
     return goal;
   });
 }
 
-/** Aggiungi (dai Risparmi liberi) o togli (tornano liberi): cambia solo la prenotazione, non il saldo. */
-export async function moveGoal(db: FinanzeDB, id: string, amount: Cents, direction: 'add' | 'remove'): Promise<void> {
-  await db.transaction('rw', [db.goals, db.pots], async () => {
+/** R34 · Metti o Prendi in un obiettivo. I Risparmi cambiano solo se i soldi vengono da lì o ci tornano. */
+export async function moveGoal(db: FinanzeDB, id: string, amount: Cents, direction: 'add' | 'remove', account: GoalAccount, date: ISODate): Promise<void> {
+  await db.transaction('rw', [db.goals, db.pots, db.potEvents], async () => {
     const goal = await db.goals.get(id);
     if (!goal || goal.doneAt !== null) throw new Error('Obiettivo mancante');
-    const r = moveGoalMoney(goal, amount, direction, Number.MAX_SAFE_INTEGER);
+    const free = account === 'savings' ? (await db.pots.get('savings'))?.balance ?? 0 : Number.MAX_SAFE_INTEGER;
+    const r = moveGoalMoney(goal, amount, direction, free);
     if ('error' in r) throw new Error(r.error);
+    const delta = r.saved - goal.saved;
     await db.goals.update(id, { saved: r.saved });
+    await addGoalEvent(db, GOALS_POT, goal, delta, date);
+    if (account === 'savings') await moveSavingsForGoal(db, goal, -delta, date);
   });
 }
 
-/** "L'ho comprato": Risparmi scende del prezzo, l'obiettivo passa tra i completati. */
-export async function purchaseGoal(db: FinanzeDB, id: string, price: Cents): Promise<void> {
+/** R34 · "L'ho comprato": si paga con i soldi dell'obiettivo, l'avanzo va nei Risparmi. */
+export async function purchaseGoal(db: FinanzeDB, id: string, price: Cents, date: ISODate): Promise<void> {
   if (!Number.isInteger(price) || price <= 0) throw new Error('Prezzo non valido');
-  await db.transaction('rw', [db.goals, db.pots], async () => {
+  await db.transaction('rw', [db.goals, db.pots, db.potEvents], async () => {
     const goal = await db.goals.get(id);
     if (!goal || goal.doneAt !== null) throw new Error('Obiettivo mancante');
-    // R31: comprato e basta, i Risparmi non si toccano
+    await addGoalEvent(db, GOALS_POT, goal, -goal.saved, date);
+    await moveSavingsForGoal(db, goal, planPurchase(goal, price).toSavings, date);
     await db.goals.update(id, { doneAt: nowISO(), spent: price });
   });
 }
 
-/** Elimina: i soldi prenotati tornano liberi nei Risparmi (il saldo non cambia). */
-export async function deleteGoal(db: FinanzeDB, id: string): Promise<void> {
-  await db.goals.delete(id);
+/** Elimina: i soldi di un obiettivo aperto vanno nei Risparmi. */
+export async function deleteGoal(db: FinanzeDB, id: string, date: ISODate): Promise<void> {
+  await db.transaction('rw', [db.goals, db.pots, db.potEvents], async () => {
+    const goal = await db.goals.get(id);
+    if (goal && goal.doneAt === null) {
+      await addGoalEvent(db, GOALS_POT, goal, -goal.saved, date);
+      await moveSavingsForGoal(db, goal, goal.saved, date);
+    }
+    await db.goals.delete(id);
+  });
+}
+
+/**
+ * R34 · All'aggiornamento: se gli obiettivi hanno già dei soldi, l'app chiede una volta sola se stanno
+ * ancora nei Risparmi. Qui si segna quanto chiedere; non si sposta niente.
+ */
+export async function checkGoalsToSplit(db: FinanzeDB): Promise<void> {
+  await db.transaction('rw', [db.settings, db.goals], async () => {
+    const settings = await db.settings.get('settings');
+    if (!settings || settings.goalsToSplit !== undefined) return;
+    await db.settings.update('settings', { goalsToSplit: Math.max(0, reservedTotal(await db.goals.toArray())) });
+  });
+}
+
+/** Risposta alla domanda: `fromSavings` = erano nei Risparmi, quindi si tolgono da lì. */
+export async function splitGoalsFromSavings(db: FinanzeDB, fromSavings: boolean, date: ISODate): Promise<void> {
+  await db.transaction('rw', [db.settings, db.pots, db.potEvents], async () => {
+    const amount = (await getSettings(db)).goalsToSplit ?? 0;
+    if (fromSavings && amount > 0) await moveSavingsForGoal(db, { id: 'all', name: it.goals.title }, -amount, date);
+    await db.settings.update('settings', { goalsToSplit: 0 });
+  });
 }
 
 // ── Abbonamenti ───────────────────────────────────────────────────────────────
@@ -233,7 +286,7 @@ export interface StartPeriodInput {
   intentionOutcome?: IntentionOutcome | null;
   /** R25: buste per cui alla chiusura si è scelto "Tieni il tetto" */
   keepCaps?: string[];
-  /** R27: quota di questo mese per ogni obiettivo (id → centesimi), prenotata nei Risparmi */
+  /** R34: quanto va a ogni obiettivo questo mese (id → centesimi): un solo giroconto verso la Pocket Obiettivi */
   goalQuotas?: Record<string, Cents>;
   /** R27: parte degli avanzi che va a Risparmi prenotata per ogni obiettivo (alla chiusura) */
   goalLeftovers?: Record<string, Cents>;
@@ -329,12 +382,13 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
 
       // Conti esterni e quote: sul mese di calendario (il pezzo in anticipo l'ha già coperto il mese prima).
       const calendarTarget = calendarPeriodById(target.id, settings.periodStartDay);
+      const goals = await db.goals.toArray();
       const { period, potDeltas } = buildNewPeriod({
         target,
         today: input.today,
         salary: input.salary,
         envelopes: envelopesNow,
-        items: itemQuotas(settings.monthlyItems, input.quotas),
+        items: [...itemQuotas(settings.monthlyItems, input.quotas), ...goalsQuotaItem(goals, input.goalQuotas ?? {}, it.goals.title)],
         otherAccounts: otherAccountsRecurring(await db.recurring.toArray(), calendarTarget),
         savingsGoal: input.savingsGoal ?? settings.savingsGoal ?? 0,
         intention: cleanIntention(input.intention),
@@ -362,7 +416,8 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
       const potsNow = await db.pots.toArray(); // la chiusura può aver già toccato la Pocket Bollette
       for (const [id, delta] of Object.entries(potDeltas)) {
         const pot = potsNow.find((p) => p.id === id);
-        if (pot) await db.pots.update(id, { balance: pot.balance + delta });
+        if (id === GOALS_POT) { /* il saldo è la somma degli obiettivi, aggiornati qui sotto (R34) */ }
+        else if (pot) await db.pots.update(id, { balance: pot.balance + delta });
         else {
           const item = settings.monthlyItems.find((i) => i.id === id);
           await db.pots.add({ id, name: item?.name ?? id, balance: delta });
@@ -379,8 +434,8 @@ export async function startPeriod(db: FinanzeDB, input: StartPeriodInput): Promi
       }
       await db.settings.update('settings', patch);
 
-      // R27: quote del mese e avanzi prenotati per gli obiettivi (i soldi sono già in Risparmi).
-      const reserved = applyGoalReservations(await db.goals.toArray(), input.goalQuotas ?? {}, input.goalLeftovers ?? {}, closing?.savingsDelta ?? 0);
+      // R34: ogni obiettivo riceve la sua parte.
+      const reserved = applyGoalReservations(goals, input.goalQuotas ?? {}, input.goalLeftovers ?? {}, closing?.savingsDelta ?? 0);
       for (const [id, saved] of Object.entries(reserved)) await db.goals.update(id, { saved });
 
       // Abbonamenti già maturati nel periodo nuovo (es. un addebito il 27).
@@ -472,7 +527,7 @@ export async function saveMonthlyItem(db: FinanzeDB, item: MonthlyItem): Promise
   const name = item.name.trim();
   if (name === '') throw new Error('Nome mancante');
   if (!Number.isInteger(item.amount) || item.amount < 0) throw new Error('Importo non valido');
-  if (item.id === 'savings' || item.id === 'bills') throw new Error('Id riservato');
+  if (item.id === 'savings' || item.id === 'bills' || item.id === GOALS_POT) throw new Error('Id riservato');
   await db.transaction('rw', [db.settings, db.pots], async () => {
     const settings = await getSettings(db);
     const exists = settings.monthlyItems.some((i) => i.id === item.id);

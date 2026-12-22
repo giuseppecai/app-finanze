@@ -5,17 +5,18 @@ import { AmountField } from '../../components/AmountField';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
 import { GoalRow } from '../../components/GoalRow';
-import { IconPiggyBank } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { Tile } from '../../components/Symbol';
 import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
+import { SplitGoalsCard } from '../../components/SplitGoalsCard';
+import { announce } from '../../components/Toast';
 import { TopBar } from '../../components/TopBar';
 import { db } from '../../db/database';
-import { deleteGoal, moveGoal, purchaseGoal, saveGoal } from '../../db/repositories';
+import { deleteGoal, moveGoal, purchaseGoal, saveGoal, type GoalAccount } from '../../db/repositories';
 import { today } from '../../domain/clock';
 import { addMonthsId, formatShortDate } from '../../domain/dates';
-import { doneGoals, goalProgress, missing, monthsLeft, openGoals, reservedTotal, suggestedQuota, validateGoal } from '../../domain/goals';
+import { doneGoals, goalProgress, missing, monthsLeft, openGoals, planPurchase, reservedTotal, suggestedQuota, validateGoal } from '../../domain/goals';
 import { amountText, formatEuro, parseEuro } from '../../domain/money';
 import { calendarPeriodFor } from '../../domain/periods';
 import { suggestSymbol, symbolFor } from '../../domain/symbols';
@@ -35,8 +36,7 @@ export function GoalsPage() {
 
   // Il mese aperto, o quello di oggi se non ce n'è uno.
   const current: PeriodId = period?.id ?? calendarPeriodFor(today(), settings.periodStartDay).id;
-  // R31: gli obiettivi non sono più dentro i Risparmi: nessun limite su quanto ci metti
-  const free = Number.MAX_SAFE_INTEGER;
+  const savings = pots.find((p) => p.id === 'savings')?.balance ?? 0;
   const reserved = reservedTotal(goals);
   const active = openGoals(goals);
   const done = doneGoals(goals);
@@ -49,7 +49,13 @@ export function GoalsPage() {
   return (
     <div className="flow">
       <TopBar />
-      <PageHeader full title={it.goals.title} chip={reserved > 0 ? { icon: <IconPiggyBank />, text: it.goals.putAside(formatEuro(reserved)) } : null} />
+      <PageHeader full title={it.goals.title} />
+      <SplitGoalsCard settings={settings} />
+      <section className="hero" aria-label={it.goals.potTotal}>
+        <p className="hero__label">{it.goals.potTotal}</p>
+        <p className="hero__amount hero__amount--medium">{formatEuro(reserved)}</p>
+        <div className="hero-foot"><span>{it.goals.potTotalNote}</span></div>
+      </section>
 
       {active.length > 0 ? (
         <ul className="goal-card">
@@ -87,7 +93,7 @@ export function GoalsPage() {
       ) : null}
 
       <BottomSheet open={creating} onClose={close} title={it.goals.newGoal}>
-        {creating ? <GoalForm current={current} free={free} onDone={close} /> : null}
+        {creating ? <GoalForm current={current} onDone={close} /> : null}
       </BottomSheet>
       <BottomSheet
         open={opened !== null}
@@ -96,7 +102,7 @@ export function GoalsPage() {
         subtitle={opened ? it.goals.detailSubtitle(formatEuro(opened.saved), formatEuro(opened.target), it.goals.month(opened.dueMonth)) : undefined}
         lead={opened ? <Tile symbol={symbolFor(opened)} tone="goal" /> : undefined}
       >
-        {opened ? <GoalDetail key={opened.id} goal={opened} current={current} free={free} onDone={close} /> : null}
+        {opened ? <GoalDetail key={opened.id} goal={opened} current={current} savings={savings} onDone={close} /> : null}
       </BottomSheet>
     </div>
   );
@@ -106,25 +112,23 @@ function monthOptions(current: PeriodId): PeriodId[] {
   return Array.from({ length: MONTHS_AHEAD }, (_, i) => addMonthsId(current, i));
 }
 
-/** Nuovo obiettivo o modifica: cosa, quanto costa, entro quando (+ quanto prenotare subito, solo creando). */
-function GoalForm({ current, free, goal, onDone }: { current: PeriodId; free: Cents; goal?: Goal; onDone: () => void }) {
+/** Nuovo obiettivo o modifica: cosa, quanto costa, entro quando. */
+function GoalForm({ current, goal, onDone }: { current: PeriodId; goal?: Goal; onDone: () => void }) {
   const [name, setName] = useState(goal?.name ?? '');
   const [manualIcon, setManualIcon] = useState<string | null>(goal ? symbolFor(goal) : null);
   const [picking, setPicking] = useState(false);
   const [targetText, setTargetText] = useState(goal ? amountText(goal.target) : '');
   const [due, setDue] = useState<PeriodId>(goal?.dueMonth ?? addMonthsId(current, 3));
-  const [reserveText, setReserveText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const icon = manualIcon ?? suggestSymbol(name);
   const target = targetText.trim() === '' ? null : parseEuro(targetText);
-  const reserve = reserveText.trim() === '' ? 0 : parseEuro(reserveText);
   const months = monthOptions(current);
   if (!months.includes(due)) months.push(due);
 
-  // Anteprima: con quanto già prenotato (o da prenotare subito), quanto al mese dal prossimo mese.
-  const saved = goal?.saved ?? (reserve ?? 0);
+  // Anteprima: con quanto c'è già, quanto al mese dal prossimo mese.
+  const saved = goal?.saved ?? 0;
   const draft = { target: target ?? 0, saved, dueMonth: due };
   const fromMonth = addMonthsId(current, 1);
   const left = monthsLeft(due, fromMonth);
@@ -142,18 +146,10 @@ function GoalForm({ current, free, goal, onDone }: { current: PeriodId; free: Ce
       setError(it.goals.errors[invalid]);
       return;
     }
-    if (reserve === null) {
-      setError(it.goals.errors.invalidAmount);
-      return;
-    }
-    if (!goal && reserve > free) {
-      setError(it.goals.errors.notEnoughFree);
-      return;
-    }
     setSaving(true);
     setError(null);
     try {
-      await saveGoal(db, { id: goal?.id, name, icon, target: target!, dueMonth: due, reserveNow: goal ? 0 : reserve }, current);
+      await saveGoal(db, { id: goal?.id, name, icon, target: target!, dueMonth: due }, current);
       onDone();
     } catch (e) {
       console.error(e);
@@ -180,11 +176,6 @@ function GoalForm({ current, free, goal, onDone }: { current: PeriodId; free: Ce
           {months.map((m) => <option key={m} value={m}>{it.goals.month(m)}</option>)}
         </select>
       </div>
-      {!goal ? (
-        <>
-          <AmountField id="goal-reserve" label={it.goals.reserveNow} value={reserveText} placeholder="0" onChange={setReserveText} invalid={reserve === null || (reserve ?? 0) > free} />
-        </>
-      ) : null}
       {preview ? <p className="goal-preview">{preview}</p> : null}
       {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
       <button type="submit" className="primary-button" disabled={saving}>{goal ? it.goals.saveEdit : it.goals.create}</button>
@@ -194,22 +185,24 @@ function GoalForm({ current, free, goal, onDone }: { current: PeriodId; free: Ce
 
 type Mode = 'add' | 'remove' | 'buy' | 'edit' | 'delete';
 
-/** Pannello di un obiettivo: aggiungi / togli, l'ho comprato, modifica, elimina. */
-function GoalDetail({ goal, current, free, onDone }: { goal: Goal; current: PeriodId; free: Cents; onDone: () => void }) {
+/** Pannello di un obiettivo: metti / prendi, l'ho comprato, modifica, elimina. */
+function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: PeriodId; savings: Cents; onDone: () => void }) {
   const [mode, setMode] = useState<Mode>('add');
+  const [account, setAccount] = useState<GoalAccount>('budget');
   const [amountTextValue, setAmountTextValue] = useState('');
-  const [priceText, setPriceText] = useState(amountText(goal.saved > 0 ? goal.saved : goal.target));
+  const [priceText, setPriceText] = useState(amountText(goal.target));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const amount = parseEuro(amountTextValue);
   const price = parseEuro(priceText);
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, done?: string) {
     setSaving(true);
     setError(null);
     try {
       await action();
       onDone();
+      if (done) announce(done);
     } catch (e) {
       console.error(e);
       const code = e instanceof Error ? e.message : '';
@@ -219,25 +212,27 @@ function GoalDetail({ goal, current, free, onDone }: { goal: Goal; current: Peri
     }
   }
 
-  if (mode === 'edit') return <GoalForm current={current} free={free} goal={goal} onDone={onDone} />;
+  if (mode === 'edit') return <GoalForm current={current} goal={goal} onDone={onDone} />;
 
   if (mode === 'delete') {
     return (
       <ConfirmPanel
         message={it.goals.deleteConfirm(goal.name, goal.saved > 0 ? formatEuro(goal.saved) : null)}
         confirmLabel={it.goals.delete}
-        onConfirm={() => void run(() => deleteGoal(db, goal.id))}
+        onConfirm={() => void run(() => deleteGoal(db, goal.id, today()))}
         onCancel={() => setMode('add')}
       />
     );
   }
 
   if (mode === 'buy') {
-    const plan = price !== null && price > 0 ? price : null;
+    const plan = price !== null && price > 0 ? planPurchase(goal, price) : null;
+    const money = (c: Cents) => (c > 0 ? formatEuro(c) : null);
+    const onRevolut = plan ? it.goals.payRevolut(money(plan.fromGoal), money(plan.toSavings), money(plan.fromBudget)) : it.goals.boughtPlain;
     return (
-      <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); if (price !== null && price > 0) void run(() => purchaseGoal(db, goal.id, price)); }}>
+      <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); if (price !== null && price > 0) void run(() => purchaseGoal(db, goal.id, price, today()), onRevolut); }}>
         <AmountField id="goal-price" large label={it.goals.boughtTitle} value={priceText} onChange={setPriceText} invalid={priceText !== '' && (price === null || price <= 0)} />
-        <p className="goal-sheet__note">{it.goals.boughtNote}</p>
+        <p className="goal-sheet__note">{onRevolut}</p>
         {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
         <button type="submit" className="primary-button" disabled={saving || plan === null}>{plan ? it.goals.boughtConfirm(formatEuro(price!)) : it.goals.bought}</button>
         <button type="button" className="sheet-actions__button" onClick={() => setMode('add')}>{it.settings.cancel}</button>
@@ -245,7 +240,10 @@ function GoalDetail({ goal, current, free, onDone }: { goal: Goal; current: Peri
     );
   }
 
-  const validAmount = amount !== null && amount > 0 && (mode === 'add' ? amount <= free : amount <= goal.saved);
+  const validAmount = amount !== null && amount > 0 && (mode === 'add' ? account === 'budget' || amount <= savings : amount <= goal.saved);
+  const verb = mode === 'add' ? it.goals.add : it.goals.remove;
+  const tooMuch = amount !== null && amount > 0 && !validAmount;
+  const [fromName, toName] = mode === 'add' ? [it.goals.accounts[account], it.goals.title] : [it.goals.title, it.goals.accounts[account]];
   return (
     <div className="recurring-form">
       <span className="goal-bar goal-sheet__bar" aria-hidden="true"><i style={{ width: `${goalProgress(goal) * 100}%` }} /></span>
@@ -255,12 +253,22 @@ function GoalDetail({ goal, current, free, onDone }: { goal: Goal; current: Peri
         value={mode}
         onChange={(m) => { setMode(m); setError(null); }}
       />
-      <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); if (validAmount) void run(() => moveGoal(db, goal.id, amount!, mode)); }}>
+      <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); if (validAmount) void run(() => moveGoal(db, goal.id, amount!, mode, account, today()), it.goals.toRevolut(formatEuro(amount!), fromName, toName)); }}>
         <AmountField id="goal-amount" label={it.goals.amount} value={amountTextValue} placeholder="0" onChange={setAmountTextValue} invalid={amountTextValue !== '' && !validAmount} />
-        <p className="goal-sheet__note">{mode === 'add' ? it.goals.moveHintAddSimple : it.goals.moveHintRemove(formatEuro(goal.saved))}</p>
+        <span className="entry__label">{mode === 'add' ? it.goals.from : it.goals.to}</span>
+        <SegmentedControl
+          label={mode === 'add' ? it.goals.from : it.goals.to}
+          options={[{ value: 'budget', label: it.goals.accounts.budget }, { value: 'savings', label: it.goals.accounts.savings }]}
+          value={account}
+          onChange={setAccount}
+        />
+        <p className="goal-sheet__note">
+          {tooMuch ? (mode === 'add' ? it.goals.errors.notEnoughFree : it.goals.errors.notEnoughSaved)
+            : account === 'budget' ? it.goals.savingsSame : mode === 'add' ? it.goals.savingsDown : it.goals.savingsUp}
+        </p>
         {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
         <button type="submit" className="primary-button" disabled={saving || !validAmount}>
-          {validAmount ? (mode === 'add' ? it.goals.addSaveSimple(formatEuro(amount!)) : it.goals.removeSave(formatEuro(amount!))) : mode === 'add' ? it.goals.add : it.goals.remove}
+          {validAmount ? it.goals.save(verb, formatEuro(amount!)) : verb}
         </button>
       </form>
       <div className="goal-sheet__actions">

@@ -42,7 +42,7 @@ describe('R29 · Buste come stime (dicembre all\'8)', () => {
     expect(by.casa!.fill).toBeCloseTo(0.48, 2);
   });
 
-  it('giorno 12 di 30, tacca al 40%', () => {
+  it('giorno 12 di 30, il 40% del mese', () => {
     expect(monthProgress(period, '2026-12-08')).toEqual({ day: 12, days: 30, fraction: 0.4 });
     expect(monthProgress(period, '2026-11-20').day).toBe(1);
   });

@@ -122,7 +122,7 @@ function PotForm({ target, from, to, onDone }: { target: PotTarget; from: string
                   <span className="pot-events__date">{formatShortDate(e.date)}</span>
                 </span>
                 <span className={e.amount < 0 ? 'pot-events__amt is-out' : 'pot-events__amt is-in'}>{formatEuro(e.amount, { sign: 'always' })}</span>
-                {i === 0 && e.kind !== 'opening' ? (
+                {i === 0 && e.kind !== 'opening' && !e.goalId ? (
                   <button type="button" className="text-link" onClick={() => void deletePotEvent(db, e.id)}>{it.pot.undo}</button>
                 ) : null}
               </li>
@@ -135,6 +135,8 @@ function PotForm({ target, from, to, onDone }: { target: PotTarget; from: string
 }
 
 function eventTitle(e: PotEvent): string {
+  // R34: soldi passati da o verso un obiettivo; si correggono dall'obiettivo
+  if (e.goalId) return `${it.goals.title} · ${e.note}`;
   if (e.kind === 'opening') return it.pot.kinds.opening;
   if (e.kind === 'correct') return it.pot.kinds.correct;
   if (e.kind === 'take') return e.reason ? it.pot.takenFor[e.reason] : it.pot.kinds.take;

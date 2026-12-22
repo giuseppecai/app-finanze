@@ -4,7 +4,8 @@ import { IconCircleCheck } from './icons';
 
 type Props = {
   text: string;
-  onUndo: () => void;
+  /** assente = solo avviso, senza Annulla */
+  onUndo?: () => void;
   onDismiss: () => void;
   /** millisecondi prima di sparire da solo */
   duration?: number;
@@ -20,7 +21,7 @@ export function Toast({ text, onUndo, onDismiss, duration = 6000 }: Props) {
   return (
     <div className="toast" role="status">
       <span className="toast__text"><IconCircleCheck className="toast__icon" />{text}</span>
-      <button type="button" className="toast__action" onClick={onUndo}>{it.loans.undo}</button>
+      {onUndo ? <button type="button" className="toast__action" onClick={onUndo}>{it.loans.undo}</button> : null}
     </div>
   );
 }
@@ -30,12 +31,12 @@ export function Toast({ text, onUndo, onDismiss, duration = 6000 }: Props) {
  * La schermata che salva si chiude subito, quindi l'avviso vive in ToastHost (montato una volta
  * in App). Non è stato dell'app: è solo l'ultimo avviso, con l'azione per annullare.
  */
-type Announcement = { id: number; text: string; undo: () => Promise<void> };
+type Announcement = { id: number; text: string; undo?: () => Promise<void> };
 let listener: ((a: Announcement | null) => void) | null = null;
 let counter = 0;
 
 /** Mostra "Salvati € 12,40 in Vita · Annulla". Un avviso alla volta: il nuovo sostituisce il vecchio. */
-export function announce(text: string, undo: () => Promise<void>): void {
+export function announce(text: string, undo?: () => Promise<void>): void {
   listener?.({ id: ++counter, text, undo });
 }
 
@@ -52,11 +53,11 @@ export function ToastHost() {
       key={current.id}
       text={current.text}
       onDismiss={dismiss}
-      onUndo={() => {
+      onUndo={current.undo && (() => {
         const undo = current.undo;
         setCurrent(null);
-        void undo().catch((e: unknown) => console.error(e));
-      }}
+        void undo?.().catch((e: unknown) => console.error(e));
+      })}
     />
   );
 }

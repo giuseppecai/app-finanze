@@ -30,7 +30,6 @@ import { PotsGroup } from './DataSection';
 import { daysAgo } from '../../domain/movements';
 import { localISODate } from '../../domain/dates';
 import { colorVars, envelopeColors, type EnvelopeColor } from '../../domain/envelopeColor';
-import { monthProgress } from '../../domain/estimates';
 import { netSpent } from '../../domain/envelopes';
 import { EnvelopeCapSheet, type CapTarget } from './EnvelopeCapSheet';
 
@@ -147,7 +146,6 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
   const look = (id: string) => ({
     color: colors.get(id),
     spent: current ? netSpent(id, txs) : 0,
-    pace: current ? monthProgress(current, today()).fraction : 0,
   });
   // Da Storico/Chiusura: "Porta il tetto a € 60" apre qui il pannello della busta con € 60 già scritto.
   const [params, setParams] = useSearchParams();

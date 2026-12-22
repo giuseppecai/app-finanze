@@ -40,9 +40,9 @@
   --focus-ring:     #5B32D6;
   --spark:          #C9F26B; /* lime: solo su viola (barra, toast, check) */
 
-  /* --- Stato delle buste (barra = quanto hai SPESO, tacca = giorno) ------ */
+  /* --- Stato delle buste (barra = quanto hai SPESO) ------ */
   --state-ok:       #5B32D6; /* barra in salute */
-  --state-notch:    #1C1433; /* tacca del giorno (bianca sulla card viola) */
+  --state-notch:    #1C1433; /* tacca della stima nello Storico */
   --state-low:      #C27A00; /* ambra: "da registrare", D'impulso */
   --state-low-text: #875400; /* 5,7:1 su --state-low-soft */
   --state-low-soft: #FFF1D2;

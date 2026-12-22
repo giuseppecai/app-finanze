@@ -10,8 +10,6 @@ import { Tile } from './Symbol';
 
 type Props = {
   row: Row;
-  /** dove siamo nel mese (0…1): la tacca sulla barra */
-  pace: number;
   /** senza destinazione la riga non è toccabile (anteprima) */
   to?: string;
   /** colore della busta (tavolozza): tinta del simbolo e riempimento della barra */
@@ -20,9 +18,9 @@ type Props = {
 
 /**
  * R29 · Riga di una busta come stima: "€ 168 di € 60", barra che si RIEMPIE con lo speso
- * (arancione sopra la stima) e una tacca al punto del mese in cui siamo.
+ * (arancione sopra la stima).
  */
-export function EstimateRow({ row, pace, to, color }: Props) {
+export function EstimateRow({ row, to, color }: Props) {
   const spent = useCountUp(`est:${row.envelope.id}:spent`, row.spent);
   const fill = useFromLast(`est:${row.envelope.id}:bar`, row.fill);
   const cls = row.over ? 'est is-over' : 'est';
@@ -40,7 +38,6 @@ export function EstimateRow({ row, pace, to, color }: Props) {
         <span className="est-bot">
           <span className="est-bar" aria-hidden="true">
             <i style={{ width: `${fill * 100}%` }} />
-            <u style={{ left: `${Math.min(100, pace * 100)}%` }} />
           </span>
           {row.over ? <span className="est-over" aria-hidden="true">{formatEuro(row.diff, { sign: 'always' })}</span> : null}
         </span>

@@ -82,3 +82,8 @@
 /* con obiettivi già presenti: un link compatto "+ Nuovo obiettivo" invece della riga grande */
 .goal-add.goal-add--compact { width: auto; margin-top: 4px; min-height: 44px; padding: 0 4px; border: none; gap: 8px; font-weight: 600; color: var(--money-in); }
 .goal-add.goal-add--compact:active { background: transparent; opacity: .7; }
+
+/* R34: domanda dopo l'aggiornamento e nota sotto le cifre di Inizia il mese */
+.goals-split { margin-top: 22px; }
+.flow .goals-split { margin-top: 0; }
+.goals-hint { margin: 8px 4px 0; }

@@ -35,8 +35,6 @@ export type CapTarget = {
   color?: EnvelopeColor;
   /** speso questo mese, per l'anteprima della riga */
   spent?: Cents;
-  /** dove siamo nel mese (0…1), per la tacca dell'anteprima */
-  pace?: number;
 };
 
 type Props = {
@@ -130,7 +128,7 @@ function CapForm({ target, destinations, balances, onApply, onRemove, symbol, co
         <>
           <ColorPicker value={color} onChange={onColor} />
           <ul className="est-list est-list--preview" aria-hidden="true">
-            <EstimateRow row={previewRow(target, cents ?? target.cap, symbol)} pace={target.pace ?? 0} color={color} />
+            <EstimateRow row={previewRow(target, cents ?? target.cap, symbol)} color={color} />
           </ul>
           <p className="muted-note">{it.color.hint}</p>
         </>

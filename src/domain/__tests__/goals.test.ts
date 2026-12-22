@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyGoalReservations, doneGoals, freeSavings, goalProgress, goalStatus, monthsLeft, moveGoalMoney, openGoals,
+  applyGoalReservations, doneGoals, GOALS_POT, goalsQuotaItem, freeSavings, goalProgress, goalStatus, monthsLeft, moveGoalMoney, openGoals,
   planPurchase, reservedTotal, suggestedQuota, validateGoal,
 } from '../goals';
+import { buildNewPeriod, planOpening } from '../opening';
+import { transferChecklist } from '../monthEnd';
 import type { Goal } from '../types';
 
 const goal = (over: Partial<Goal> = {}): Goal => ({
@@ -61,8 +63,8 @@ describe('R27 · Obiettivi', () => {
   });
 
   it('esempio: comprato a € 75 con 80 prenotati → Risparmi − 75, 5 tornano liberi', () => {
-    expect(planPurchase({ saved: 8000 }, 7500)).toEqual({ savingsDelta: -7500, fromFree: 0, backToFree: 500 });
-    expect(planPurchase({ saved: 8000 }, 9000)).toEqual({ savingsDelta: -9000, fromFree: 1000, backToFree: 0 });
+    expect(planPurchase({ saved: 8000 }, 7500)).toEqual({ fromGoal: 7500, toSavings: 500, fromBudget: 0 });
+    expect(planPurchase({ saved: 8000 }, 9000)).toEqual({ fromGoal: 8000, toSavings: 0, fromBudget: 1000 });
   });
 
   it('prenotazioni a inizio mese: quote + avanzi, avanzi non oltre quanto va a Risparmi', () => {
@@ -100,5 +102,33 @@ describe('R27 · avanzi agli obiettivi nell\'indirizzo', () => {
     expect(parseGoalAmounts('goal-a:1000,c-1:500')).toEqual({ 'goal-a': 1000, 'c-1': 500 });
     expect(parseGoalAmounts('x:abc,y:-5,:3,z:0')).toEqual({});
     expect(parseGoalAmounts(null)).toEqual({});
+  });
+});
+
+describe('R34 · Pocket Obiettivi', () => {
+  const cuffie = goal({ id: 'c', name: 'Cuffie', target: 15000, saved: 4500, dueMonth: '2027-06' });
+  const gioco = goal({ saved: 2000 });
+  const goals = [gioco, cuffie, goal({ id: 'x', saved: 9900, doneAt: '2026-11-01' })];
+
+  it('saldo = somma degli obiettivi aperti: 20 + 45 = € 65', () => {
+    expect(reservedTotal(goals)).toBe(6500);
+  });
+  it('a gennaio: € 20 + € 18 proposti, un solo giroconto di € 38 che esce da quello che va in Risparmi', () => {
+    const quotas = Object.fromEntries(goals.map((g) => [g.id, suggestedQuota(g, '2027-01')]));
+    expect([quotas.g, quotas.c]).toEqual([2000, 1800]);
+    const items = goalsQuotaItem(goals, quotas, 'Obiettivi');
+    expect(items).toEqual([{ item: { id: GOALS_POT, name: 'Obiettivi', kind: 'pot' }, amount: 3800 }]);
+    const plan = planOpening(150000, [], items, 64000);
+    expect(plan.savings).toBe(82200);
+    expect(transferChecklist(plan, null).filter((i) => i.to === GOALS_POT).map((i) => i.amount)).toEqual([3800]);
+    const { potDeltas, period } = buildNewPeriod({
+      target: { id: '2027-01', name: 'Gennaio', calendarStart: '2026-12-27', calendarEnd: '2027-01-26' },
+      today: '2026-12-27', salary: 150000, envelopes: [], items, billsQuota: 64000, closing: null,
+    });
+    expect(potDeltas).toMatchObject({ savings: 82200, goals: 3800 });
+    expect(period.split).toMatchObject({ pots: 3800, savings: 82200 });
+  });
+  it('tutto a 0: nessun giroconto', () => {
+    expect(goalsQuotaItem(goals, { g: 0 }, 'Obiettivi')).toEqual([]);
   });
 });

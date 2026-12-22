@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useAllTransactions, useBills, useEnvelopeColors, useEnvelopes, usePeople, usePeriods, usePeriodTransactions, usePots, useSettings } from '../../app/data';
+import { useAllTransactions, useBills, useEnvelopeColors, useEnvelopes, useGoals, usePeople, usePeriods, usePeriodTransactions, usePots, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
 import { IconArrowDownLeft, IconArrowUpRight, IconChevronDown, IconClose, IconReceipt, IconRepeat } from '../../components/icons';
 import { colorVars, type EnvelopeColor } from '../../domain/envelopeColor';
@@ -204,6 +204,7 @@ function MovementList({ txs, envelopes, people, emptyText, showYear = false, col
 function MovementRow({ tx, envelope, person, color }: { tx: Transaction; envelope?: Envelope; person?: Person; color?: EnvelopeColor }) {
   const accounts = useSettings()?.accounts ?? [];
   const pots = usePots();
+  const goals = useGoals();
   const isLoan = tx.type === 'loan' || tx.type === 'loanRepayment' || tx.type === 'debt' || tx.type === 'debtRepayment';
   const personName = person?.name ?? it.movements.unknownPerson;
   const cardName = tx.card ? it.cards[tx.card] : it.budgetPocket;
@@ -232,8 +233,9 @@ function MovementRow({ tx, envelope, person, color }: { tx: Transaction; envelop
     detail = label;
   } else if (tx.type === 'refund' && tx.potId) {
     // Rimborso messo in una Pocket (R4): un regalo, soldi da mettere da parte.
-    const pot = pots?.find((p) => p.id === tx.potId);
-    const potName = pot?.name ?? it.entry.potLabel;
+    const goal = tx.goalId ? goals?.find((g) => g.id === tx.goalId) : undefined;
+    const pot = goal ?? pots?.find((p) => p.id === tx.potId);
+    const potName = pot?.name ?? (tx.goalId ? it.goals.title : it.entry.potLabel);
     icon = <SymbolIcon id={symbolFor({ name: potName, icon: pot?.icon })} size={20} />;
     iconClass += ' movement__icon--in';
     title = tx.note || potName;
