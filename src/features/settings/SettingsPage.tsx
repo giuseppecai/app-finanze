@@ -5,7 +5,7 @@ import { routes } from '../../app/routes';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
 import { DestinationPicker } from '../../components/DestinationPicker';
-import { IconChevronRight, IconCompare, IconEnvelopes, IconPlus, IconSparkles } from '../../components/icons';
+import { IconChevronRight, IconCompare, IconPlus, IconSparkles } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { Tile } from '../../components/Symbol';
 import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
@@ -31,6 +31,7 @@ import { daysAgo } from '../../domain/movements';
 import { localISODate } from '../../domain/dates';
 import { colorVars, envelopeColors, type EnvelopeColor } from '../../domain/envelopeColor';
 import { netSpent } from '../../domain/envelopes';
+import { OtherAccountsGroup } from './AccountsGroup';
 import { EnvelopeCapSheet, type CapTarget } from './EnvelopeCapSheet';
 
 type NewEnvelope = { id: string; name: string; shortName: string; kind: EnvelopeKind; cap: Cents; icon: string; color?: string };
@@ -38,9 +39,8 @@ type NewEnvelope = { id: string; name: string; shortName: string; kind: Envelope
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
 /**
- * Imposta: elenco raggruppato come le Impostazioni di iOS.
- * Buste (tetti con stepper, salvataggio in una barra che compare solo con modifiche),
- * Inizio del mese (giorno, voci fisse, bollette), Salvadanai e carte, Backup.
+ * Imposta, con lo stesso aspetto della Home: card viola con il totale delle stime, poi Buste
+ * (salvataggio in una barra che compare solo con modifiche), Il mese, Pocket, Conti e carte, Dati e aiuto.
  */
 export function SettingsPage() {
   const envelopes = useEnvelopes();
@@ -57,11 +57,7 @@ export function SettingsPage() {
   const lines = potLines(pots, settings.monthlyItems);
   return (
     <div className="settings">
-      <PageHeader
-        title={it.settings.title}
-        chip={{ icon: <IconEnvelopes />, text: it.settings.capsChip(formatEuro(envelopes.filter((e) => !e.archived).reduce((s, e) => s + e.cap, 0))) }}
-        muted={it.settings.envelopesCount(envelopes.filter((e) => !e.archived).length)}
-      />
+      <PageHeader title={it.settings.title} />
       <EnvelopesGroup
         key={envelopes.map((e) => `${e.id}:${e.cap}:${e.archived}`).join('|')}
         envelopes={envelopes}
@@ -76,8 +72,9 @@ export function SettingsPage() {
       />
       <MonthGroup settings={settings} current={current} nextName={periodName(nextOpeningId(periods, today(), settings.periodStartDay)).toLowerCase()} />
       <PotsGroup settings={settings} />
-      <section className="group" aria-labelledby="data-title">
-        <h2 id="data-title" className="group__title">{it.settings.dataTitle}</h2>
+      <OtherAccountsGroup settings={settings} />
+      <section className="sec" aria-labelledby="other-title">
+        <div className="sec-head"><h2 id="other-title">{it.settings.otherTitle}</h2></div>
         <ul className="card list-card list">
           <li>
             <Link to={routes.backup} className="list-row list-row--button">
@@ -91,12 +88,6 @@ export function SettingsPage() {
               <IconChevronRight className="list-row__chevron" />
             </Link>
           </li>
-        </ul>
-        <p className="group__footer">{it.settings.backupHint}</p>
-      </section>
-      <section className="group" aria-labelledby="help-title">
-        <h2 id="help-title" className="group__title">{it.insights.helpTitle}</h2>
-        <ul className="card list-card list">
           <li>
             <Link to={routes.howItWorks} className="list-row list-row--button">
               <Tile symbol="lightbulb" />
@@ -295,8 +286,16 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
   const rows = allRows();
 
   return (
-    <section className="group" aria-labelledby="envelopes-title">
-      <h2 id="envelopes-title" className="group__title">{it.settings.envelopesListTitle}</h2>
+    <>
+    <section className="hero" aria-label={it.settings.heroLabel}>
+      <p className="hero-label">{it.settings.heroLabel}</p>
+      <p className="hero-amount">{formatEuro(total)}</p>
+      <div className="hero-foot">
+        <span>{diff > 0 ? it.settings.more(formatEuro(diff)) : diff < 0 ? it.settings.less(formatEuro(-diff)) : `${it.settings.envelopesCount(rows.length)} · ${it.settings.totalNote}`}</span>
+      </div>
+    </section>
+    <section className="sec" aria-labelledby="envelopes-title">
+      <div className="sec-head"><h2 id="envelopes-title">{it.settings.envelopesListTitle}</h2><span className="sec-tag">{it.settings.envelopesTag}</span></div>
       <div className="card list-card">
         {rows.length > 0 ? <ul className="list">{rows}</ul> : null}
         {removed.length > 0 ? (
@@ -322,15 +321,6 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
         <button type="button" className="list-row list-row--action" onClick={() => setAdding(true)}>
           <IconPlus size={20} />{it.settings.newEnvelope.replace('+ ', '')}
         </button>
-        <div className="list-row list-row--total">
-          <span className="list-row__text">
-            <span className="list-row__title">{it.settings.total}</span>
-            <span className="list-row__detail">
-              {diff > 0 ? it.settings.more(formatEuro(diff)) : diff < 0 ? it.settings.less(formatEuro(-diff)) : it.settings.totalNote}
-            </span>
-          </span>
-          <span className="list-row__total">{formatEuro(total)}</span>
-        </div>
       </div>
       <p className="group__footer">{it.settings.envelopesHint}</p>
       {message ? <p className="group__message" role="status">{message}</p> : null}
@@ -396,6 +386,7 @@ function EnvelopesGroup({ envelopes, periods, current, txs, recurring, destinati
         ) : null}
       </BottomSheet>
     </section>
+    </>
   );
 }
 
@@ -476,10 +467,11 @@ function FixedCostsRow({ settings }: { settings: Settings }) {
 function MonthGroup({ settings, current, nextName }: { settings: Settings; current: Period | null; nextName: string }) {
   const to = current ? routes.closing : `${routes.opening}`;
   return (
-    <section className="group" aria-labelledby="month-title">
-      <h2 id="month-title" className="group__title">{it.settings.monthTitle}</h2>
+    <section className="sec" aria-labelledby="month-title">
+      <div className="sec-head"><h2 id="month-title">{it.settings.monthTitle}</h2></div>
       <ul className="card list-card list">
         <li className="list-row">
+          <Tile symbol="calendar" />
           <span className="list-row__text">
             <label htmlFor="start-day" className="list-row__title">{it.settings.startDay}</label>
             <span className="list-row__detail">{it.settings.startDayDetail}</span>

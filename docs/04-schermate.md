@@ -106,7 +106,11 @@ Percorso a **5 passi** (indicatore "Stipendio · Spese · Pocket · Buste · Gir
 
 ## 7 · Imposta (`ModificaBuste.dc.html`, rivista)
 
-Elenco raggruppato come le Impostazioni di iOS: titoletti di gruppo grigi, card bianche con righe separate da filetti, nota sotto ogni gruppo.
+Stesso aspetto della Home: titoli di sezione grandi, card bianche, simboli colorati. Ordine: card viola, Buste, Il mese, Pocket, Conti e carte, Dati e aiuto. Dove qui sotto si legge "tetto", nell'interfaccia di Imposta è **"stima"** (R29).
+
+- **Card viola**: "Stima al mese nelle buste € 700", sotto "6 buste · vanno nel Budget del mese" (con modifiche: "+ € X rispetto a prima"). Sostituisce la riga "Totale buste".
+- **Pocket** (sezione a parte): saldo su Revolut di ognuna, nell'ordine della Home, con **Obiettivi** dopo Risparmi (tocco → la lista, il saldo è la somma).
+- **Conti e carte**: Revolut e gli altri conti in un'unica card. **Dati e aiuto**: Backup e dati, Come funziona.
 
 - **Buste**: un'unica card con **un solo elenco** di buste (nessuna distinzione tra da spendere e impegnate). Riga: nome, sotto "In media € X" (R10, arancione "In media € X: tetto basso" se sopra il tetto), stepper − € tetto + (passo 5 €). Poi "+ Nuova busta" (pannello dal basso) e la riga di riepilogo "Totale buste € 700" ("+ € X rispetto a prima"). Nota: "Le modifiche valgono da questo mese."
 - **Barra di salvataggio**: compare solo con modifiche alle buste, fissa sopra la tab bar: anteprima del giroconto ("Dopo il salvataggio sposta € X da Risparmi a Budget del mese"), **Annulla** e **Salva le buste**. Se a mese aperto i tetti nel complesso **si abbassano**, la barra dice "Abbassando i tetti si liberano € X: salvando scegli dove vanno" e **Salva le buste** apre il pannello "Dove vanno i soldi liberati?": Risparmi (già scelto), le altre Pocket, o **Budget del mese** (restano "da assegnare", R26). Pulsante "Salva e sposta € X in ‹Pocket›" o "Lascia € X nel Budget del mese".

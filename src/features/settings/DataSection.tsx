@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useCurrentPeriod, usePots } from '../../app/data';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useCurrentPeriod, useGoals, usePots } from '../../app/data';
+import { routes } from '../../app/routes';
 import { DestinationPicker } from '../../components/DestinationPicker';
 import { AmountField } from '../../components/AmountField';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
-import { IconTrash, IconChevronRight, IconDownload, IconPlus, IconUpload } from '../../components/icons';
+import { IconTrash, IconChevronRight, IconPlus } from '../../components/icons';
 import { BackupError, backupFileName, buildBackup, parseBackup } from '../../db/backup';
 import { db } from '../../db/database';
 import { readAll, replaceAll } from '../../db/dataset';
@@ -13,6 +14,7 @@ import { checkGoalsToSplit, addPot, newId, removePot, renamePot, saveMonthlyItem
 import { nowISO, today } from '../../domain/clock';
 import { formatShortDate, localISODate } from '../../domain/dates';
 import { formatEuro, parseEuro, amountText } from '../../domain/money';
+import { reservedTotal } from '../../domain/goals';
 import { daysAgo } from '../../domain/movements';
 import { potLines } from '../../domain/pots';
 import { DEFAULT_DESTINATION, FIXED_POTS, fundsDestinations, UNASSIGNED, type DestinationOption, type FundsDestination } from '../../domain/settings';
@@ -21,7 +23,6 @@ import { it } from '../../i18n/it';
 import { Tile } from '../../components/Symbol';
 import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
 import { suggestSymbol, symbolFor } from '../../domain/symbols';
-import { OtherAccountsList } from './AccountsGroup';
 
 const text = (c: number) => amountText(c);
 
@@ -31,59 +32,55 @@ type Editing =
   | { kind: 'newPot' }
   | { kind: 'reserve'; value: Cents | null };
 
-/**
- * Conti: Revolut con dentro le sue Pocket e le sue carte (un tocco su una Pocket apre il pannello per
- * correggere il saldo, rinominare o togliere), poi gli altri conti (Isybank…) con le loro carte.
- */
+/** Pocket di Revolut: un tocco apre il pannello per correggere il saldo, rinominare o togliere. */
 export function PotsGroup({ settings }: { settings: Settings }) {
   const pots = usePots();
+  const goals = useGoals();
   const current = useCurrentPeriod();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  if (!pots || current === undefined) return null;
+  if (!pots || !goals || current === undefined) return null;
   const lines = potLines(pots, settings.monthlyItems);
   const balances = Object.fromEntries(lines.map((l) => [l.id, l.balance]));
   return (
-    <section className="group" aria-labelledby="pots-group-title">
-      <h2 id="pots-group-title" className="group__title">{it.accounts2.title}</h2>
-      {/* Revolut: un conto con dentro le sue Pocket e le sue carte (le Pocket esistono solo qui). */}
-      <ul className="card list-card list" aria-label="Revolut">
-        <li className="list-row account-head">
-          <Tile symbol="wallet" />
-          <span className="list-row__text">
-            <span className="list-row__title">Revolut</span>
-            <span className="list-row__detail">{settings.salaryAccountId ? it.accounts2.revolutPlain : it.accounts2.salaryHere}</span>
-          </span>
-        </li>
-        <li className="list-subhead">{it.accounts2.pocketsLabel}</li>
+    <section className="sec" aria-labelledby="pots-group-title">
+      <div className="sec-head"><h2 id="pots-group-title">{it.settings.pocketsTitle}</h2><span className="sec-tag">{it.settings.pocketsTag}</span></div>
+      <ul className="card list-card list">
         {lines.map((p) => (
-          <li key={p.id}>
-            <button type="button" className="list-row list-row--button" onClick={() => setEditing({ kind: 'pot', id: p.id, name: p.name, value: p.balance, icon: symbolFor(p) })}>
-              <Tile symbol={symbolFor(p)} />
-              <span className="list-row__text">
-                <span className="list-row__title">{p.name}</span>
-                <span className="list-row__detail">{p.id === 'bills' ? it.settings.pocketBalance : it.settings.balanceLabel}</span>
-              </span>
-              <span className={p.balance < 0 ? 'list-row__value is-over' : 'list-row__value'}>{formatEuro(p.balance)}</span>
-              <IconChevronRight className="list-row__chevron" />
-            </button>
-          </li>
+          <Fragment key={p.id}>
+            <li>
+              <button type="button" className="list-row list-row--button" onClick={() => setEditing({ kind: 'pot', id: p.id, name: p.name, value: p.balance, icon: symbolFor(p) })}>
+                <Tile symbol={symbolFor(p)} tone={p.id === 'savings' ? 'save-1' : p.id === 'bills' ? 'committed' : 'save-2'} />
+                <span className="list-row__text">
+                  <span className="list-row__title">{p.name}</span>
+                  {p.id === 'bills' ? <span className="list-row__detail">{it.pot.billsDetail}</span> : null}
+                </span>
+                <span className={p.balance < 0 ? 'list-row__value is-over' : 'list-row__value'}>{formatEuro(p.balance)}</span>
+                <IconChevronRight className="list-row__chevron" />
+              </button>
+            </li>
+            {/* R34: Obiettivi dopo Risparmi, come in Home. Il saldo è la somma: si cambia dalla sua lista. */}
+            {p.id === 'savings' ? (
+              <li>
+                <Link to={routes.goals} className="list-row list-row--button">
+                  <Tile symbol="target" tone="goal" />
+                  <span className="list-row__text">
+                    <span className="list-row__title">{it.goals.title}</span>
+                    <span className="list-row__detail">{it.settings.goalsDetail}</span>
+                  </span>
+                  <span className="list-row__value">{formatEuro(reservedTotal(goals))}</span>
+                  <IconChevronRight className="list-row__chevron" />
+                </Link>
+              </li>
+            ) : null}
+          </Fragment>
         ))}
         <li>
           <button type="button" className="list-row list-row--action" onClick={() => { setMessage(null); setEditing({ kind: 'newPot' }); }}>
             <IconPlus size={20} />{it.accounts2.newPocket}
           </button>
         </li>
-        <li className="list-subhead">{it.accounts2.cards}</li>
-        <li className="list-row">
-          <Tile symbol="credit-card" />
-          <span className="list-row__text">
-            <span className="list-row__title">{it.accounts2.revolutCardsTitle}</span>
-            <span className="list-row__detail">{it.accounts2.revolutCardsDetail}</span>
-          </span>
-        </li>
       </ul>
-      <OtherAccountsList settings={settings} />
       <p className="group__footer">{it.settings.potsHint}</p>
       {message ? <p className="group__message" role="status">{message}</p> : null}
       <BottomSheet
@@ -333,12 +330,12 @@ export function BackupGroup({ settings }: { settings: Settings }) {
   }
 
   return (
-    <section ref={sectionRef} id="backup" className="group" aria-labelledby="backup-title">
-      <h2 id="backup-title" className="group__title">{it.settings.backup}</h2>
+    <section ref={sectionRef} id="backup" className="sec" aria-labelledby="backup-title">
+      <div className="sec-head"><h2 id="backup-title">{it.settings.backup}</h2></div>
       <ul className="card list-card list">
         <li>
           <button type="button" className="list-row list-row--button" onClick={() => void exportBackup()}>
-            <span className="list-row__lead" aria-hidden="true"><IconDownload /></span>
+            <Tile symbol="download" />
             <span className="list-row__text">
               <span className="list-row__title">{it.settings.export}</span>
               <span className="list-row__detail">
@@ -350,7 +347,7 @@ export function BackupGroup({ settings }: { settings: Settings }) {
         </li>
         <li>
           <label className="list-row list-row--button">
-            <span className="list-row__lead" aria-hidden="true"><IconUpload /></span>
+            <Tile symbol="upload" />
             <span className="list-row__text">
               <span className="list-row__title">{it.settings.import}</span>
               <span className="list-row__detail">{it.settings.importDetail}</span>

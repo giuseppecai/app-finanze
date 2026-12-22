@@ -1,6 +1,7 @@
 // Simboli delle buste e dei salvadanai: nome Lucide salvato nei dati -> componente. Le icone sono
 // importate una per una (solo queste finiscono nel pacchetto dell'app).
 import {
+  CalendarDays, Upload,
   Apple, Baby, Beer, Bike, BookOpen, Bus, Car, Cat, Coffee, CreditCard, Dog, Droplet, Dumbbell, Film, Flame, Fuel, Gamepad2, Gift, GraduationCap, HandCoins, Heart, House, KeyRound, Lamp, Landmark, MapPin, Music, Palette, PartyPopper, PiggyBank, Pill, Pizza, Plane, Receipt, Repeat, Scissors, Shield, Shirt, ShoppingBag, ShoppingBasket, ShoppingCart, Smartphone, Sofa, Sparkles, Star, Stethoscope, Sun, Tag, Ticket, TrainFront, Tv, Umbrella, Utensils, Wallet, Wifi, Wine, Wrench, Zap,
   Download, LayoutGrid, Lightbulb, Plus, Target,
   type LucideIcon, type LucideProps,
@@ -68,6 +69,8 @@ const ICONS: Record<string, LucideIcon> = {
   'tag': Tag,
   // fuori dal catalogo, usati per righe di servizio
   'download': Download,
+  'upload': Upload,
+  'calendar': CalendarDays,
   'layout-grid': LayoutGrid,
   'lightbulb': Lightbulb,
   'plus': Plus,

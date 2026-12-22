@@ -12,16 +12,24 @@ import { it } from '../../i18n/it';
 type Target = OtherAccount | 'new' | null;
 
 /**
- * Altri conti fuori da Revolut (Isybank…), da aggiungere e togliere, ognuno con le sue carte. Su uno può
+ * Conti e carte: Revolut, poi gli altri conti (Isybank…) da aggiungere e togliere, ognuno con le sue carte. Su uno può
  * arrivare lo stipendio; da lì possono partire uscite fisse e rate. Le Pocket restano solo su Revolut.
  */
-export function OtherAccountsList({ settings }: { settings: Settings }) {
+export function OtherAccountsGroup({ settings }: { settings: Settings }) {
   const [target, setTarget] = useState<Target>(null);
   const accounts = settings.accounts ?? [];
   const salaryName = (settings.accounts ?? []).find((a) => a.id === settings.salaryAccountId)?.name ?? 'Revolut';
   return (
-    <>
-      <ul className="card list-card list account-others" aria-label={it.accounts2.othersLabel}>
+    <section className="sec" aria-labelledby="accounts-title">
+      <div className="sec-head"><h2 id="accounts-title">{it.accounts2.title}</h2></div>
+      <ul className="card list-card list">
+        <li className="list-row">
+          <Tile symbol="wallet" />
+          <span className="list-row__text">
+            <span className="list-row__title">Revolut</span>
+            <span className="list-row__detail">{[settings.salaryAccountId ? null : it.accounts2.salaryHere, `${it.cards.quotidiano} e ${it.cards.extra}`].filter(Boolean).join(' · ')}</span>
+          </span>
+        </li>
         {accounts.map((a) => {
           const n = (a.cards ?? []).length;
           const detail = [settings.salaryAccountId === a.id ? it.accounts2.salaryHere : null, n > 0 ? it.accounts2.cardsCount(n) : null].filter(Boolean).join(' · ');
@@ -55,7 +63,7 @@ export function OtherAccountsList({ settings }: { settings: Settings }) {
           />
         ) : null}
       </BottomSheet>
-    </>
+    </section>
   );
 }
 

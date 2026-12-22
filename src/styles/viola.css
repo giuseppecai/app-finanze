@@ -462,6 +462,10 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .report-row__bar > i { border-radius: 999px; background: var(--money-in-bar); }
 
 /* ── Imposta: gruppi in stile iOS ─────────────────────────── */
+.settings .list-row { min-height: 64px; }
+.settings .list-row--action { min-height: 56px; font-size: var(--fs-body); }
+.settings .list-row__detail { font-size: 12px; }
+.settings .list-row__chevron { margin-right: 0; width: 16px; height: 16px; color: var(--text-faint); }
 .list-row__title { font-weight: 600; }
 .list-row__value, .list-row__total { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
 .group__title { margin-left: 4px; }
