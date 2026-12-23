@@ -22,6 +22,7 @@ Valgono sopra a `ISTRUZIONI.md`, `SCHERMATE.md` e alle immagini. Si lavora una t
 - Imposta: le modifiche alle stime si salvano dalla barra, perché spostano soldi veri; il colore si salva subito.
 - Bozza di Inizia il mese: oltre alle spunte tiene stipendio, importi e risposte; una spunta decade se cambia l'importo.
 - Com'è andata: il titolo dice "è finito" solo dall'ultimo giorno del mese, prima "finora".
+- Come funziona: testi riscritti, spiegavano cose che l'app non ha più (Confronta, Da assegnare, Riserva delle carte).
 - "Copri da…" sposta la stima solo nel mese aperto (`Period.allocations`), non in Imposta.
 - `leggiSpesa()` del kit sbaglia "affitto 1.200" (€ 1,20) e "7up 2,50" (€ 7): correggere e aggiungere i test.
 
@@ -35,5 +36,5 @@ Il posto di ognuna: Home, "Chiudi il mese" al posto della pillola dello stipendi
 - [x] 4 Movimenti e Storico
 - [x] 5 Spese fisse, Obiettivi, Pocket, Prestiti
 - [x] 6 Imposta, Com'è andata, Inizia il mese
-- [ ] 7 Schermate non disegnate
+- [x] 7 Schermate non disegnate
 - [ ] 8 Pulizia

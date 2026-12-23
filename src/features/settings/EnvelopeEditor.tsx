@@ -20,7 +20,8 @@ type Props = {
   onCap: (cap: Cents) => void;
   onIcon: (icon: string) => void;
   onColor: (color: EnvelopeColor) => void;
-  onRemove: () => void;
+  /** assente (Benvenuto) = la busta non si può togliere da qui */
+  onRemove?: () => void;
 };
 
 const STEP = 500;
@@ -82,9 +83,9 @@ export function EnvelopeEditor({ row, detail, warn, color, open, subscriptions, 
           <ColorPicker value={color} onChange={onColor} />
           <div className="busta-row__actions">
             <button type="button" className="soft-button" onClick={() => setPicking(true)}>{it.settings.changeSymbol}</button>
-            {subscriptions === 0 ? <button type="button" className="soft-button" onClick={onRemove}><IconTrash />{it.settings.removeEnvelope}</button> : null}
+            {onRemove && subscriptions === 0 ? <button type="button" className="soft-button" onClick={onRemove}><IconTrash />{it.settings.removeEnvelope}</button> : null}
           </div>
-          {subscriptions > 0 ? <p className="card-note">{it.settings.removeBlocked(subscriptions)}</p> : null}
+          {onRemove && subscriptions > 0 ? <p className="card-note">{it.settings.removeBlocked(subscriptions)}</p> : null}
         </div>
       ) : null}
       <SymbolPicker open={picking} name={row.name} current={row.icon} onPick={onIcon} onClose={() => setPicking(false)} />

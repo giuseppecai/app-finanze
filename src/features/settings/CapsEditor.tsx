@@ -1,64 +1,43 @@
 import { useState } from 'react';
-import { IconChevronRight } from '../../components/icons';
 import { db } from '../../db/database';
-import { setEnvelopeCaps } from '../../db/repositories';
-import { formatEuro } from '../../domain/money';
-import { capsTotal } from '../../domain/opening';
+import { setEnvelopeCaps, setEnvelopeColor } from '../../db/repositories';
+import { envelopeColors } from '../../domain/envelopeColor';
 import { symbolFor } from '../../domain/symbols';
-import { Tile } from '../../components/Symbol';
-import type { Envelope } from '../../domain/types';
+import type { Cents, Envelope } from '../../domain/types';
 import { it } from '../../i18n/it';
-import { EnvelopeCapSheet, type CapTarget } from './EnvelopeCapSheet';
+import { EnvelopeEditor } from './EnvelopeEditor';
 
-type Props = { envelopes: readonly Envelope[] };
+type Props = {
+  envelopes: readonly Envelope[];
+  /** stime di adesso: le tiene la pagina, che mostra il totale mentre muovi il cursore */
+  caps: Record<string, Cents>;
+  onCap: (id: string, cap: Cents) => void;
+};
 
-/**
- * Tetti delle buste nel Benvenuto: stesse righe e stesso pannello di Imposta ("un solo modo per
- * fare ogni cosa"). Ogni tetto si salva subito e vale dal primo "Inizio del mese".
- */
-export function CapsEditor({ envelopes }: Props) {
-  const [target, setTarget] = useState<CapTarget | null>(null);
-  const active = envelopes.filter((e) => !e.archived);
-  const groups = [{ title: it.settings.envelopesListTitle, list: active }];
+/** Buste nel Benvenuto: le stesse righe di Imposta. Il mese non è ancora aperto: si salva subito, senza barra. */
+export function CapsEditor({ envelopes, caps, onCap }: Props) {
+  const [open, setOpen] = useState<string | null>(null);
+  const colors = envelopeColors(envelopes);
   return (
-    <>
-      {groups.map((g) =>
-        g.list.length > 0 ? (
-          <section key={g.title}>
-            <h2 className="group-label">{g.title}</h2>
-            <ul className="card list-card list">
-              {g.list.map((e) => (
-                <li key={e.id}>
-                  <button
-                    type="button"
-                    className="list-row list-row--button"
-                    onClick={() => setTarget({ id: e.id, name: e.name, cap: e.cap, symbol: symbolFor(e) })}
-                  >
-                    <Tile symbol={symbolFor(e)} />
-                    <span className="list-row__text"><span className="list-row__title">{e.name}</span></span>
-                    <span className="list-row__value">{formatEuro(e.cap)}</span>
-                    <IconChevronRight className="list-row__chevron" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null,
-      )}
-      <div className="card list-card">
-        <div className="list-row list-row--total">
-          <span className="list-row__text">
-            <span className="list-row__title">{it.caps.total}</span>
-            <span className="list-row__detail">{it.caps.totalNote}</span>
-          </span>
-          <span className="list-row__total">{formatEuro(capsTotal(envelopes))}</span>
-        </div>
-      </div>
-      <EnvelopeCapSheet
-        target={target}
-        onClose={() => setTarget(null)}
-        onApply={(id, cap, icon) => void Promise.all([setEnvelopeCaps(db, { [id]: cap }), db.envelopes.update(id, { icon })])}
-      />
-    </>
+    <section className="card tight caps" aria-labelledby="caps-title">
+      <div className="card-head"><h2 id="caps-title">{it.settings.envelopesTitle}</h2><span>{it.settings.tapHint}</span></div>
+      <ul>
+        {envelopes.map((e) => (
+          <EnvelopeEditor
+            key={e.id}
+            row={{ id: e.id, name: e.name, cap: caps[e.id] ?? e.cap, saved: e.cap, icon: symbolFor(e) }}
+            detail=""
+            warn={false}
+            color={colors.get(e.id)!}
+            open={open === e.id}
+            subscriptions={0}
+            onToggle={() => setOpen(open === e.id ? null : e.id)}
+            onCap={(cap) => { onCap(e.id, cap); void setEnvelopeCaps(db, { [e.id]: cap }); }}
+            onIcon={(icon) => void db.envelopes.update(e.id, { icon })}
+            onColor={(color) => void setEnvelopeColor(db, e.id, color)}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -1,23 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useRef, useState } from 'react';
 import { announce } from '../../components/Toast';
 import { DestinationPicker } from '../../components/DestinationPicker';
 import { AmountField } from '../../components/AmountField';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
-import { IconTrash, IconChevronRight } from '../../components/icons';
+import { IconTrash, IconDownload } from '../../components/icons';
 import { BackupError, backupFileName, buildBackup, parseBackup } from '../../db/backup';
 import { db } from '../../db/database';
 import { readAll, replaceAll } from '../../db/dataset';
 import { checkGoalsToSplit, addPot, newId, removePot, renamePot, saveMonthlyItem, setPotBalances, updateSettings, setPotIcon } from '../../db/repositories';
-import { nowISO, today } from '../../domain/clock';
+import { nowISO } from '../../domain/clock';
 import { formatShortDate, localISODate } from '../../domain/dates';
 import { formatEuro, parseEuro } from '../../domain/money';
-import { daysAgo } from '../../domain/movements';
 import { DEFAULT_DESTINATION, FIXED_POTS, UNASSIGNED, type DestinationOption, type FundsDestination } from '../../domain/settings';
-import type { Cents, Settings } from '../../domain/types';
+import type { Cents } from '../../domain/types';
 import { it } from '../../i18n/it';
-import { Tile } from '../../components/Symbol';
 import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
 import { suggestSymbol } from '../../domain/symbols';
 
@@ -184,19 +181,11 @@ export function useExportBackup(onError: (message: string | null) => void): () =
 }
 
 /** Backup: esporta (condivisione iOS) e importa. */
-export function BackupGroup({ settings }: { settings: Settings }) {
+export function BackupGroup() {
   const fileRef = useRef<HTMLInputElement>(null);
-  const sectionRef = useRef<HTMLElement>(null);
-  const [params] = useSearchParams();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<{ backup: ReturnType<typeof parseBackup>; date: string } | null>(null);
-  const last = settings.lastBackupAt ?? null;
   const exportBackup = useExportBackup(setMessage);
-
-  // Dal promemoria in Home: porta direttamente qui.
-  useEffect(() => {
-    if (params.get('backup') === '1') sectionRef.current?.scrollIntoView({ block: 'center' });
-  }, [params]);
 
   async function importBackup(file: File) {
     setMessage(null);
@@ -227,41 +216,27 @@ export function BackupGroup({ settings }: { settings: Settings }) {
   }
 
   return (
-    <section ref={sectionRef} id="backup" className="sec" aria-labelledby="backup-title">
-      <div className="sec-head"><h2 id="backup-title">{it.settings.backup}</h2></div>
-      <ul className="card list-card list">
-        <li>
-          <button type="button" className="list-row list-row--button" onClick={() => void exportBackup()}>
-            <Tile symbol="download" />
-            <span className="list-row__text">
-              <span className="list-row__title">{it.settings.export}</span>
-              <span className="list-row__detail">
-                {last ? it.settings.lastBackup(it.relativeDays(daysAgo(localISODate(new Date(last)), today()))) : it.settings.neverBackup}
-              </span>
-            </span>
-            <IconChevronRight className="list-row__chevron" />
-          </button>
-        </li>
-        <li>
-          <label className="list-row list-row--button">
-            <Tile symbol="upload" />
-            <span className="list-row__text">
-              <span className="list-row__title">{it.settings.import}</span>
-              <span className="list-row__detail">{it.settings.importDetail}</span>
-            </span>
-            <IconChevronRight className="list-row__chevron" />
-            <input
-              ref={fileRef}
-              className="file-input"
-              type="file"
-              accept="application/json,.json"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) void importBackup(f); }}
-            />
-          </label>
-        </li>
-      </ul>
-      <p className="group__footer">{it.settings.backupHint}</p>
-      {message ? <p className="group__message" role="status">{message}</p> : null}
+    <div className="stack">
+      {message ? <p className="caps__message" role="status">{message}</p> : null}
+      <section className="card card--prugna backup-out" aria-labelledby="backup-out">
+        <h2 id="backup-out">{it.backupPage.exportTitle}</h2>
+        <p>{it.backupPage.exportText}</p>
+        <button type="button" className="white-button is-tall" onClick={() => void exportBackup()}><IconDownload size={20} />{it.settings.export}</button>
+      </section>
+      <section className="card tight" aria-labelledby="backup-in">
+        <div className="card-head"><h2 id="backup-in">{it.backupPage.importTitle}</h2></div>
+        <p className="backup-in__text">{it.backupPage.importText}</p>
+        <label className="soft-button file-button">
+          {it.backupPage.choose}
+          <input
+            ref={fileRef}
+            className="visually-hidden"
+            type="file"
+            accept="application/json,.json"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void importBackup(f); }}
+          />
+        </label>
+      </section>
       <BottomSheet open={pending !== null} onClose={() => setPending(null)} title={it.settings.import}>
         {pending ? (
           <ConfirmPanel
@@ -272,6 +247,6 @@ export function BackupGroup({ settings }: { settings: Settings }) {
           />
         ) : null}
       </BottomSheet>
-    </section>
+    </div>
   );
 }

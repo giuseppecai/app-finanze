@@ -122,8 +122,6 @@
 
 /* Sezioni */
 .sec { margin-top: var(--section-gap); }
-.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 10px; }
-.sec-head h2 { margin: 0; font-size: var(--fs-section); font-weight: 640; letter-spacing: -0.015em; }
 
 /* Riga busta "da spendere": card bianca, barra = quanto RESTA.
    Stati (classe is-*): ok · low ambra · empty svuotata · over sforata · committed (grigia) */

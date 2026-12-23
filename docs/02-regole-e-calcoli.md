@@ -685,4 +685,4 @@ Da M10 l'app usa un nome solo per ogni cosa:
 | **Obiettivo** | una cosa da comprare entro un mese, con i soldi nella Pocket Obiettivi (R34) | — |
 | **Stima** | quanto pensi di spendere in una busta nel mese (R29) | tetto |
 
-"Voce fissa" non compare più nell'interfaccia (nel codice resta `MonthlyItem`). In Imposta, **Come funziona** spiega il modello in 5 righe con questo glossario.
+"Voce fissa" non compare più nell'interfaccia (nel codice resta `MonthlyItem`). In Imposta, **Come funziona** spiega il modello in 5 passi con questo glossario, più Budget del mese e Giroconto. "Da assegnare" e "Riserva delle carte" non ci sono più.

@@ -39,12 +39,6 @@
 @keyframes screen-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes screen-out { from { transform: none; } to { transform: translateY(100%); } }
 
-.screen-header {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .screen-title {
   font-size: var(--fs-title);
   font-weight: 650;

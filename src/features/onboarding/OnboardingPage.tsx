@@ -1,18 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEnvelopes, usePots, useRecurring } from '../../app/data';
 import { routes } from '../../app/routes';
 import { AmountField } from '../../components/AmountField';
-import { IconShare } from '../../components/icons';
-import { InfoBox } from '../../components/InfoBox';
-import { ScreenHeader } from '../../components/ScreenHeader';
-import { StepIndicator } from '../../components/StepIndicator';
+import { IconShare, IconTrash } from '../../components/icons';
+import { PageHeader } from '../../components/PageHeader';
+import { Switch } from '../../components/Switch';
 import { db } from '../../db/database';
 import { newId, replaceRecurring, setPotBalances, updateSettings } from '../../db/repositories';
 import { nowISO } from '../../domain/clock';
 import { formatEuro, parseEuro, amountText } from '../../domain/money';
 import { monthlyTotal } from '../../domain/recurring';
-import type { Envelope, Pot, PotId, Recurring } from '../../domain/types';
+import type { Cents, Envelope, Pot, PotId, Recurring } from '../../domain/types';
 import { it } from '../../i18n/it';
 import { CapsEditor } from '../settings/CapsEditor';
 
@@ -25,23 +24,40 @@ export function OnboardingPage() {
   if (!envelopes || !recurring || !pots) return null;
 
   return (
-    <div className="flow">
-      <span className="pay-chip welcome-chip">{it.onboarding.welcomeStep(step + 1, it.onboarding.steps.length)}</span>
-      <StepIndicator steps={it.onboarding.steps} current={step} label={it.onboarding.stepsLabel} />
+    <>
       {step === 0 ? <EnvelopesStep envelopes={envelopes} onNext={() => setStep(1)} /> : null}
       {step === 1 ? <RecurringStep initial={recurring} envelopes={envelopes} onBack={() => setStep(0)} onNext={() => setStep(2)} /> : null}
       {step === 2 ? <PotsStep pots={pots} onBack={() => setStep(1)} /> : null}
-    </div>
+    </>
+  );
+}
+
+/** Intestazione di ogni passo: a che punto sei, la domanda e la risposta di adesso. */
+function StepHeader({ step, title, accent }: { step: number; title: string; accent: string }) {
+  const steps = it.onboarding.steps;
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+  return (
+    <>
+      <PageHeader muted={it.onboarding.welcome} chip={{ text: it.onboarding.step(step + 1, steps.length) }} title={title} accent={accent} />
+      <ol className="welcome-steps" aria-label={it.onboarding.stepsLabel}>
+        {steps.map((s, i) => <li key={s} className={i <= step ? 'is-done' : undefined} aria-current={i === step ? 'step' : undefined}>{s}</li>)}
+      </ol>
+    </>
   );
 }
 
 function EnvelopesStep({ envelopes, onNext }: { envelopes: Envelope[]; onNext: () => void }) {
+  const active = envelopes.filter((e) => !e.archived);
+  const [caps, setCaps] = useState<Record<string, Cents>>({});
+  const total = active.reduce((s, e) => s + (caps[e.id] ?? e.cap), 0);
   return (
     <>
-      <ScreenHeader title={it.onboarding.envelopesTitle} subtitle={it.onboarding.envelopesText} />
-      <CapsEditor envelopes={envelopes} />
-      <div className="flow__spacer" />
-      <button type="button" className="primary-button" onClick={onNext}>{it.onboarding.next}</button>
+      <StepHeader step={0} title={it.onboarding.envelopesTitle} accent={it.onboarding.perMonth(formatEuro(total))} />
+      <div className="stack">
+        <p className="page-note">{it.onboarding.envelopesText}</p>
+        <CapsEditor envelopes={active} caps={caps} onCap={(id, cap) => setCaps((c) => ({ ...c, [id]: cap }))} />
+        <button type="button" className="primary-button is-tall" onClick={onNext}>{it.onboarding.next}</button>
+      </div>
     </>
   );
 }
@@ -92,57 +108,52 @@ function RecurringStep({ initial, envelopes, onBack, onNext }: { initial: Recurr
 
   return (
     <>
-      <ScreenHeader title={it.onboarding.recurringTitle} subtitle={it.onboarding.recurringText} />
-      <ul className="card edit-list">
-        {drafts.map((d) => (
-          <li key={d.id} className="rec-row">
-            <div className="rec-row__head">
-              <input
-                className="text-input rec-row__name"
-                aria-label={it.onboarding.recurringName}
-                value={d.name}
-                placeholder={it.onboarding.recurringNew}
-                onChange={(e) => update(d.id, { name: e.target.value })}
-              />
-              <button type="button" className="rec-row__remove" onClick={() => setDrafts((ds) => ds.filter((x) => x.id !== d.id))}>
-                {it.onboarding.recurringRemove}
-              </button>
-            </div>
-            <div className="rec-row__fields">
-              <AmountField id={`rec-amount-${d.id}`} label={it.onboarding.recurringAmount} value={d.amount} onChange={(v) => update(d.id, { amount: v })} />
-              <div className="select-field">
-                <label htmlFor={`rec-day-${d.id}`}>{it.onboarding.recurringDay}</label>
-                <select id={`rec-day-${d.id}`} value={d.dayOfMonth} onChange={(e) => update(d.id, { dayOfMonth: Number(e.target.value) })}>
-                  {DAYS.map((n) => <option key={n} value={n}>{n}</option>)}
-                </select>
+      <StepHeader step={1} title={it.onboarding.recurringTitle} accent={it.onboarding.perMonth(formatEuro(total))} />
+      <div className="stack">
+        <p className="page-note">{it.onboarding.recurringText}</p>
+        {drafts.map((d) => {
+          const amount = parseEuro(d.amount);
+          return (
+            <section key={d.id} className="card tight sub-card" aria-label={d.name || it.onboarding.recurringNew}>
+              <div className="sub-card__head">
+                <input
+                  className="text-input"
+                  aria-label={it.onboarding.recurringName}
+                  value={d.name}
+                  placeholder={it.onboarding.recurringNew}
+                  onChange={(e) => update(d.id, { name: e.target.value })}
+                />
+                <button type="button" className="round-button" aria-label={`${it.onboarding.recurringRemove} ${d.name}`} onClick={() => setDrafts((ds) => ds.filter((x) => x.id !== d.id))}><IconTrash /></button>
               </div>
-              <label className="switch-row">
-                <input type="checkbox" checked={d.active} onChange={(e) => update(d.id, { active: e.target.checked })} />
-                {it.onboarding.recurringActive}
-              </label>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        className="link-button"
-        onClick={() => setDrafts((ds) => [...ds, { id: newId(), name: '', amount: '', dayOfMonth: 1, active: true, base: null }])}
-      >
-        {it.onboarding.recurringAdd}
-      </button>
-      <div className="card total-card">
-        <span className="section-title">{it.onboarding.recurringTotal}</span>
-        <span className="total-card__value">{formatEuro(total)}</span>
+              <div className="recurring-form__grid">
+                <AmountField id={`rec-amount-${d.id}`} label={it.onboarding.recurringAmount} value={d.amount} onChange={(v) => update(d.id, { amount: v })} invalid={d.amount !== '' && !amount} />
+                <div className="select-field">
+                  <label htmlFor={`rec-day-${d.id}`}>{it.onboarding.recurringDay}</label>
+                  <select id={`rec-day-${d.id}`} value={d.dayOfMonth} onChange={(e) => update(d.id, { dayOfMonth: Number(e.target.value) })}>
+                    {DAYS.map((n) => <option key={n} value={n}>{it.settings.startDayOption(n)}</option>)}
+                  </select>
+                </div>
+              </div>
+              <Switch label={it.onboarding.recurringActive} checked={d.active} onChange={(active) => update(d.id, { active })} />
+            </section>
+          );
+        })}
+        <button type="button" className="soft-button" onClick={() => setDrafts((ds) => [...ds, { id: newId(), name: '', amount: '', dayOfMonth: 1, active: true, base: null }])}>{it.onboarding.recurringAdd}</button>
+        {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
+        <StepButtons onBack={onBack} onNext={() => void next()} label={it.onboarding.next} />
       </div>
-      {error ? <InfoBox>{error}</InfoBox> : null}
-      <div className="flow__spacer" />
-      <button type="button" className="primary-button" onClick={() => void next()}>{it.onboarding.next}</button>
-      <button type="button" className="quiet-button" onClick={onBack}>{it.onboarding.back}</button>
     </>
   );
 }
 
+function StepButtons({ onBack, onNext, label }: { onBack: () => void; onNext: () => void; label: string }) {
+  return (
+    <div className="step-buttons">
+      <button type="button" className="soft-button" onClick={onBack}>{it.onboarding.back}</button>
+      <button type="button" className="primary-button is-tall" onClick={onNext}>{label}</button>
+    </div>
+  );
+}
 
 function isStandalone(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean };
@@ -173,30 +184,31 @@ function PotsStep({ pots, onBack }: { pots: Pot[]; onBack: () => void }) {
 
   return (
     <>
-      <ScreenHeader title={it.onboarding.potsTitle} subtitle={it.onboarding.potsText} />
-      <section className="card summary-card">
-        {list.map((p) => (
-          <AmountField
-            key={p.id}
-            id={`pot-${p.id}`}
-            label={p.name}
-            placeholder="0"
-            value={valueOf(p.id)}
-            onChange={(v) => setValues((s) => ({ ...s, [p.id]: v }))}
-            invalid={valueOf(p.id).trim() !== '' && parseEuro(valueOf(p.id)) === null}
-          />
-        ))}
-      </section>
-      {!isStandalone() ? (
-        <InfoBox>
-          <p><strong>{it.onboarding.installTitle}</strong> <IconShare aria-hidden="true" /></p>
-          <p>{it.onboarding.installText}</p>
-        </InfoBox>
-      ) : null}
-      {error ? <InfoBox>{error}</InfoBox> : null}
-      <div className="flow__spacer" />
-      <button type="button" className="primary-button" onClick={() => void finish()}>{it.onboarding.finish}</button>
-      <button type="button" className="quiet-button" onClick={onBack}>{it.onboarding.back}</button>
+      <StepHeader step={2} title={it.onboarding.potsTitle} accent={it.onboarding.potsAccent} />
+      <div className="stack">
+        <section className="card tight pot-fields">
+          <p className="card-note">{it.onboarding.potsText}</p>
+          {list.map((p) => (
+            <AmountField
+              key={p.id}
+              id={`pot-${p.id}`}
+              label={p.name}
+              placeholder="0"
+              value={valueOf(p.id)}
+              onChange={(v) => setValues((s) => ({ ...s, [p.id]: v }))}
+              invalid={valueOf(p.id).trim() !== '' && parseEuro(valueOf(p.id)) === null}
+            />
+          ))}
+        </section>
+        {!isStandalone() ? (
+          <section className="card card--notte install">
+            <h2>{it.onboarding.installTitle}<IconShare aria-hidden="true" /></h2>
+            <p>{it.onboarding.installText}</p>
+          </section>
+        ) : null}
+        {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
+        <StepButtons onBack={onBack} onNext={() => void finish()} label={it.onboarding.finish} />
+      </div>
     </>
   );
 }

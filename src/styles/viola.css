@@ -7,7 +7,7 @@
 
 /* ── Tipografia ───────────────────────────────────────────── */
 html, body { font-feature-settings: "tnum"; }
-h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .section-title, .sheet__title, .entry__amount, .keypad__key, .pot-events__amt {
+h1, h2, .screen-title, .hdr h1, .hdr h1.month, .section-title, .sheet__title, .entry__amount, .keypad__key, .pot-events__amt {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
 }
@@ -20,8 +20,6 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .section-title, .sh
 
 /* sezioni: titolo a 24 px dal bordo (4 px di rientro ottico), blocchi a 14 px */
 .sec { margin-top: 22px; }
-.sec-head { margin: 0 4px 10px; }
-.sec-head h2 { font-size: var(--fs-section); font-weight: 600; letter-spacing: -0.01em; }
 
 /* ── Card principale (HeroCard) ───────────────────────────── */
 .hero {
@@ -121,10 +119,7 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .section-title, .sh
 /* ── Imposta: gruppi in stile iOS ─────────────────────────── */
 .settings .list-row { min-height: 64px; }
 .settings .list-row--action { min-height: 56px; font-size: var(--fs-body); }
-.settings .list-row__detail { font-size: 12px; }
-.settings .list-row__chevron { margin-right: 0; width: 16px; height: 16px; color: var(--text-faint); }
 .list-row__title { font-weight: 600; }
-.list-row__value, .list-row__total { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ── Superfici ────────────────────────────────────────────── */
 .toast { border-radius: var(--r-btn); background: var(--surface-toast); box-shadow: var(--shadow-float); }

@@ -20,15 +20,7 @@
   gap: 6px;
 }
 
-.steps__item { display: flex; flex-direction: column; gap: 5px; }
-.steps__bar { height: 4px; border-radius: 2px; background: var(--track); }
-.steps__item.is-done .steps__bar { background: var(--accent); }
-.steps__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 520; color: var(--text-muted); }
-.steps__item[aria-current='step'] .steps__label { font-weight: 650; color: var(--text); }
-
 /* ── Riepilogo "Com'è andata" ─────────────────────────────── */
-
-.summary-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 
 /* ── Opzioni a scelta singola ─────────────────────────────── */
 
@@ -149,26 +141,7 @@
 
 .muted-note { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
 
-.link-button {
-  align-self: flex-start;
-  min-height: var(--touch);
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--accent);
-  font-size: 15px;
-  font-weight: 600;
-  text-align: left;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-}
-.link-button:active { opacity: .6; }
-
 /* ── Liste modificabili (tetti, abbonamenti, salvadanai) ──── */
-
-.edit-list { list-style: none; margin: 0; padding: 4px 14px; }
-.edit-list > li + li { border-top: 1px solid var(--line-soft); }
 
 .stepper { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 
@@ -218,36 +191,7 @@
 
 .stepper__input.is-invalid { border-color: var(--danger); }
 
-.total-card {
-  padding: 12px 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.total-card__value { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
-
 /* Riga abbonamento nell'onboarding: nome + importo + giorno */
-.rec-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; }
-.rec-row__head { display: flex; align-items: center; gap: 8px; }
-.rec-row__name { flex-grow: 1; min-width: 0; }
-.rec-row__fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: end;
-}
-
-.rec-row__remove {
-  min-height: var(--touch);
-  padding: 0 4px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
 
 .select-field { display: flex; flex-direction: column; gap: 6px; }
 .select-field label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
@@ -261,20 +205,6 @@
   color: var(--text);
 }
 
-.switch-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--touch);
-  font-size: 13px;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.switch-row input { width: 22px; height: 22px; accent-color: var(--accent); }
-
-.welcome-chip { align-self: flex-start; }
-
 /* Inizio del mese a passi */
 /* valore calcolato: testo, non un campo spento */
 /* Indietro / Avanti sempre a portata di pollice, come la barra di salvataggio di Imposta */
@@ -283,13 +213,7 @@
 /* R21 · Prima i risparmi */
 
 /* Come funziona */
-.how-steps { list-style: none; margin: 0; padding: 6px 16px; }
-.how-steps > li { display: flex; gap: 12px; padding: 12px 0; line-height: 1.45; }
-.how-steps > li + li { border-top: 1px solid var(--line-soft); }
-.how-steps__n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-press); font-weight: 700; font-size: 14px; }
 .glossary { margin: 0; padding: 4px 16px; }
-.glossary__item { padding: 12px 0; }
-.glossary__item + .glossary__item { border-top: 1px solid var(--line-soft); }
 .glossary dt { font-weight: 640; }
 .glossary dd { margin: 4px 0 0; color: var(--text-muted); line-height: 1.45; font-size: 15px; }
 

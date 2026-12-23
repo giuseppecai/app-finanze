@@ -204,7 +204,7 @@ function RecurringForm({ target, defaultEnvelopeId, opening, periodStartDay, onD
           </select>
         </div>
       </div>
-      <div className="recurring-form__grid">
+      <div className={frequency > 1 ? 'recurring-form__grid recurring-form__grid--month' : undefined}>
         <div className="select-field">
           <label htmlFor="rec-day">{it.recurring.day}</label>
           <select id="rec-day" value={day} onChange={(e) => setDay(Number(e.target.value))}>
