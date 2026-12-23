@@ -3,7 +3,6 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
 import { IconChevronRight, IconPlus, IconTrash } from '../../components/icons';
 import { Switch } from '../../components/Switch';
-import { Tile } from '../../components/Symbol';
 import { db } from '../../db/database';
 import { newId, removeAccount, saveAccount } from '../../db/repositories';
 import type { AccountCard, OtherAccount, Settings } from '../../domain/types';
@@ -20,38 +19,27 @@ export function OtherAccountsGroup({ settings }: { settings: Settings }) {
   const accounts = settings.accounts ?? [];
   const salaryName = (settings.accounts ?? []).find((a) => a.id === settings.salaryAccountId)?.name ?? 'Revolut';
   return (
-    <section className="sec" aria-labelledby="accounts-title">
-      <div className="sec-head"><h2 id="accounts-title">{it.accounts2.title}</h2></div>
-      <ul className="card list-card list">
-        <li className="list-row">
-          <Tile symbol="wallet" />
-          <span className="list-row__text">
-            <span className="list-row__title">Revolut</span>
-            <span className="list-row__detail">{[settings.salaryAccountId ? null : it.accounts2.salaryHere, `${it.cards.quotidiano} e ${it.cards.extra}`].filter(Boolean).join(' · ')}</span>
-          </span>
+    <section className="card tight" aria-labelledby="accounts-title">
+      <div className="card-head"><h2 id="accounts-title">{it.accounts2.title}</h2></div>
+      <ul className="link-list">
+        <li>
+          <div>
+            <span className="link-card__text"><b>Revolut</b><span>{[settings.salaryAccountId ? null : it.accounts2.salaryHere, `${it.cards.quotidiano} e ${it.cards.extra}`].filter(Boolean).join(', ')}</span></span>
+          </div>
         </li>
         {accounts.map((a) => {
-          const n = (a.cards ?? []).length;
-          const detail = [settings.salaryAccountId === a.id ? it.accounts2.salaryHere : null, n > 0 ? it.accounts2.cardsCount(n) : null].filter(Boolean).join(' · ');
+          const detail = [settings.salaryAccountId === a.id ? it.accounts2.salaryHere : null, it.accounts2.cardsCount((a.cards ?? []).length)].filter(Boolean).join(', ');
           return (
             <li key={a.id}>
-              <button type="button" className="list-row list-row--button" onClick={() => setTarget(a)}>
-                <Tile symbol="credit-card" />
-                <span className="list-row__text">
-                  <span className="list-row__title">{a.name}</span>
-                  {detail ? <span className="list-row__detail">{detail}</span> : null}
-                </span>
-                <IconChevronRight className="list-row__chevron" />
+              <button type="button" onClick={() => setTarget(a)}>
+                <span className="link-card__text"><b>{a.name}</b><span>{detail}</span></span>
+                <IconChevronRight size={16} />
               </button>
             </li>
           );
         })}
-        <li>
-          <button type="button" className="list-row list-row--action" onClick={() => setTarget('new')}>
-            <IconPlus size={20} />{it.accounts2.add}
-          </button>
-        </li>
       </ul>
+      <button type="button" className="soft-button" onClick={() => setTarget('new')}>{it.accounts2.add}</button>
       <BottomSheet open={target !== null} onClose={() => setTarget(null)} title={target === 'new' ? it.accounts2.newTitle : target?.name ?? ''}>
         {target !== null ? (
           <AccountForm

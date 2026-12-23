@@ -12,29 +12,6 @@
   font-weight: 600;
 }
 
-.section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 14px 0 8px;
-}
-
-.section-head__link {
-  min-height: var(--touch);
-  margin: -12px 0;
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.section-head--muted {
-  margin: 10px 4px 6px;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -137,110 +114,21 @@
   flex-direction: column;
   gap: 4px;
 }
-.hero-label, .hero__label { font-size: 14px; font-weight: 500; color: var(--text-on-ink-muted); }
-.hero-amount {
-  margin-top: 2px;
-  font-size: var(--fs-hero);
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  line-height: 1.05;
-  white-space: nowrap;
-}
-.hero-amount .cents { font-size: .55em; font-weight: 600; letter-spacing: -0.02em; color: var(--text-on-ink-muted); }
 /* sul viola notte l'arancione pieno non ha contrasto: tinta chiara */
-.hero-amount.is-over, .hero__amount.is-over { color: #F3B89E !important; }
-.hero-text, .hero__text { font-size: 14px; color: var(--text-on-ink-muted); line-height: 1.45; }
-.hero-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 10px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, .12);
-  font-size: 13px;
-  color: var(--text-on-ink-muted);
-}
-.hero-foot .dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #8FD9A8; vertical-align: 1px; }
-.hero-foot .dot--off { background: #9C93AC; }
-.hero-link, .hero__link {
-  min-height: var(--touch);
-  margin: -10px 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--link-on-ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.hero .pill-btn { position: absolute; right: 16px; top: 16px; }
 /* R26 · "Da assegnare: € X · Assegna →" sotto l'importo grande */
-.hero-unassigned {
-  margin: 0;
-  font-size: 14px;
-  color: var(--text-on-ink-muted);
-}
-.hero-unassigned.is-over { color: #F3B89E; }
-.hero-unassigned--button {
-  min-height: var(--touch);
-  margin: -6px 0 -10px;
-  padding: 0;
-  border: none;
-  background: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  align-self: flex-start;
-  font: inherit;
-  font-size: 14px;
-  color: var(--text-on-ink-muted);
-  text-align: left;
-  cursor: pointer;
-}
-.hero-unassigned__action { font-weight: 600; color: var(--link-on-ink); white-space: nowrap; }
 /* R28: l'importo sforato in arancio chiaro (sul viola notte l'arancione pieno non ha contrasto) */
-.hero-cover > span:first-child { color: #F3B89E; }
-.hero__amount { font-size: 36px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; }
-.hero__status { font-size: 13px; color: var(--text-on-ink-muted); }
 
 /* Pillola (Confronta, + Bolletta…) */
-.pill-btn {
-  height: var(--touch);
-  padding: 0 16px;
-  border: none;
-  border-radius: var(--r-pill);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  background: var(--surface);
-  color: var(--text);
-  white-space: nowrap;
-  text-decoration: none;
-}
-.pill-btn:active { background: var(--surface-press); }
-.hero .pill-btn { background: rgba(255, 255, 255, .12); color: #fff; }
-.hero .pill-btn:active { background: rgba(255, 255, 255, .22); }
 
 /* Sezioni */
 .sec { margin-top: var(--section-gap); }
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 10px; }
 .sec-head h2 { margin: 0; font-size: var(--fs-section); font-weight: 640; letter-spacing: -0.015em; }
-.sec-tag { font-size: 13px; font-weight: 450; color: var(--text-muted); white-space: nowrap; }
-.sec-total { font-size: var(--fs-section); font-weight: 640; letter-spacing: -0.015em; white-space: nowrap; }
 
 /* Riga busta "da spendere": card bianca, barra = quanto RESTA.
    Stati (classe is-*): ok · low ambra · empty svuotata · over sforata · committed (grigia) */
 /* Un'unica card con filetti, come gli elenchi di Imposta e Spese fisse: pagina più corta e più calma. */
-.env-list { list-style: none; margin: 0; padding: 0; display: grid; border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
 /* filetto che parte dal testo, non dal simbolo (come iOS) */
-.env-list > li { position: relative; }
-.env-list > li + li::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--line-soft); }
-.env-list .env { border-radius: 0; background: transparent; }
-.env-list .env:active { background: var(--surface-press); }
 .env {
   display: flex;
   align-items: center;
@@ -253,67 +141,20 @@
   text-decoration: none;
 }
 .env:active { background: var(--surface-press); }
-.env-body { flex: 1; min-width: 0; display: block; }
-.env-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.env-bot { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
-.env-bot .bar { flex: 1; margin: 0; }
-.env-bot .env-of { flex: none; margin: 0; font-size: 12.5px; white-space: nowrap; }
-.is-low .env-of { color: var(--state-low-text); font-weight: 560; }
-.is-empty .env-of { color: var(--state-empty); }
-.is-over .env-of { color: var(--state-over-text); font-weight: 560; }
-.env.is-empty .tile { opacity: .55; }
-.env-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); font-weight: 520; }
-.env-amounts { flex: none; white-space: nowrap; }
-.env-amt { flex: none; font-size: 17px; font-weight: 640; letter-spacing: -0.015em; white-space: nowrap; }
-.env-of { margin-left: 4px; font-size: var(--fs-small); font-weight: 450; color: var(--text-muted); }
-.env-state { margin-left: 6px; font-size: 12px; font-weight: 600; }
 
 .bar { display: block; height: var(--bar-h); margin-top: 10px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .bar > i { display: block; height: 100%; border-radius: 4px; background: var(--state-ok); transition: width 250ms var(--ease-out); }
-
-.is-low .env-amt { color: var(--state-low-text); }
-.is-low .bar > i { background: var(--state-low); }
-.is-empty .env-name, .is-empty .env-amt { color: var(--state-empty); }
-.is-empty .bar > i { width: 0 !important; }
-.is-over .env-amt, .is-over .env-state { color: var(--state-over-text); }
 .is-over .bar > i { background: var(--state-over); }
 
 /* barre delle bollette (Bollette): stessi colori delle buste */
-.bar__fill { display: block; height: 100%; border-radius: 4px; }
-.bar__fill--ok { background: var(--state-ok); }
-.bar__fill--over { background: var(--state-over); }
 
 /* Impegnate: un riquadro compatto, barre grigie sottili, riga di contesto */
 .committed { list-style: none; margin: 0; padding: 2px 16px; border-radius: var(--r-card); background: var(--surface); }
 .committed > li + li { border-top: 1px solid var(--line-soft); }
-.crow { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0 13px; color: var(--text); text-decoration: none; }
-.crow .tile { margin-top: 1px; }
-.crow:active { margin: 0 -16px; padding-left: 16px; padding-right: 16px; background: var(--surface-press); }
-.crow .env-top { align-items: center; }
-.crow .env-amt { font-size: var(--fs-amount); }
-.crow .bar { height: var(--bar-h-sm); }
-.crow .bar > i { background: var(--committed); }
-.crow.is-over .bar > i { background: var(--state-over); }
-.crow-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 12.5px; color: var(--text-muted); }
-.crow-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chev { flex: none; color: #9C9A93; }
 
 /* Messi da parte: area lilla */
 .save { padding: 16px 16px 4px; border-radius: var(--r-card); background: var(--save-soft); }
-.save-split { display: flex; gap: 3px; height: 10px; border-radius: 5px; overflow: hidden; }
-.save-split > i { display: block; height: 100%; flex-basis: 0; min-width: 6px; }
-.save-list { list-style: none; margin: 10px 0 0; padding: 0; }
-.save-list > li + li { border-top: 1px solid rgba(75, 42, 122, .12); }
-.srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 15px; color: var(--text); text-decoration: none; }
-.srow .k { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 500; }
-.srow .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.srow .v { flex: none; display: flex; align-items: center; gap: 4px; font-weight: 620; white-space: nowrap; }
-.srow .v.is-over { color: var(--state-over-text); }
-.srow__hint { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-muted); }
-.srow--link { color: var(--save-1); font-weight: 600; }
-.srow--link .k { font-weight: 600; }
-.srow--link .v { color: var(--text); }
-.srow--link:active { opacity: .7; }
 
 /* ── Segmented control ────────────────────────────────────── */
 
@@ -358,18 +199,7 @@
 
 .entry__type-static { font-size: 15px; font-weight: 600; }
 
-.date-button { position: relative; overflow: hidden; cursor: pointer; }
-
 /* Il campo data copre il pulsante: il tocco apre il selettore di iOS */
-.date-button input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  border: 0;
-  cursor: pointer;
-}
 
 .entry__amount-block {
   display: flex;
@@ -391,7 +221,6 @@
 }
 .entry__amount .cur { margin-right: 6px; color: var(--text-muted); font-weight: 520; }
 /* niente digitato: lo 0 è un segnaposto grigio, come su Revolut */
-.entry__amount .is-empty { color: var(--text-muted); }
 
 .entry__feedback { font-size: 13px; max-width: 320px; }
 .entry__feedback--muted { color: var(--text-muted); }
@@ -400,7 +229,6 @@
 
 .entry__section { display: flex; flex-direction: column; gap: 6px; }
 .entry__label { margin: 0 2px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
-.entry__label-soft { font-weight: 400; }
 .entry__error { font-size: 13px; color: var(--text); background: var(--surface-sunk); border-radius: var(--radius-row); padding: 10px 12px; }
 
 .envelope-picker {
@@ -435,20 +263,9 @@
 .envelope-picker__name { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
 .envelope-picker__name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .envelope-picker__name svg { flex: none; color: var(--accent); }
-.envelope-picker__option.is-committed .envelope-picker__name svg { color: var(--committed); }
 /* casella "Altre": contorno, icona griglia, i nomi delle buste nascoste */
-.envelope-picker__more { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--accent-press); align-items: flex-start; }
-.envelope-picker__more > svg { color: var(--accent); margin-bottom: 2px; }
-.envelope-picker__more .envelope-picker__name { color: var(--accent-press); }
-.envelope-picker__more .envelope-picker__rest { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .envelope-picker__rest { display: block; margin-top: 1px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
-.envelope-picker__mini { display: block; height: 4px; margin-top: 7px; border-radius: 2px; background: var(--track); overflow: hidden; }
-.envelope-picker__mini > i { display: block; height: 100%; background: var(--state-ok); }
-.envelope-picker__option.is-low .envelope-picker__rest { color: var(--state-low-text); }
-.envelope-picker__option.is-low .envelope-picker__mini > i { background: var(--state-low); }
 .envelope-picker__option.is-over .envelope-picker__rest { color: var(--state-over-text); font-weight: 550; }
-.envelope-picker__option.is-over .envelope-picker__mini > i { background: var(--state-over); }
-.envelope-picker__option.is-committed .envelope-picker__mini > i { background: var(--committed); }
 
 .keypad {
   display: grid;
@@ -478,11 +295,8 @@
 
 .keypad__key:active { background: var(--surface-press); }
 
-
 /* Inserimento (redesign): importo con cursore, chip della data e pillola dell'effetto */
-.entry__amount .caret { display: inline-block; width: 3px; height: .8em; margin-left: 2px; border-radius: 2px; background: var(--accent); vertical-align: -0.05em; animation: caret-blink 1s steps(1) infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .entry__amount .caret { animation: none; } }
 .entry__effects { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; }
 .date-chip {
   position: relative;
@@ -514,8 +328,6 @@
   font-weight: 560;
   white-space: nowrap;
 }
-.effect__mini { width: 44px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; flex: none; }
-.effect__mini > i { display: block; height: 100%; background: var(--state-ok); }
 .effect--over { background: var(--state-over-soft); color: var(--state-over-strong); }
 .effect--accent { color: var(--accent-press); }
 
@@ -530,7 +342,6 @@
 
 /* Le opzioni del selettore sono alte 36 px dentro un contenitore da 44: l'area di tocco arriva a 44 */
 .segmented__option::after { content: ""; position: absolute; inset: -4px 0; }
-
 
 /* ── Redesign v2: simboli (tile) e intestazione uniforme ──────────────── */
 
@@ -557,9 +368,6 @@
 .period-chip select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 
 /* Card chiara: schermate con un solo saldo (Bollette, Prestiti) */
-.hero.hero--light { background: var(--surface); color: var(--text); }
-.hero--light .hero__label, .hero--light .hero-label { color: var(--text-muted); }
-.hero--light .hero__status, .hero--light .hero-foot { color: var(--text-muted); border-top-color: var(--line-soft); }
 
 /* Consiglio (Storico, Chiusura): simbolo, titolo, testo, pulsante */
 .insight { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-card); background: var(--surface); }
@@ -570,14 +378,7 @@
 .insight__action:active { background: var(--surface-press); }
 
 /* M10 · Il ritmo (Home) e il proposito del mese */
-.pace-strip { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pace-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radius-card); background: var(--surface); min-width: 0; }
-.pace-tile__k { font-size: 13px; font-weight: 500; color: var(--text-muted); }
-.pace-tile__v { font-size: var(--fs-amount-l); font-weight: 680; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.pace-tile__n { font-size: 12.5px; color: var(--text-muted); }
 /* oltre la quota di oggi: l'arancione solo sull'importo, il riquadro resta bianco (non compete con "Puoi ancora spendere") */
-.pace-tile.is-over .pace-tile__v { color: var(--state-over-text); }
-.pace-tile__n.is-more { color: var(--state-low-text); }
 .intention-card { margin-top: 12px; padding: 14px 16px; background: var(--save-soft); }
 .intention-card--row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .intention-card--row > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -611,61 +412,16 @@
 .insight__actions .insight__action { margin-top: 0; }
 .insight__action--primary { background: var(--accent); box-shadow: none; color: #fff; }
 .insight__action--primary:active { background: var(--accent-press); }
-.keep-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.keep-list li { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
-.keep-list__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.keep-list__date { flex: none; font-size: 13px; color: var(--text-muted); }
-.keep-list__amount { flex: none; font-weight: 640; }
 
 /* Spese fisse: due righe sotto il numero (per dopo, dallo stipendio) */
-.hero-foot--stack { flex-direction: column; align-items: flex-start; gap: 4px; }
-.hero-foot .is-warn { color: #F3B89E; }
 
 /* R29 · Buste come stime: un'unica card, barra che si riempie con lo speso,  */
-.hero-amount__of { margin-left: 10px; font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--text-on-ink-muted); }
-.hero-over { margin: 2px 0 0; font-size: 14px; color: #F3B89E; }
-.hero-foot .hero-link--take { margin-left: auto; padding: 0; border: none; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--link-on-ink); cursor: pointer; }
-.est-list { list-style: none; margin: 0; padding: 0; display: grid; border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
-.est-list > li { position: relative; }
-.est-list > li + li::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--line-soft); }
 .est { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px 12px 12px; color: var(--text); text-decoration: none; }
 .est:active { background: var(--surface-press); }
-.est-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
-.est-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.est-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 520; }
-.est-amt { flex: none; font-size: 17px; font-weight: 640; letter-spacing: -0.015em; white-space: nowrap; }
-.est-of { font-size: 13px; font-weight: 450; color: var(--text-muted); letter-spacing: 0; }
-.est-bot { display: flex; align-items: center; gap: 10px; }
-.est-bar { position: relative; flex: 1; display: block; height: 8px; border-radius: 4px; background: var(--track); }
-.est-over { flex: none; font-size: 12.5px; font-weight: 600; color: var(--state-over-text); white-space: nowrap; }
-.est-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--state-ok); transition: width 250ms var(--ease-out); }
-.est.is-over .est-bar > i { background: var(--state-over); }
-.est.is-over .est-amt { color: var(--state-over-text); }
 
 /* Spese fisse da pagare (Home) */
-.due-list { list-style: none; margin: 0; padding: 0; }
-.due-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px 6px 12px; }
-.due-row + .due-row, .due-list > li + li { border-top: 1px solid var(--line-soft); }
-.due-date { width: 36px; height: 36px; border-radius: 11px; background: var(--bg); display: grid; place-items: center; align-content: center; font-size: 11px; line-height: 1.1; color: var(--text-muted); text-transform: lowercase; }
-.due-date b { font-size: 15px; color: var(--text); }
-.due-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 520; }
-.due-name small { display: block; font-size: 12.5px; font-weight: 450; color: var(--state-low-text); }
-.due-amt { font-weight: 600; white-space: nowrap; }
-.due-empty { padding: 14px; color: var(--text-muted); font-size: 14px; }
-.due-more { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px 0 60px; color: var(--accent); font-weight: 600; text-decoration: none; }
 
 /* R30 · Pocket */
-.pot-list { list-style: none; margin: 0; padding: 0; }
-.pot-list > li + li { border-top: 1px solid var(--line-soft); }
-.pot-row { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border: none; background: transparent; color: var(--text); font: inherit; text-align: left; text-decoration: none; }
-.pot-row:active { background: var(--surface-press); }
-.pot-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pot-row__name { font-weight: 560; }
-.pot-row__detail { font-size: 12.5px; color: var(--text-muted); }
-.pot-row__now { font-size: 12.5px; font-weight: 560; color: var(--money-in); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pot-row__amt { font-size: 17px; font-weight: 640; white-space: nowrap; }
-.pot-row__amt.is-over { color: var(--state-over-text); }
-.pot-row .chev { color: var(--text-muted); }
 .pot-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
 .pot-reason { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 560; }
 .pot-reason[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-press); }
@@ -679,32 +435,15 @@
 .pot-events__amt.is-out { color: var(--state-over-text); }
 
 /* R29 · Com'è andata */
-.report-list { list-style: none; margin: 0; padding: 0; }
 .report-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; padding: 6px 14px; }
 .report-row + .report-row { border-top: 1px solid var(--line-soft); }
-.report-row__name { min-width: 0; font-weight: 560; }
-.report-row__name small { display: block; font-size: 12.5px; font-weight: 450; color: var(--text-muted); }
-.report-row__bar { position: relative; height: 18px; }
-.report-row__zero { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--text-muted); opacity: .5; }
-.report-row__bar > i { position: absolute; top: 4px; height: 10px; border-radius: 3px; background: var(--money-in); }
-.report-row.is-over .report-row__bar > i { background: var(--state-over); }
-.report-row__val { min-width: 64px; text-align: right; font-weight: 650; white-space: nowrap; color: var(--money-in); }
-.report-row.is-over .report-row__val { color: var(--state-over-text); }
-.report-cut__meta { display: block; font-size: 12.5px; font-weight: 450; color: var(--text-muted); }
 
 /* R29 · Inizia il mese */
-.start-fixed { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; }
-.start-fixed__amt { font-weight: 650; white-space: nowrap; }
-.start-prev { display: block; font-size: 12.5px; color: var(--text-muted); }
 .start-move { grid-template-columns: minmax(0, 1fr) auto; }
-.due-amt.is-over { color: var(--state-over-text); }
 
 .report-cut { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; }
-.due-list > .report-cut + .report-cut { border-top: 1px solid var(--line-soft); }
 
 /* Nuovo · titolo della sezione con l'interruttore piccolo a destra */
-.entry__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
-.entry__head .entry__label { margin: 0 2px; }
 .mini-toggle { display: inline-flex; flex: none; padding: 2px; border-radius: var(--r-pill); background: var(--surface-sunk); }
 .mini-toggle__option { position: relative; min-height: 32px; padding: 0 12px; border: none; border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
 /* area di tocco 44 px senza allargare la riga */

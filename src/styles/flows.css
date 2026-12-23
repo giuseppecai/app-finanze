@@ -9,8 +9,6 @@
 
 .flow__spacer { flex-grow: 1; }
 
-.month-header { margin-top: 4px; }
-
 /* ── Indicatore a passi ───────────────────────────────────── */
 
 .steps {
@@ -31,34 +29,6 @@
 /* ── Riepilogo "Com'è andata" ─────────────────────────────── */
 
 .summary-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-
-.summary-card__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.summary-card__total {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.summary-card__list { list-style: none; margin: 0; padding: 0; }
-
-.summary-card__list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 32px;
-  border-top: 1px solid var(--line-soft);
-  font-size: 14px;
-}
-
-.summary-card__value { font-weight: 600; }
-.summary-card__note { font-size: 12px; color: var(--text-muted); }
 
 /* ── Opzioni a scelta singola ─────────────────────────────── */
 
@@ -128,19 +98,6 @@
 .info-box__icon { flex-shrink: 0; margin-top: 1px; }
 .info-box__body { display: flex; flex-direction: column; gap: 8px; }
 
-.info-box__action {
-  align-self: flex-start;
-  min-height: var(--touch);
-  padding: 0 12px;
-  border-radius: 10px;
-  border: none;
-  box-shadow: inset 0 0 0 1px var(--line);
-  background: var(--surface);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 /* ── Campo importo ────────────────────────────────────────── */
 
 .amount-field { display: flex; flex-direction: column; gap: 6px; }
@@ -186,58 +143,7 @@
 
 /* ── Checklist dei giroconti ──────────────────────────────── */
 
-.check-list { display: flex; flex-direction: column; overflow: hidden; }
-.check-list > * + * { border-top: 1px solid var(--line-soft); }
-
-.check-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 16px;
-  cursor: pointer;
-}
-.check-row input { position: absolute; opacity: 0; pointer-events: none; }
-.check-row:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
-.check-row__hit { display: flex; align-items: center; gap: 14px; flex-grow: 1; min-width: 0; min-height: 44px; cursor: pointer; }
-
 /* importo modificabile: pillola con la matita */
-.check-row__edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 10px;
-  background: var(--bg);
-  color: inherit;
-  cursor: pointer;
-}
-.check-row__edit::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 96px; }
-.check-row__edit svg { color: var(--accent); }
-.check-row__edit:active { background: var(--surface-press); }
-
-.check-row__box {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 2px #B9B7B0;
-  background: var(--surface);
-  color: transparent;
-  display: grid;
-  place-items: center;
-}
-.check-row.is-checked .check-row__box { background: var(--accent); box-shadow: none; color: #fff; }
-.check-row.is-checked .check-row__title, .check-row.is-checked .check-row__amount { color: var(--text-faint); }
-.check-row.is-checked .check-row__title { text-decoration: line-through; text-decoration-color: #B9B7B0; }
-
-.check-row__text { display: flex; flex-direction: column; gap: 1px; flex-grow: 1; min-width: 0; }
-.check-row__title { font-size: var(--fs-body); font-weight: 520; }
-.check-row__note { font-size: var(--fs-small); color: var(--text-muted); }
-.check-row__amount { font-size: var(--fs-amount); font-weight: 620; white-space: nowrap; }
 
 /* ── Varie ────────────────────────────────────────────────── */
 
@@ -263,18 +169,6 @@
 
 .edit-list { list-style: none; margin: 0; padding: 4px 14px; }
 .edit-list > li + li { border-top: 1px solid var(--line-soft); }
-
-.cap-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 6px 0;
-}
-
-.cap-row__text { display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0; }
-.cap-row__name { font-size: 15px; font-weight: 500; }
-.cap-row__detail { font-size: 12px; color: var(--text-muted); }
 
 .stepper { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 
@@ -382,61 +276,11 @@
 .welcome-chip { align-self: flex-start; }
 
 /* Inizio del mese a passi */
-.opening-step { display: flex; flex-direction: column; gap: 12px; }
-.opening-step__title { margin: 4px 2px 0; font-size: 20px; font-weight: 650; }
-.opening-list { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
-.opening-list > * + * { border-top: 1px solid var(--line-soft); }
-.opening-list__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; }
-.opening-list__row--total { background: var(--surface-sunk); }
-.opening-list__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.opening-list__name { font-size: var(--fs-body); font-weight: 520; }
-.opening-list__detail { font-size: 13px; color: var(--text-muted); }
-.opening-list__amount { flex: none; font-size: 17px; font-weight: 620; white-space: nowrap; }
-.opening-fields { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
-.opening-pot { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
-.opening-pot__head { display: flex; align-items: center; gap: 10px; }
-.opening-pot__computed { display: flex; flex-direction: column; gap: 2px; }
-.opening-pot__label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
 /* valore calcolato: testo, non un campo spento */
-.opening-pot__value { margin-top: 8px; font-size: 18px; font-weight: 650; white-space: nowrap; }
-.opening-pot__note { font-size: 12px; color: var(--text-muted); }
-.opening-env { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.opening-summary { display: flex; flex-direction: column; padding: 4px 16px; }
-.opening-summary__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 48px; padding: 10px 0; font-size: 15px; color: var(--text-muted); }
-.opening-summary__row + .opening-summary__row { border-top: 1px solid var(--line-soft); }
-.opening-summary__row strong { font-size: 18px; font-weight: 650; color: var(--text); white-space: nowrap; }
-.opening-summary__row--main strong { font-size: 22px; color: var(--accent-strong); }
-.opening-summary__row.is-over, .opening-summary__row.is-over strong { color: var(--state-over-text); }
 /* Indietro / Avanti sempre a portata di pollice, come la barra di salvataggio di Imposta */
-.opening-nav {
-  position: sticky;
-  bottom: calc(max(var(--safe-bottom), 10px));
-  z-index: 45;
-  display: flex;
-  gap: 8px;
-  margin: 6px -12px 0;
-  padding: 12px;
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: var(--shadow-float), inset 0 0 0 1px var(--line);
-}
-.opening-nav .outcome__button { min-height: 52px; }
-.opening-nav__next { flex-grow: 1; }
-.opening-item { display: flex; flex-direction: column; gap: 4px; }
-.opening-item .opening-edit { align-self: flex-end; }
-.opening-pot__head .opening-edit { margin-left: auto; }
-.opening-edit { min-height: 44px; padding: 0 4px; border: none; background: none; font-size: 14px; font-weight: 600; color: var(--accent); }
 
 /* R24 · Proposito alla chiusura */
-.intention-check { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.intention-check__text { margin: 0; font-size: 15px; line-height: 1.4; }
-.intention-field { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-.intention-field__label { font-weight: 640; }
-.intention-field__hint { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.4; }
 /* R21 · Prima i risparmi */
-.goal-field { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
-.goal-field__hint { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.4; }
-.opening-summary__row.is-warn { color: var(--state-low-text); }
 
 /* Come funziona */
 .how-steps { list-style: none; margin: 0; padding: 6px 16px; }
@@ -450,11 +294,3 @@
 .glossary dd { margin: 4px 0 0; color: var(--text-muted); line-height: 1.45; font-size: 15px; }
 
 /* Inizia il mese · passo Spese: un solo "Modifica" per tutte le spese fisse */
-.opening-step__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.opening-step__head .pill-button[aria-pressed="true"] { background: var(--surface-ink); color: var(--text-on-ink); }
-.opening-list__row--button {
-  width: 100%; border: none; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer;
-}
-.opening-list__row--button:active { background: var(--surface-press); }
-.opening-list__row--button .opening-list__text { flex: 1; min-width: 0; }
-.opening-list__name.is-muted { color: var(--text-faint); }

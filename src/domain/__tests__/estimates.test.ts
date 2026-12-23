@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateRows, monthOverview, savingsWithLoans, monthProgress, monthReport, openingSavings, potEventDelta, potFlows, suggestedTake, takenForBudget } from '../estimates';
+import { divergingScale, estimateRows, monthOverview, savingsWithLoans, monthProgress, monthReport, openingSavings, potEventDelta, potFlows, suggestedTake, takenForBudget } from '../estimates';
 import type { Envelope, PotEvent, Transaction } from '../types';
 
 const env = (id: string, order: number): Envelope => ({ id, name: id, shortName: id, kind: 'spendable', cap: 0, order, archived: false });
@@ -105,5 +105,20 @@ describe('R31 · Risparmi: Revolut + prestiti da riavere', () => {
   it('Revolut 1.975,21 + prestiti 594,03 = 2.569,24; i 200 presi per il Budget non si riaggiungono', () => {
     expect(savingsWithLoans(197521, 59403)).toBe(256924);
     expect(savingsWithLoans(197521, 0)).toBe(197521);
+  });
+});
+
+describe('Com’è andata · barre busta per busta', () => {
+  it('la barra più lunga di ogni lato ci sta e lo zero resta tra 20 e 80', () => {
+    for (const diffs of [[800, -6900, -7500], [10_758, 1996, -4111], [500], [-500], [30_000, -100]]) {
+      const { zero, perCent } = divergingScale(diffs);
+      expect(zero).toBeGreaterThanOrEqual(20);
+      expect(zero).toBeLessThanOrEqual(80);
+      for (const d of diffs) expect(Math.abs(d) * perCent).toBeLessThanOrEqual((d > 0 ? 100 - zero : zero) + 1e-9);
+    }
+  });
+  it('tutto preciso, o nessuna busta: nessuna barra', () => {
+    expect(divergingScale([0, 0])).toEqual({ zero: 50, perCent: 0 });
+    expect(divergingScale([])).toEqual({ zero: 50, perCent: 0 });
   });
 });

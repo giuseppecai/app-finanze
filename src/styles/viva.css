@@ -17,8 +17,8 @@
 .pay-chip, .period-chip { height: 28px; padding: 0 12px; background: var(--surface); box-shadow: none; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; }
 
 /* ── Card ─────────────────────────────────────────────────── */
-.card, .est-list, .committed, .insight { background: var(--card-vetro); }
-.sheet .est-list, .sheet .card { background: var(--surface); }
+.card, .committed, .insight { background: var(--card-vetro); }
+.sheet .card { background: var(--surface); }
 /* le tre card scure: numero principale, previsioni, giorni e liste da spuntare */
 .hero, .card--viola { background: var(--card-viola); color: var(--text-on-ink); box-shadow: var(--shadow-viola); }
 .card--prugna { background: var(--card-prugna); color: var(--text-on-ink); box-shadow: var(--shadow-prugna); }
@@ -26,7 +26,6 @@
 .card--viola, .card--prugna, .card--notte { border-radius: var(--r-hero); padding: 20px; }
 .card--viola :focus-visible, .card--prugna :focus-visible, .card--notte :focus-visible, .hero :focus-visible, .toast :focus-visible { outline-color: #fff; }
 /* misura di prima finché la schermata non ha la card con l'acqua */
-.hero-amount, .hero__amount--medium { font-size: 52px; }
 
 /* ── Pulsanti ─────────────────────────────────────────────── */
 .primary-button { min-height: 54px; }
@@ -66,7 +65,6 @@
 .sheet .icon-button, .sheet__head .icon-button { background: var(--accent-soft); color: var(--accent-text); }
 .sheet-foot { background: var(--surface-sheet); }
 .tile-edit__badge { box-shadow: 0 0 0 3px var(--surface-sheet); }
-.sheet .est-list--preview { background: var(--surface); }
 
 /* ── Messaggio con Annulla ────────────────────────────────── */
 .toast { width: calc(100% - 2 * var(--gutter)); min-height: 56px; padding: 6px 8px 6px 18px; gap: 10px; border-radius: 28px; font-size: 14px; line-height: 1.4; }

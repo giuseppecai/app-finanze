@@ -20,12 +20,9 @@
 .goal-preview { font-size: 14px; font-weight: 560; color: var(--money-in); }
 
 /* chiusura e inizio del mese: quote e avanzi per gli obiettivi */
-.goal-quotas { display: flex; flex-direction: column; gap: 12px; }
-.goal-field__title { font-size: 15px; font-weight: 640; }
 
 /* con obiettivi già presenti: un link compatto "+ Nuovo obiettivo" invece della riga grande */
 
 /* R34: domanda dopo l'aggiornamento e nota sotto le cifre di Inizia il mese */
 .goals-split { margin-top: 22px; }
 .flow .goals-split { margin-top: 0; }
-.goals-hint { margin: 8px 4px 0; }

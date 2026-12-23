@@ -6,7 +6,6 @@ import { formatEuro } from '../domain/money';
 import { roundToEuro, type CapSuggestion } from '../domain/stats';
 import type { Envelope, PeriodId } from '../domain/types';
 import { it } from '../i18n/it';
-import { Tile } from './Symbol';
 
 type Props = {
   envelope: Envelope;
@@ -30,45 +29,32 @@ export function CapSuggestionCard({ envelope, suggestion, periodIds, raise, onKe
 
   if (kept) {
     return (
-      <div className="insight sec">
-        <Tile symbol="lightbulb" />
-        <div className="insight__body">
-          <p className="insight__title">{it.insights.keepTitle(envelope.name)}</p>
-          <p className="insight__text">{it.insights.keepText(formatEuro(roundToEuro(suggestion.averageOver)))}</p>
-          {big.length === 0 ? (
-            <p className="insight__text">{it.insights.keepNone}</p>
-          ) : (
-            <ul className="keep-list">
-              {big.map((t) => (
-                <li key={t.id}>
-                  <span className="keep-list__name">{t.note || envelope.name}</span>
-                  <span className="keep-list__date">{formatShortDate(t.date)}</span>
-                  <span className="keep-list__amount">{formatEuro(t.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="insight__text">{it.insights.keepDone}</p>
-        </div>
-      </div>
+      <section className="card tight peach">
+        <h2>{it.insights.keepTitle(envelope.name)}</h2>
+        <p>{big.length === 0 ? it.insights.keepNone : it.insights.keepText(formatEuro(roundToEuro(suggestion.averageOver)))}</p>
+        {big.length > 0 ? (
+          <ul className="cut-list">
+            {big.map((t) => (
+              <li key={t.id}>
+                <span><b>{t.note || envelope.name}</b>{formatShortDate(t.date)}</span>
+                <strong>{formatEuro(t.amount)}</strong>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p role="status">{it.insights.keepDone}</p>
+      </section>
     );
   }
 
   return (
-    <div className="insight sec">
-      <Tile symbol="lightbulb" />
-      <div className="insight__body">
-        <p className="insight__title">{it.history.oftenOver(envelope.name)}</p>
-        <p className="insight__text">
-          {it.history.oftenOverText(suggestion.overMonths, suggestion.months, formatEuro(roundToEuro(suggestion.averageOver)), formatEuro(suggestion.suggestedCap))}
-        </p>
-        <div className="insight__actions">
-          {raise}
-          <button type="button" className="insight__action" onClick={() => { setKept(true); onKeep(); }}>
-            {it.insights.keepCap(formatEuro(envelope.cap))}
-          </button>
-        </div>
+    <section className="card tight peach">
+      <h2>{it.history.oftenOver(envelope.name)}</h2>
+      <p>{it.history.oftenOverText(suggestion.overMonths, suggestion.months, formatEuro(roundToEuro(suggestion.averageOver)), formatEuro(suggestion.suggestedCap))}</p>
+      <div className="peach__actions">
+        {raise}
+        <button type="button" className="white-button" onClick={() => { setKept(true); onKeep(); }}>{it.insights.keepCap(formatEuro(envelope.cap))}</button>
       </div>
-    </div>
+    </section>
   );
 }

@@ -143,3 +143,15 @@ export function potEventDelta(balance: Cents, input: PotEventInput): Cents | nul
 export function savingsWithLoans(revolut: Cents, loansOwed: Cents): Cents {
   return revolut + Math.max(0, loansOwed);
 }
+
+/**
+ * Barre di "Busta per busta": dove sta lo zero (in %) e quanto vale un centesimo, così la barra più lunga
+ * da ogni parte ci sta. Lo zero resta tra il 20 e l'80%.
+ */
+export function divergingScale(diffs: readonly Cents[]): { zero: number; perCent: number } {
+  const over = Math.max(0, ...diffs);
+  const under = Math.max(0, ...diffs.map((d) => -d));
+  if (over + under === 0) return { zero: 50, perCent: 0 };
+  const zero = Math.min(80, Math.max(20, (under / (over + under)) * 100));
+  return { zero, perCent: Math.min(under > 0 ? zero / under : Infinity, over > 0 ? (100 - zero) / over : Infinity) };
+}

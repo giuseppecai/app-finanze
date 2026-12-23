@@ -12,8 +12,10 @@ import { GOALS_POT, reservedTotal } from '../../domain/goals';
 import { totalOwed } from '../../domain/loans';
 import { formatEuro } from '../../domain/money';
 import { potLines, potsTotal, type PotLine } from '../../domain/pots';
+import { FIXED_POTS, fundsDestinations } from '../../domain/settings';
+import { symbolFor } from '../../domain/symbols';
 import { it } from '../../i18n/it';
-import { NewPotForm } from '../settings/DataSection';
+import { NewPotForm, PotEditForm } from '../settings/DataSection';
 
 const SAVINGS = 'savings';
 const BILLS = 'bills';
@@ -28,6 +30,7 @@ export function PotsPage() {
   const events = usePotEvents(period?.calendarStart ?? null, period?.calendarEnd ?? null);
   const [selected, setSelected] = useState(SAVINGS);
   const [target, setTarget] = useState<PotTarget | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   if (period === undefined || !pots || !loans || !settings || !goals || !events) return null;
 
@@ -42,6 +45,8 @@ export function PotsPage() {
   const moved = [flows.in > 0 ? `+ ${formatEuro(flows.in)}` : null, flows.out > 0 ? `− ${formatEuro(flows.out)}` : null].filter(Boolean).join(' ');
   const quota = settings.monthlyItems.find((i) => i.id === shown.id && !i.archived)?.amount ?? 0;
   const hint = moved && period ? it.pot.movedIn(period.name.split(' ')[0]!.toLowerCase(), moved) : quota > 0 ? it.pot.monthlyQuota(formatEuro(quota)) : null;
+
+  const edited = lines.find((l) => l.id === editing);
 
   function open(line: PotLine) {
     setSelected(line.id);
@@ -88,7 +93,19 @@ export function PotsPage() {
         ) : null}
         <button type="button" className="soft-button" onClick={() => setCreating(true)}>{it.accounts2.newPocket}</button>
       </div>
-      <PotSheet target={target} onClose={() => setTarget(null)} from={period?.calendarStart ?? null} to={period?.calendarEnd ?? null} />
+      <PotSheet target={target} onClose={() => setTarget(null)} from={period?.calendarStart ?? null} to={period?.calendarEnd ?? null}
+        onEdit={target ? { label: FIXED_POTS.includes(target.id) ? it.settings.editPotFixed : it.settings.editPot, run: () => { setTarget(null); setEditing(target.id); } } : undefined}
+      />
+      <BottomSheet open={edited !== undefined} onClose={() => setEditing(null)} title={edited?.name ?? ''}>
+        {edited ? (
+          <PotEditForm
+            pot={{ ...edited, icon: symbolFor(edited) }}
+            destinations={fundsDestinations(lines, edited.id, period !== null, it.funds.unassignedName)}
+            balances={Object.fromEntries(lines.map((l) => [l.id, l.balance]))}
+            onDone={() => { setEditing(null); setSelected(SAVINGS); }}
+          />
+        ) : null}
+      </BottomSheet>
       <BottomSheet open={creating} onClose={() => setCreating(false)} title={it.settings.newPotTitle}>
         {creating ? <NewPotForm onDone={() => setCreating(false)} /> : null}
       </BottomSheet>

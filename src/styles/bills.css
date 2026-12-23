@@ -1,21 +1,4 @@
 /* Bollette */
-
-.link-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 16px;
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 520;
-  text-decoration: none;
-}
-.link-row:active { background: var(--surface-press); }
-.link-row__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.link-row__title { font-size: var(--fs-body); font-weight: 520; }
-.link-row__detail { font-size: 13px; color: var(--text-muted); }
 .avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-weight: 650; }
 .group-label { margin: 22px 4px 8px; font-size: 13px; font-weight: 600; color: var(--text-muted); letter-spacing: .01em; }
 

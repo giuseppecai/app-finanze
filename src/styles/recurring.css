@@ -15,8 +15,6 @@
   white-space: nowrap;
 }
 .pill-button:active { background: var(--surface-press); }
-
-.hero__amount--medium { font-size: var(--fs-hero); letter-spacing: -0.035em; line-height: 1.05; }
 .movement__amount.is-paused { color: var(--neutral-bar); text-decoration: line-through; }
 
 /* Chip di stato: fatto (verde tenue), in arrivo / da fare (contorno), in pausa / a febbraio (grigio) */

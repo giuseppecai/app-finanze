@@ -32,7 +32,7 @@ export function CapsEditor({ envelopes }: Props) {
                   <button
                     type="button"
                     className="list-row list-row--button"
-                    onClick={() => setTarget({ id: e.id, name: e.name, cap: e.cap, detail: null, recurringCount: 0, showRecurringLink: false, freed: 0, symbol: symbolFor(e) })}
+                    onClick={() => setTarget({ id: e.id, name: e.name, cap: e.cap, symbol: symbolFor(e) })}
                   >
                     <Tile symbol={symbolFor(e)} />
                     <span className="list-row__text"><span className="list-row__title">{e.name}</span></span>

@@ -1,108 +1,25 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { useCurrentPeriod, useGoals, usePots } from '../../app/data';
-import { routes } from '../../app/routes';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { announce } from '../../components/Toast';
 import { DestinationPicker } from '../../components/DestinationPicker';
 import { AmountField } from '../../components/AmountField';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
-import { IconTrash, IconChevronRight, IconPlus } from '../../components/icons';
+import { IconTrash, IconChevronRight } from '../../components/icons';
 import { BackupError, backupFileName, buildBackup, parseBackup } from '../../db/backup';
 import { db } from '../../db/database';
 import { readAll, replaceAll } from '../../db/dataset';
-import { checkGoalsToSplit, addPot, newId, removePot, renamePot, saveMonthlyItem, setCardReserve, setPotBalances, updateSettings, setPotIcon } from '../../db/repositories';
+import { checkGoalsToSplit, addPot, newId, removePot, renamePot, saveMonthlyItem, setPotBalances, updateSettings, setPotIcon } from '../../db/repositories';
 import { nowISO, today } from '../../domain/clock';
 import { formatShortDate, localISODate } from '../../domain/dates';
-import { formatEuro, parseEuro, amountText } from '../../domain/money';
-import { reservedTotal } from '../../domain/goals';
+import { formatEuro, parseEuro } from '../../domain/money';
 import { daysAgo } from '../../domain/movements';
-import { potLines } from '../../domain/pots';
-import { DEFAULT_DESTINATION, FIXED_POTS, fundsDestinations, UNASSIGNED, type DestinationOption, type FundsDestination } from '../../domain/settings';
+import { DEFAULT_DESTINATION, FIXED_POTS, UNASSIGNED, type DestinationOption, type FundsDestination } from '../../domain/settings';
 import type { Cents, Settings } from '../../domain/types';
 import { it } from '../../i18n/it';
 import { Tile } from '../../components/Symbol';
 import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
-import { suggestSymbol, symbolFor } from '../../domain/symbols';
-
-const text = (c: number) => amountText(c);
-
-/** Quello che si corregge: un salvadanaio (nome, saldo), uno nuovo, o la riserva delle carte. */
-type Editing =
-  | { kind: 'pot'; id: string; name: string; value: Cents; icon: string }
-  | { kind: 'newPot' }
-  | { kind: 'reserve'; value: Cents | null };
-
-/** Pocket di Revolut: un tocco apre il pannello per correggere il saldo, rinominare o togliere. */
-export function PotsGroup({ settings }: { settings: Settings }) {
-  const pots = usePots();
-  const goals = useGoals();
-  const current = useCurrentPeriod();
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  if (!pots || !goals || current === undefined) return null;
-  const lines = potLines(pots, settings.monthlyItems);
-  const balances = Object.fromEntries(lines.map((l) => [l.id, l.balance]));
-  return (
-    <section className="sec" aria-labelledby="pots-group-title">
-      <div className="sec-head"><h2 id="pots-group-title">{it.settings.pocketsTitle}</h2><span className="sec-tag">{it.settings.pocketsTag}</span></div>
-      <ul className="card list-card list">
-        {lines.map((p) => (
-          <Fragment key={p.id}>
-            <li>
-              <button type="button" className="list-row list-row--button" onClick={() => setEditing({ kind: 'pot', id: p.id, name: p.name, value: p.balance, icon: symbolFor(p) })}>
-                <Tile symbol={symbolFor(p)} tone={p.id === 'savings' ? 'save-1' : p.id === 'bills' ? 'committed' : 'save-2'} />
-                <span className="list-row__text">
-                  <span className="list-row__title">{p.name}</span>
-                  {p.id === 'bills' ? <span className="list-row__detail">{it.pot.billsDetail}</span> : null}
-                </span>
-                <span className={p.balance < 0 ? 'list-row__value is-over' : 'list-row__value'}>{formatEuro(p.balance)}</span>
-                <IconChevronRight className="list-row__chevron" />
-              </button>
-            </li>
-            {/* R34: Obiettivi dopo Risparmi, come in Home. Il saldo è la somma: si cambia dalla sua lista. */}
-            {p.id === 'savings' ? (
-              <li>
-                <Link to={routes.goals} className="list-row list-row--button">
-                  <Tile symbol="target" tone="goal" />
-                  <span className="list-row__text">
-                    <span className="list-row__title">{it.goals.title}</span>
-                    <span className="list-row__detail">{it.settings.goalsDetail}</span>
-                  </span>
-                  <span className="list-row__value">{formatEuro(reservedTotal(goals))}</span>
-                  <IconChevronRight className="list-row__chevron" />
-                </Link>
-              </li>
-            ) : null}
-          </Fragment>
-        ))}
-        <li>
-          <button type="button" className="list-row list-row--action" onClick={() => { setMessage(null); setEditing({ kind: 'newPot' }); }}>
-            <IconPlus size={20} />{it.accounts2.newPocket}
-          </button>
-        </li>
-      </ul>
-      <p className="group__footer">{it.settings.potsHint}</p>
-      {message ? <p className="group__message" role="status">{message}</p> : null}
-      <BottomSheet
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={editing?.kind === 'pot' ? editing.name : editing?.kind === 'newPot' ? it.settings.newPotTitle : it.settings.reserve}
-        subtitle={editing?.kind === 'pot' ? it.settings.balanceHint : editing?.kind === 'newPot' ? undefined : it.settings.reserveHint}
-      >
-        {editing?.kind === 'newPot' ? <NewPotForm onDone={() => setEditing(null)} /> : null}
-        {editing && editing.kind !== 'newPot' ? (
-          <BalanceForm
-            key={editing.kind === 'pot' ? editing.id : 'reserve'}
-            editing={editing}
-            destinations={fundsDestinations(lines, editing.kind === 'pot' ? editing.id : null, current !== null, it.funds.unassignedName)}
-            balances={balances}
-            onDone={(m) => { setEditing(null); setMessage(m ?? null); }}
-          />
-        ) : null}
-      </BottomSheet>
-    </section>
-  );
-}
+import { suggestSymbol } from '../../domain/symbols';
 
 export function NewPotForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('');
@@ -156,125 +73,89 @@ export function NewPotForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-type BalanceEditing = Exclude<Editing, { kind: 'newPot' }>;
-
-type BalanceFormProps = {
-  editing: BalanceEditing;
+type PotEditProps = {
+  pot: { id: string; name: string; balance: Cents; icon: string };
   destinations: DestinationOption[];
   balances: Record<string, Cents>;
-  onDone: (message?: string) => void;
+  onDone: () => void;
 };
 
-function BalanceForm({ editing, destinations, balances, onDone }: BalanceFormProps) {
+/** Nome e simbolo di una Pocket, o toglierla (Risparmi e Spese fisse restano). Il saldo si cambia con Correggi. */
+export function PotEditForm({ pot, destinations, balances, onDone }: PotEditProps) {
+  const removable = !FIXED_POTS.includes(pot.id);
   const [dest, setDest] = useState<FundsDestination>(DEFAULT_DESTINATION);
-  const removable = editing.kind === 'pot' && !FIXED_POTS.includes(editing.id);
-  const [name, setName] = useState(editing.kind === 'pot' ? editing.name : '');
-  const [icon, setIcon] = useState(editing.kind === 'pot' ? editing.icon : 'credit-card');
+  const [name, setName] = useState(pot.name);
+  const [icon, setIcon] = useState(pot.icon);
   const [picking, setPicking] = useState(false);
-  const [value, setValue] = useState(editing.value === null ? '' : text(editing.value));
-  const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const neg = value.trim().startsWith('-');
-  const abs = parseEuro(value.replace('-', ''));
-  const cents = abs === null ? null : neg ? -abs : abs;
-  const empty = value.trim() === '';
-  const valid = editing.kind === 'reserve' ? empty || cents !== null : cents !== null;
+  const [error, setError] = useState<string | null>(null);
+  const valid = name.trim() !== '';
+  const destName = destinations.find((d) => d.value === dest)?.name ?? '';
 
   async function save() {
-    if (!valid || (removable && name.trim() === '')) {
-      setError(it.settings.invalid);
-      return;
-    }
-    if (editing.kind === 'pot') {
-      await setPotBalances(db, { [editing.id]: cents! });
-      if (removable && name.trim() !== editing.name) await renamePot(db, editing.id, name);
-      if (icon !== editing.icon) await setPotIcon(db, editing.id, icon);
-    } else await setCardReserve(db, empty ? null : cents);
-    onDone();
-  }
-
-  async function remove() {
-    if (editing.kind !== 'pot') return;
-    const amount = editing.value !== 0 ? formatEuro(editing.value) : null;
-    const destName = destinations.find((d) => d.value === dest)?.name ?? '';
+    if (!valid) return;
     try {
-      await removePot(db, editing.id, dest);
-      onDone(it.settings.potRemoved(editing.name, amount, dest === UNASSIGNED ? it.funds.unassignedName : destName));
+      if (removable && name.trim() !== pot.name) await renamePot(db, pot.id, name);
+      if (icon !== pot.icon) await setPotIcon(db, pot.id, icon);
+      onDone();
     } catch (e) {
       console.error(e);
       setError(it.settings.error);
     }
   }
 
-  if (confirming && editing.kind === 'pot') {
+  async function remove() {
+    try {
+      await removePot(db, pot.id, dest);
+      onDone();
+      announce(it.settings.potRemoved(pot.name, pot.balance !== 0 ? formatEuro(pot.balance) : null, dest === UNASSIGNED ? it.funds.unassignedName : destName));
+    } catch (e) {
+      console.error(e);
+      setConfirming(false);
+      setError(it.settings.error);
+    }
+  }
+
+  if (confirming) {
     return (
       <ConfirmPanel
-        message={it.settings.removePotConfirm(editing.name)}
-        confirmLabel={editing.value !== 0
-          ? it.funds.removeAndMove('Togli', formatEuro(editing.value), destinations.find((d) => d.value === dest)?.name ?? '')
-          : it.settings.removePot}
+        message={it.settings.removePotConfirm(pot.name)}
+        confirmLabel={pot.balance !== 0 ? it.funds.removeAndMove('Togli', formatEuro(pot.balance), destName) : it.settings.removePot}
         onConfirm={() => void remove()}
         onCancel={() => setConfirming(false)}
       >
-        {editing.value !== 0 ? (
-          <DestinationPicker amount={editing.value} options={destinations} balances={balances} value={dest} onChange={setDest} />
-        ) : null}
+        {pot.balance !== 0 ? <DestinationPicker amount={pot.balance} options={destinations} balances={balances} value={dest} onChange={setDest} /> : null}
       </ConfirmPanel>
     );
   }
 
   return (
     <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      {editing.kind === 'pot' ? (
-        <div className="new-envelope__name">
-          <TileEdit symbol={icon} onClick={() => setPicking(true)} />
-          {removable ? (
-            <div className="entry__section">
-              <label htmlFor="pot-rename" className="entry__label">{it.settings.potName}</label>
-              <input id="pot-rename" className="text-input" value={name} onChange={(e) => setName(e.target.value)} />
-            </div>
-          ) : <p className="list-row__title">{editing.name}</p>}
-          <SymbolPicker open={picking} name={name.trim()} current={icon} onPick={setIcon} onClose={() => setPicking(false)} />
-        </div>
-      ) : null}
-      <AmountField
-        id="balance-value"
-        large
-        label={editing.kind === 'pot' ? it.settings.potBalance : it.settings.reserve}
-        value={value}
-        placeholder={editing.kind === 'reserve' ? it.settings.reserveNotSet : undefined}
-        onChange={setValue}
-        invalid={!empty && cents === null}
-      />
+      <div className="new-envelope__name">
+        <TileEdit symbol={icon} onClick={() => setPicking(true)} />
+        {removable ? (
+          <div className="entry__section">
+            <label htmlFor="pot-rename" className="entry__label">{it.settings.potName}</label>
+            <input id="pot-rename" className="text-input" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+        ) : <p className="list-row__title">{pot.name}</p>}
+        <SymbolPicker open={picking} name={name.trim()} current={icon} onPick={setIcon} onClose={() => setPicking(false)} />
+      </div>
       {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
       <button type="submit" className="primary-button" disabled={!valid}>{it.settings.saveBalance}</button>
       {removable ? (
         <div className="sheet-actions">
-          <button type="button" className="sheet-actions__button sheet-actions__button--danger" onClick={() => setConfirming(true)}>
-            <IconTrash />{it.settings.removePot}
-          </button>
+          <button type="button" className="sheet-actions__button sheet-actions__button--danger" onClick={() => setConfirming(true)}><IconTrash />{it.settings.removePot}</button>
         </div>
       ) : null}
     </form>
   );
 }
 
-/** Backup: esporta (condivisione iOS) e importa. */
-export function BackupGroup({ settings }: { settings: Settings }) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const sectionRef = useRef<HTMLElement>(null);
-  const [params] = useSearchParams();
-  const [message, setMessage] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ backup: ReturnType<typeof parseBackup>; date: string } | null>(null);
-  const last = settings.lastBackupAt ?? null;
-
-  // Dal promemoria in Home: porta direttamente qui.
-  useEffect(() => {
-    if (params.get('backup') === '1') sectionRef.current?.scrollIntoView({ block: 'center' });
-  }, [params]);
-
-  async function exportBackup() {
-    setMessage(null);
+/** Esporta il backup (condivisione di iOS, o scaricamento). `onError` riceve il messaggio, null quando si riparte. */
+export function useExportBackup(onError: (message: string | null) => void): () => Promise<void> {
+  return async () => {
+    onError(null);
     try {
       const exportedAt = nowISO();
       const file = buildBackup(await readAll(db), exportedAt);
@@ -297,9 +178,25 @@ export function BackupGroup({ settings }: { settings: Settings }) {
       // Condivisione annullata dall'utente: nessun errore da mostrare.
       if (e instanceof DOMException && e.name === 'AbortError') return;
       console.error(e);
-      setMessage(it.settings.exportError);
+      onError(it.settings.exportError);
     }
-  }
+  };
+}
+
+/** Backup: esporta (condivisione iOS) e importa. */
+export function BackupGroup({ settings }: { settings: Settings }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [params] = useSearchParams();
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ backup: ReturnType<typeof parseBackup>; date: string } | null>(null);
+  const last = settings.lastBackupAt ?? null;
+  const exportBackup = useExportBackup(setMessage);
+
+  // Dal promemoria in Home: porta direttamente qui.
+  useEffect(() => {
+    if (params.get('backup') === '1') sectionRef.current?.scrollIntoView({ block: 'center' });
+  }, [params]);
 
   async function importBackup(file: File) {
     setMessage(null);

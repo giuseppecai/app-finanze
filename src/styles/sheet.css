@@ -71,28 +71,6 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 
 /* ── Confronta ────────────────────────────────────────────── */
 
-.balance-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.balance-row label { font-size: 14px; font-weight: 500; }
-
-.balance-row .amount-field__box { width: 150px; flex-shrink: 0; }
-.balance-row .amount-field__box input { font-size: 16px; }
-
-.reconcile-totals {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line-soft);
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
 .outcome {
   display: flex;
   flex-direction: column;
@@ -108,8 +86,6 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .outcome--ok { background: var(--money-in-soft); color: var(--done-text); }
 .outcome--ok .outcome__title { color: var(--done-text); }
 .outcome--missing, .outcome--extra, .outcome--info { background: var(--info-bg); color: var(--info-text); }
-
-.outcome__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 
 .outcome__button {
   min-height: var(--touch);
@@ -128,24 +104,6 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .outcome__button:active { opacity: .85; }
 
 /* Pillola Confronta nella card scura */
-.hero__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-
-.hero__pill {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--touch);
-  padding: 0 14px;
-  border-radius: 22px;
-  border: 1px solid #4A4943;
-  background: #2A2926;
-  color: var(--text-on-dark);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.hero__pill:active { background: #3A3935; }
 
 /* Conferma dentro il pannello (Elimina, Togli, Importa) */
 .confirm-panel { display: flex; flex-direction: column; gap: 10px; }
@@ -182,8 +140,3 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .suggest-note { display: flex; align-items: center; gap: 6px; margin-top: -4px; font-size: 13px; color: var(--text-muted); }
 
 /* Confronta: gruppi Buste / Carte / Pocket, con "nell'app € X" sotto ogni Pocket */
-.reconcile-group { display: flex; flex-direction: column; }
-.reconcile-group + .reconcile-group { margin-top: 6px; }
-.reconcile-group__title { margin: 8px 0 2px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
-.balance-row__label { display: flex; flex-direction: column; gap: 2px; }
-.balance-row__hint { font-size: 12px; font-weight: 400; color: var(--text-muted); }

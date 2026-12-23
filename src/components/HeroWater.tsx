@@ -42,8 +42,9 @@ export function HeroWater({ title, pill, warn = false, id, amount, sub, level, c
 
 /** I riquadri scuri in fondo alla card. */
 export function HeroFigures({ items }: { items: { name: string; value: string }[] }) {
+  // Quattro in riga non ci stanno a 375 px con i centesimi: due per riga.
   return (
-    <dl className="hero-figures">
+    <dl className={items.length > 3 ? 'hero-figures is-square' : 'hero-figures'}>
       {items.map((i) => <div key={i.name}><dt>{i.name}</dt><dd>{i.value}</dd></div>)}
     </dl>
   );

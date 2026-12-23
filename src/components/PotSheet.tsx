@@ -31,13 +31,16 @@ type Props = {
   /** il mese aperto: i movimenti mostrati sono questi */
   from: string | null;
   to: string | null;
+  /** nome e simbolo (solo dalla pagina Pocket) */
+  onEdit?: { label: string; run: () => void };
 };
 
 /** R30 · Pocket: Metti, Prendi, Correggi. Il saldo lo decide Revolut: Correggi lo riscrive e basta. */
-export function PotSheet({ target, onClose, from, to }: Props) {
+export function PotSheet({ target, onClose, from, to, onEdit }: Props) {
   return (
     <BottomSheet open={target !== null} onClose={onClose} title={target?.name ?? ''} subtitle={target ? it.pot.balance(formatEuro(target.balance, { decimals: 'always' })) : undefined}>
       {target ? <PotForm key={`${target.id}:${target.mode ?? ''}`} target={target} from={from} to={to} onDone={onClose} /> : null}
+      {target && onEdit ? <button type="button" className="soft-button sheet-more" onClick={onEdit.run}>{onEdit.label}</button> : null}
     </BottomSheet>
   );
 }
