@@ -17,56 +17,7 @@
 .pill-button:active { background: var(--surface-press); }
 
 .hero__amount--medium { font-size: var(--fs-hero); letter-spacing: -0.035em; line-height: 1.05; }
-
-.hero__bar {
-  display: block;
-  height: 6px;
-  margin-top: 4px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, .14);
-  overflow: hidden;
-}
-
-.hero__bar-fill { display: block; height: 100%; border-radius: 3px; background: #fff; }
-.hero__bar-fill.is-over { background: var(--state-over); }
-
-.recurring-list-section { display: flex; flex-direction: column; gap: 6px; }
-.recurring-list-section .section-head { margin: 0 2px; }
-
-.recurring-row {
-  width: 100%;
-  min-height: 64px;
-  padding: 10px 16px;
-  border: none;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text);
-  text-align: left;
-}
-
-.recurring-row__right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
-
-.movement__title.is-muted { color: var(--text-muted); }
 .movement__amount.is-paused { color: var(--neutral-bar); text-decoration: line-through; }
-
-.date-box {
-  width: 44px;
-  height: 48px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  background: var(--bg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-}
-
-.date-box.is-past { color: var(--text); }
-.date-box__day { font-size: 18px; font-weight: 650; line-height: 1; }
-.date-box__month { margin-top: 1px; font-size: 10.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
 /* Chip di stato: fatto (verde tenue), in arrivo / da fare (contorno), in pausa / a febbraio (grigio) */
 .chip {
@@ -141,8 +92,5 @@
 .recurring-form__save { flex-grow: 1; min-height: 52px; }
 
 /* Riquadro con il mese al posto del giorno (Bollette) */
-.date-box__day--text { font-size: 14px; text-transform: uppercase; letter-spacing: 0.02em; }
 .movement__amount small { font-size: 12px; font-weight: 450; color: var(--text-muted); }
 .movement__detail .is-over { color: var(--danger); }
-.hero__sub { margin-top: 2px; font-size: 13px; color: var(--text-on-ink-muted); }
-.movement__detail--wrap { white-space: normal; }

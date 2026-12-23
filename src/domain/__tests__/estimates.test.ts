@@ -83,6 +83,10 @@ describe('R30 · Pocket: Metti, Prendi, Correggi', () => {
     expect(potEventDelta(214279, { kind: 'correct', balance: 214300 })).toBe(21);
     expect(potEventDelta(1000, { kind: 'take', amount: 0 })).toBeNull();
     expect(potEventDelta(1000, { kind: 'put', amount: -5 })).toBeNull();
+    // Prendi non porta la Pocket sotto zero; Correggi scrive quello che vedi
+    expect(potEventDelta(1000, { kind: 'take', amount: 1000 })).toBe(-1000);
+    expect(potEventDelta(1000, { kind: 'take', amount: 1001 })).toBeNull();
+    expect(potEventDelta(-500, { kind: 'take', amount: 100 })).toBeNull();
   });
 
   it('dicembre: + 199,55 − 100; presi per il Budget 100; fuori dal periodo non conta', () => {

@@ -228,7 +228,11 @@ export function billsToRegister(bills: readonly Bill[], periodTxs: readonly Bill
   const now = bills
     .filter((b) => b.active && !isPeriodic(b) && !isBillRegistered(b.id, current, periodTxs))
     .map((bill): DueBill => ({ bill, month: current, late: false }));
-  return [...late, ...now];
+  // Le periodiche attese questo mese, o prima e mai registrate.
+  const periodic = bills
+    .filter((b) => b.active && isPeriodic(b) && !!b.nextDue && b.nextDue <= current)
+    .map((bill): DueBill => ({ bill, month: bill.nextDue!, late: bill.nextDue! < current }));
+  return [...late, ...now, ...periodic];
 }
 
 /**

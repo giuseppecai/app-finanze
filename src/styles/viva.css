@@ -17,11 +17,10 @@
 .pay-chip, .period-chip { height: 28px; padding: 0 12px; background: var(--surface); box-shadow: none; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; }
 
 /* ── Card ─────────────────────────────────────────────────── */
-.card, .est-list, .env-list, .committed, .goal-card, .insight, .stat-tile, .hero.hero--light { background: var(--card-vetro); }
+.card, .est-list, .committed, .insight { background: var(--card-vetro); }
 .sheet .est-list, .sheet .card { background: var(--surface); }
 /* le tre card scure: numero principale, previsioni, giorni e liste da spuntare */
 .hero, .card--viola { background: var(--card-viola); color: var(--text-on-ink); box-shadow: var(--shadow-viola); }
-.hero.hero--light { box-shadow: none; }
 .card--prugna { background: var(--card-prugna); color: var(--text-on-ink); box-shadow: var(--shadow-prugna); }
 .card--notte { background: var(--card-notte); color: var(--text-on-ink); box-shadow: var(--shadow-notte); }
 .card--viola, .card--prugna, .card--notte { border-radius: var(--r-hero); padding: 20px; }
@@ -75,4 +74,3 @@
 
 .effect:not(.effect--over) { background: var(--surface); }
 button.text-link { border: none; background: none; padding: 0 4px; color: var(--accent-text); }
-.pocket-card button.text-link { padding: 0 12px; background: var(--accent-soft); }

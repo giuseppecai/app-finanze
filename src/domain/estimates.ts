@@ -132,6 +132,7 @@ export function potEventDelta(balance: Cents, input: PotEventInput): Cents | nul
     return input.balance - balance;
   }
   if (!Number.isInteger(input.amount) || input.amount <= 0) return null;
+  if (input.kind === 'take' && input.amount > balance) return null; // da una Pocket non si prende più di quello che c'è
   return input.kind === 'put' ? input.amount : -input.amount;
 }
 

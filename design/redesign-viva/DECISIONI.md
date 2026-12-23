@@ -17,6 +17,8 @@ Valgono sopra a `ISTRUZIONI.md`, `SCHERMATE.md` e alle immagini. Si lavora una t
 - Obiettivi, "Metti un po' di più": anticipa la scadenza di uno o più mesi (`dueMonth`) e mostra la quota nuova. Nessun dato nuovo.
 - "Metti € 10" apre il pannello compilato, con la provenienza da scegliere (R35).
 - "Prendi" da una Pocket non scende sotto zero.
+- Pocket: il numero grande dei Risparmi è quello di Revolut, sotto il totale con i prestiti (R31).
+- Obiettivi: il titolo dice il mese salvato, non quello del cursore; "X: ci sei" e non "X pronto" (vale anche per nomi plurali).
 - "Copri da…" sposta la stima solo nel mese aperto (`Period.allocations`), non in Imposta.
 - `leggiSpesa()` del kit sbaglia "affitto 1.200" (€ 1,20) e "7up 2,50" (€ 7): correggere e aggiungere i test.
 
@@ -28,7 +30,7 @@ Il posto di ognuna: Home, "Chiudi il mese" al posto della pillola dello stipendi
 - [x] 2 Home (la pagina Pocket esiste già, con la grafica di prima: si ridisegna alla tappa 5)
 - [x] 3 Nuovo
 - [x] 4 Movimenti e Storico
-- [ ] 5 Spese fisse, Obiettivi, Pocket, Prestiti
+- [x] 5 Spese fisse, Obiettivi, Pocket, Prestiti
 - [ ] 6 Imposta, Com'è andata, Inizia il mese
 - [ ] 7 Schermate non disegnate
 - [ ] 8 Pulizia

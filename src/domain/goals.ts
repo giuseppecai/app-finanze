@@ -1,6 +1,6 @@
 // R27/R34 · Obiettivi: cose da comprare entro un mese. I soldi stanno nella Pocket Obiettivi, separata dai Risparmi:
 // il suo saldo non si salva, è la somma degli obiettivi aperti.
-import { monthsBetween, nextMonthId } from './dates';
+import { addMonthsId, monthsBetween, nextMonthId } from './dates';
 import type { ItemQuota } from './opening';
 import type { Cents, Goal, PeriodId } from './types';
 
@@ -64,6 +64,34 @@ export function monthlyQuota(goal: Pick<Goal, 'target' | 'saved' | 'dueMonth' | 
 /** R35 · Il giroconto verso la Pocket Obiettivi nel mese `period`: la somma delle quote degli obiettivi aperti. */
 export function monthlyTransfer(goals: readonly Pick<Goal, 'target' | 'saved' | 'dueMonth' | 'saving' | 'doneAt'>[], period: PeriodId): Cents {
   return goals.reduce((s, g) => (g.doneAt === null ? s + monthlyQuota(g, period) : s), 0);
+}
+
+export interface GoalPace {
+  dueMonth: PeriodId;
+  quota: Cents;
+  /** mesi di anticipo rispetto alla scadenza di adesso */
+  sooner: number;
+}
+
+/**
+ * R35 · "Metti un po' di più": i ritmi possibili dal mese `from`. Il primo è quello di adesso, gli altri
+ * anticipano la scadenza e hanno una quota più alta (a parità di quota, il mese più vicino).
+ * Vuoto se non c'è un ritmo (raggiunto, scaduto, solo a mano).
+ */
+export function paceOptions(goal: Pick<Goal, 'target' | 'saved' | 'dueMonth' | 'saving'>, from: PeriodId): GoalPace[] {
+  const quota = monthlyQuota(goal, from);
+  if (quota === 0) return [];
+  const months = monthsLeft(goal.dueMonth, from);
+  const options: GoalPace[] = [{ dueMonth: goal.dueMonth, quota, sooner: 0 }];
+  for (let sooner = 1; sooner < months; sooner++) {
+    const dueMonth = addMonthsId(goal.dueMonth, -sooner);
+    const option = { dueMonth, quota: suggestedQuota({ ...goal, dueMonth }, from), sooner };
+    const last = options[options.length - 1]!;
+    if (option.quota === last.quota) {
+      if (last.sooner > 0) options[options.length - 1] = option;
+    } else options.push(option);
+  }
+  return options;
 }
 
 export type GoalStatus =

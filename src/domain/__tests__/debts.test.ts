@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyRepayment, balanceWith, canDeleteLoan, createLoanEntry, deleteLoanEntry, personBalances,
+  applyRepayment, balanceWith, canDeleteLoan, createLoanEntry, deleteLoanEntry, mainDebtor, personBalances,
   totalDebt, totalOwed, undoRepayment,
 } from '../loans';
 import type { Loan, LoanDirection } from '../types';
@@ -112,5 +112,17 @@ describe('R9-bis · Debiti', () => {
     loans = replace(loans, r.updated);
     expect(canDeleteLoan(loans[0]!)).toBe(false);
     expect(() => deleteLoanEntry(loans, loans[0]!)).toThrow();
+  });
+});
+
+describe('R9 · Chi ti deve quasi tutto', () => {
+  const owed = (elisa: number, marco: number) => personBalances(add(add([], 'a', 'lent', '2026-11-01', elisa), 'b', 'lent', '2026-11-02', marco, MARCO));
+  it('40 su 55 è quasi tutto; 30 su 55 no', () => {
+    expect(mainDebtor(owed(4000, 1500))).toBe(ELISA);
+    expect(mainDebtor(owed(3000, 2500))).toBeNull();
+    expect(mainDebtor([])).toBeNull();
+  });
+  it('i debiti non contano', () => {
+    expect(mainDebtor(personBalances(add(add([], 'a', 'lent', '2026-11-01', 1000), 'b', 'borrowed', '2026-11-02', 9000, MARCO)))).toBe(ELISA);
   });
 });

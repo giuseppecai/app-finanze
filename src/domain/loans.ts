@@ -174,3 +174,9 @@ export function deleteLoanEntry(loans: readonly Loan[], loan: Loan): Loan[] {
   return undoRepayment(loans, loan.offsets ?? []);
 }
 
+/** La persona che da sola ti deve quasi tutto (almeno il 70% di quanto devi riavere), null se nessuna. */
+export function mainDebtor(balances: readonly PersonBalance[]): string | null {
+  const owed = balances.filter((b) => b.balance > 0);
+  const total = owed.reduce((s, b) => s + b.balance, 0);
+  return owed.find((b) => b.balance >= total * 0.7)?.personId ?? null;
+}

@@ -1,116 +1,97 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useCurrentPeriod, useGoals, useLoans, usePeriods, usePotEvents, usePots, useSettings } from '../../app/data';
+import { useCurrentPeriod, useGoals, useLoans, usePotEvents, usePots, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
+import { BottomSheet } from '../../components/BottomSheet';
+import { HeroWater } from '../../components/HeroWater';
 import { IconChevronRight } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { PotSheet, type PotTarget } from '../../components/PotSheet';
-import { Tile } from '../../components/Symbol';
-import { today } from '../../domain/clock';
 import { potFlows, savingsWithLoans } from '../../domain/estimates';
-import { GOALS_POT, monthlyTransfer, openGoals, reservedTotal } from '../../domain/goals';
-import { totalDebt, totalOwed } from '../../domain/loans';
+import { GOALS_POT, reservedTotal } from '../../domain/goals';
+import { totalOwed } from '../../domain/loans';
 import { formatEuro } from '../../domain/money';
-import { nextOpeningId } from '../../domain/periods';
-import { potLines, type PotLine } from '../../domain/pots';
-import { symbolFor } from '../../domain/symbols';
-import type { Goal, Period, PotEvent } from '../../domain/types';
+import { potLines, potsTotal, type PotLine } from '../../domain/pots';
 import { it } from '../../i18n/it';
+import { NewPotForm } from '../settings/DataSection';
 
-/** Pocket (R30): i saldi di Revolut, con Metti / Prendi / Correggi. Prima stava in fondo alla Home. */
+const SAVINGS = 'savings';
+const BILLS = 'bills';
+
+/** Pocket (R30, R31, R34): i saldi che vedi su Revolut. Tocco → Metti / Prendi / Correggi. */
 export function PotsPage() {
   const period = useCurrentPeriod();
   const pots = usePots();
   const loans = useLoans();
   const settings = useSettings();
-  const periods = usePeriods();
   const goals = useGoals();
   const events = usePotEvents(period?.calendarStart ?? null, period?.calendarEnd ?? null);
-  const [pot, setPot] = useState<PotTarget | null>(null);
-  if (period === undefined || !pots || !loans || !settings || !periods || !goals || !events) return null;
+  const [selected, setSelected] = useState(SAVINGS);
+  const [target, setTarget] = useState<PotTarget | null>(null);
+  const [creating, setCreating] = useState(false);
+  if (period === undefined || !pots || !loans || !settings || !goals || !events) return null;
+
+  const lines = potLines(pots, settings.monthlyItems);
+  // Il saldo della Pocket Obiettivi non è salvato: è la somma degli obiettivi aperti (R34).
+  const cards: PotLine[] = [...lines, { id: GOALS_POT, name: it.goals.title, balance: reservedTotal(goals) }];
+  const total = potsTotal(cards);
+  const shown = lines.find((l) => l.id === selected) ?? lines[0]!;
+  const share = total > 0 ? Math.max(0, shown.balance) / total : 0;
   const owed = totalOwed(loans);
-  // R31: Risparmi = Revolut (in verde, piccolo) + prestiti da riavere (il numero grande)
-  const nowNote = (line: PotLine) => (line.id === 'savings' && owed > 0 ? it.pot.onRevolut(formatEuro(line.balance)) : undefined);
+  const flows = period ? potFlows(events, shown.id, period.calendarStart, period.calendarEnd) : { in: 0, out: 0 };
+  const moved = [flows.in > 0 ? `+ ${formatEuro(flows.in)}` : null, flows.out > 0 ? `− ${formatEuro(flows.out)}` : null].filter(Boolean).join(' ');
+  const quota = settings.monthlyItems.find((i) => i.id === shown.id && !i.archived)?.amount ?? 0;
+  const hint = moved && period ? it.pot.movedIn(period.name.split(' ')[0]!.toLowerCase(), moved) : quota > 0 ? it.pot.monthlyQuota(formatEuro(quota)) : null;
+
+  function open(line: PotLine) {
+    setSelected(line.id);
+    setTarget({ id: line.id, name: line.name, balance: line.balance });
+  }
+
   return (
     <>
-      <PageHeader full title={it.pot.title} />
-      <PotsSection
-        lines={potLines(pots, settings.monthlyItems)}
-        goals={goals}
-        goalsMonthly={monthlyTransfer(goals, nextOpeningId(periods, today(), settings.periodStartDay))}
-        events={events}
-        period={period}
-        loansOwed={owed}
-        debtsOwed={totalDebt(loans)}
-        onOpen={(line) => setPot({ id: line.id, name: line.name, balance: line.balance, note: nowNote(line) })}
-        noteOf={nowNote}
-        shownOf={(line) => (line.id === 'savings' ? savingsWithLoans(line.balance, owed) : line.balance)}
-      />
-      <PotSheet target={pot} onClose={() => setPot(null)} from={period?.calendarStart ?? null} to={period?.calendarEnd ?? null} />
-    </>
-  );
-}
-
-/** R30 · Pocket: saldo e, sotto, quanto è entrato e uscito nel mese. Tocco → Metti / Prendi / Correggi. */
-function PotsSection({ lines, goals, goalsMonthly, events, period, loansOwed, debtsOwed, onOpen, noteOf, shownOf }: {
-  lines: PotLine[]; goals: Goal[]; goalsMonthly: number; events: PotEvent[]; period: Period | null; loansOwed: number; debtsOwed: number; onOpen: (l: PotLine) => void;
-  noteOf: (l: PotLine) => string | undefined;
-  /** importo grande della riga (Risparmi: con i prestiti da riavere, R31) */
-  shownOf: (l: PotLine) => number;
-}) {
-  // R34: la Pocket Obiettivi, subito dopo i Risparmi: il saldo è la somma degli obiettivi aperti.
-  const goalsLine: PotLine = { id: GOALS_POT, name: it.goals.title, balance: reservedTotal(goals), icon: 'target' };
-  const rows = [...lines.slice(0, 1), goalsLine, ...lines.slice(1)];
-  const open = openGoals(goals).length;
-  const total = rows.reduce((s, l) => s + shownOf(l), 0);
-  const month = period?.name.toLowerCase() ?? '';
-  return (
-    <section aria-label={it.pot.title}>
-      <div className="sec-head">
-        <span className="sec-tag">{it.pot.total}</span>
-        <span className="sec-total">{formatEuro(total)}</span>
-      </div>
-      <ul className="card pot-list">
-        {rows.map((l) => {
-          const f = period ? potFlows(events, l.id, period.calendarStart, period.calendarEnd) : { in: 0, out: 0 };
-          const flows = [f.in > 0 ? `+ ${formatEuro(f.in)}` : null, f.out > 0 ? `− ${formatEuro(f.out)}` : null].filter(Boolean).join(' ');
-          const body = (
+      <PageHeader full title={it.pot.headline(formatEuro(total))} accent={it.pot.inSight(shown.name)} chip={{ text: it.pot.onRevolutChip }} />
+      <div className="stack">
+        <HeroWater
+          id={`pot:${shown.id}`}
+          title={shown.name}
+          pill={share > 0 ? it.pot.share(Math.round(share * 100)) : null}
+          amount={shown.balance}
+          level={share}
+          sub={(
             <>
-              <Tile symbol={l.id === GOALS_POT ? 'target' : symbolFor(l)} tone={l.id === 'savings' ? 'save-1' : l.id === 'bills' ? 'committed' : l.id === GOALS_POT ? 'goal' : 'save-2'} />
-              <span className="pot-row__text">
-                <span className="pot-row__name">{l.name}</span>
-                {noteOf(l) ? <span className="pot-row__now">{noteOf(l)}</span> : null}
-                {l.id === GOALS_POT ? <span className="pot-row__detail">{[it.goals.count(open), goalsMonthly > 0 ? it.goals.perMonth(formatEuro(goalsMonthly)) : null].filter(Boolean).join(' · ')}</span> : null}
-                {l.id === 'bills' ? <span className="pot-row__detail">{it.pot.billsDetail}</span> : flows ? <span className="pot-row__detail">{`${month}: ${flows}`}</span> : null}
-              </span>
-              <span className={shownOf(l) < 0 ? 'pot-row__amt is-over' : 'pot-row__amt'}>{formatEuro(shownOf(l))}</span>
-              <IconChevronRight size={16} className="chev" />
+              {shown.id === SAVINGS && owed > 0 ? <p>{it.pot.withLoans(formatEuro(savingsWithLoans(shown.balance, owed)))}</p> : null}
+              {hint ? <p>{hint}</p> : null}
             </>
-          );
-          return (
-            <li key={l.id}>
-              {l.id === GOALS_POT
-                ? <Link to={routes.goals} className="pot-row">{body}</Link>
-                : l.id === 'bills'
-                ? <Link to={routes.bills} className="pot-row">{body}</Link>
-                : <button type="button" className="pot-row" onClick={() => onOpen(l)} aria-label={it.pot.rowLabel(l.name, formatEuro(l.balance))}>{body}</button>}
-            </li>
-          );
-        })}
-        {loansOwed > 0 || debtsOwed > 0 ? (
-          <li>
-            <Link to={routes.loans} className="pot-row">
-              <Tile symbol="hand-coins" tone="neutral" />
-              <span className="pot-row__text">
-                <span className="pot-row__name">{it.home.loansToGet}</span>
-                {debtsOwed > 0 ? <span className="pot-row__detail">{it.home.youOwe(formatEuro(debtsOwed))}</span> : null}
-              </span>
-              <span className="pot-row__amt">{formatEuro(loansOwed)}</span>
-              <IconChevronRight size={16} className="chev" />
-            </Link>
-          </li>
+          )}
+        />
+        <ul className="pot-grid" aria-label={it.pot.title}>
+          {cards.map((l) => {
+            const body = <><span>{l.name}</span><b className={l.balance < 0 ? 'is-over' : undefined}>{formatEuro(l.balance)}</b></>;
+            const page = l.id === GOALS_POT ? routes.goals : l.id === BILLS ? routes.bills : null;
+            return (
+              <li key={l.id}>
+                {page
+                  ? <Link to={page} className={`pot-card pot-card--${l.id}`}><IconChevronRight size={16} className="pot-card__chev" />{body}</Link>
+                  : <button type="button" className={`pot-card pot-card--${l.id}`} aria-pressed={l.id === shown.id} aria-label={it.pot.rowLabel(l.name, formatEuro(l.balance))} onClick={() => open(l)}>{body}</button>}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="page-note">{it.pot.pageHint}</p>
+        {owed > 0 ? (
+          <Link to={routes.loans} className="card link-card">
+            <span className="link-card__text"><b>{it.home.loansToGet}</b><span>{it.pot.loansHint}</span></span>
+            <span className="link-card__amount">{formatEuro(owed)}</span>
+            <IconChevronRight size={18} />
+          </Link>
         ) : null}
-      </ul>
-    </section>
+        <button type="button" className="soft-button" onClick={() => setCreating(true)}>{it.accounts2.newPocket}</button>
+      </div>
+      <PotSheet target={target} onClose={() => setTarget(null)} from={period?.calendarStart ?? null} to={period?.calendarEnd ?? null} />
+      <BottomSheet open={creating} onClose={() => setCreating(false)} title={it.settings.newPotTitle}>
+        {creating ? <NewPotForm onDone={() => setCreating(false)} /> : null}
+      </BottomSheet>
+    </>
   );
 }

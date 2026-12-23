@@ -10,7 +10,6 @@ import { today } from '../../domain/clock';
 import { formatDayHeading } from '../../domain/dates';
 import { estimateRows, monthOverview, suggestedTake } from '../../domain/estimates';
 import { freeByDay, freeToSpend, spendableRows, worstOver, type FreeToSpend } from '../../domain/freeToSpend';
-import { totalOwed } from '../../domain/loans';
 import { formatEuro } from '../../domain/money';
 import { daysUntilSalary, isTimeToClose } from '../../domain/periods';
 import { potLines } from '../../domain/pots';
@@ -46,8 +45,7 @@ export function HomePage() {
   const savings = lines.find((l) => l.id === 'savings');
   const takeFromSavings = (amount: number) => {
     if (!savings) return;
-    const note = totalOwed(loans) > 0 ? it.pot.onRevolut(formatEuro(savings.balance)) : undefined;
-    setPot({ id: savings.id, name: savings.name, balance: savings.balance, note, mode: 'take', amount, reason: 'budget' });
+    setPot({ id: savings.id, name: savings.name, balance: savings.balance, mode: 'take', amount, reason: 'budget' });
   };
 
   return (

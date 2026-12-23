@@ -7,10 +7,7 @@
 
 /* ── Tipografia ───────────────────────────────────────────── */
 html, body { font-feature-settings: "tnum"; }
-h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .section-title, .sheet__title,
-.hero-amount, .hero__amount, .entry__amount, .keypad__key,
-.est-amt, .env-amt, .pot-row__amt, .due-amt, .due-date b, .report-row__val, .start-fixed__amt,
-.pot-events__amt, .keep-list__amount, .goal-amt, .pace-tile__v, .srow .v {
+h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .section-title, .sheet__title, .hero-amount, .hero__amount, .entry__amount, .keypad__key, .est-amt, .due-amt, .report-row__val, .start-fixed__amt, .pot-events__amt, .keep-list__amount {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
 }
@@ -26,7 +23,6 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .sec-head { margin: 0 4px 10px; }
 .sec-head h2 { font-size: var(--fs-section); font-weight: 600; letter-spacing: -0.01em; }
 .sec-tag { font-size: 12px; font-weight: 400; }
-.sec-total { font-size: 17px; font-weight: 700; }
 
 /* ── Card principale (HeroCard) ───────────────────────────── */
 .hero {
@@ -42,23 +38,16 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .hero-amount .cents { font-size: .55em; font-weight: 700; letter-spacing: -0.01em; color: inherit; }
 .hero-amount__of { margin-left: 0; font-family: var(--font); font-size: 15px; font-weight: 400; letter-spacing: 0; }
 .hero__amount { font-weight: 700; }
-.hero-text, .hero__text { font-size: 13px; }
 /* sopra la stima, sul viola: pallino pesca + testo bianco (la parola porta l'informazione) */
-.hero-over { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text-on-ink); }
-.hero-over::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 4px; background: #FFB08A; }
 .hero-foot { margin-top: 0; padding-top: 12px; border-top-color: rgba(255, 255, 255, .18); }
 .hero-foot .dot { background: var(--spark); }
 .hero-amount.is-over, .hero__amount.is-over { color: #FFB08A !important; }
-.hero .pill-btn { background: rgba(255, 255, 255, .16); }
-.hero-foot .is-warn, .hero-unassigned.is-over { color: #FFD0B8; }
+.hero-foot .is-warn { color: #FFD0B8; }
 
 /* barra della card principale: binario viola scuro, riempimento lime */
-.hero-bar { position: relative; display: block; height: 10px; border-radius: 999px; background: var(--track-on-ink); }
-.hero-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--spark); transition: width 250ms var(--ease-out); }
-.hero-bar.is-over > i { background: #FFB08A; }
 
 /* ── Riga della busta (EnvelopeRow) ───────────────────────── */
-.est-list, .env-list { border-radius: var(--r-card); padding: 2px 16px; grid-template-columns: minmax(0, 1fr); }
+.est-list { border-radius: var(--r-card); padding: 2px 16px; grid-template-columns: minmax(0, 1fr); }
 .est-list > li + li::before { left: 0; }
 .est { --busta: var(--state-ok); --busta-soft: var(--tile-spend-bg); --busta-text: var(--tile-spend-fg);
   align-items: flex-start; min-height: 64px; margin: 0 -16px; padding: 12px 16px; }
@@ -96,19 +85,11 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 /* Spese fisse da pagare (Home): DateTile */
 .due-row { grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 64px; padding: 8px 16px; }
 .due-row.start-move { grid-template-columns: minmax(0, 1fr) auto; }
-.due-date { width: 40px; height: 40px; border-radius: 12px; background: var(--bg); color: var(--text-muted); font-size: 10px; font-weight: 600; text-transform: uppercase; }
-.due-date b { font-size: 15px; font-weight: 700; }
 .due-name { font-size: var(--fs-body); font-weight: 600; }
 .due-name small { font-size: 12px; }
 .due-amt { font-weight: 700; }
-.due-more { min-height: 52px; padding: 0 16px; font-size: var(--fs-body); }
 
 /* Pocket */
-.pot-row { min-height: 64px; padding: 10px 16px; }
-.pot-row__name { font-size: var(--fs-body); font-weight: 600; }
-.pot-row__detail, .pot-row__now { font-size: 12px; }
-.pot-row__amt { font-size: var(--fs-amount); font-weight: 700; }
-.pot-row .chev { color: var(--text-faint); }
 
 /* ── Pulsanti ─────────────────────────────────────────────── */
 .primary-button { min-height: 56px; border-radius: var(--r-btn); font-size: 16px; font-weight: 600; letter-spacing: 0; }
@@ -133,12 +114,6 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 
 /* Obiettivi */
 .goal-name { font-size: var(--fs-body); font-weight: 600; }
-.goal-amt { font-size: var(--fs-amount); font-weight: 700; }
-.goal-bar { border-radius: 999px; }
-.goal-bar > i { border-radius: 999px; background: var(--money-in-bar); }
-.goal-status { font-size: 12px; }
-.goal-chev { color: var(--text-faint); }
-.goal-card .goal-row { min-height: 64px; padding: 12px 16px; }
 
 /* ── ColorPicker (pannello della busta) ───────────────────── */
 .color-picker { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
@@ -157,7 +132,6 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .tile-edit .tile { background: var(--busta-soft, var(--accent-soft)); color: var(--busta-text, var(--accent-text)); }
 .tile-edit__badge { background: var(--surface-toast); }
 
-
 /* consiglio (TipCard): lampadina ambra */
 .insight { padding: 16px; border-radius: var(--r-card); }
 .insight > .tile:not(.tile--goal) { background: var(--state-low-soft); color: var(--state-low-text); }
@@ -166,22 +140,10 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .insight__action { min-height: 44px; }
 
 /* ── Spese fisse: tile e DateTile nella tinta del tipo ────── */
-.kind-essential { --kind: var(--type-inevitabili); --kind-soft: var(--type-inevitabili-soft); --kind-text: #23509F; }
-.kind-installment { --kind: var(--type-rate); --kind-soft: var(--type-rate-soft); --kind-text: var(--state-low-text); }
-.kind-subscription { --kind: var(--type-abbonamenti); --kind-soft: var(--type-abbonamenti-soft); --kind-text: #6A45B0; }
-.date-box { width: 40px; height: 40px; border-radius: 12px; gap: 0; background: var(--kind-soft, var(--bg)); color: var(--kind-text, var(--text)); }
-.date-box__day { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
-.date-box__month { font-size: 10px; color: inherit; opacity: .85; }
-.kind-head__title { font-family: var(--font-display); font-size: var(--fs-section); font-weight: 600; }
-.pocket-card { padding: 18px; border-radius: var(--r-card); }
-.pocket-card__amount { font-family: var(--font-display); font-size: 32px; font-weight: 700; }
-.pocket-card .text-link { height: 32px; min-height: 32px; margin: 0; padding: 0 12px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font-size: 13px; }
-.pocket-card__bar, .kind-split__bar { border-radius: 999px; }
 .chip { font-weight: 600; }
 
 /* ── Prestiti: card principale viola ──────────────────────── */
 .hero__amount--medium { font-family: var(--font-display); font-size: var(--fs-hero); font-weight: 700; letter-spacing: -0.035em; }
-.hero__status { color: var(--text-on-ink-muted); }
 
 /* ── Com'è andata: "su € 700" sulla stessa riga dell'importo ─ */
 .hero__amount { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; white-space: nowrap; }
@@ -197,7 +159,6 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .settings .list-row__chevron { margin-right: 0; width: 16px; height: 16px; color: var(--text-faint); }
 .list-row__title { font-weight: 600; }
 .list-row__value, .list-row__total { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
-.group__title { margin-left: 4px; }
 
 /* ── Superfici ────────────────────────────────────────────── */
 .toast { border-radius: var(--r-btn); background: var(--surface-toast); box-shadow: var(--shadow-float); }
@@ -206,5 +167,4 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .sec-head h2, .sec-total, .sectio
 .sheet__title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
 .sheet__head .icon-button { background: var(--bg); }
 .stepper__button { border: none; background: var(--accent-soft); color: var(--accent-text); }
-.toast__icon { color: var(--spark); }
 .toast__action { color: var(--spark); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }

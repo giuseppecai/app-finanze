@@ -13,28 +13,6 @@
   text-decoration: none;
 }
 .link-row:active { background: var(--surface-press); }
-
-.bill-row {
-  width: 100%;
-  padding: 14px 16px;
-  border: none;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  color: var(--text);
-  text-align: left;
-}
-.bill-row:active { background: var(--surface-press); }
-.bill-row__top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.bill-row__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); font-weight: 520; }
-.bill-row__name.is-muted { color: var(--text-faint); }
-.bill-row__quota { flex: none; font-size: 17px; font-weight: 640; white-space: nowrap; }
-.bill-row__quota small { font-size: 13px; font-weight: 450; color: var(--text-muted); }
-.bill-row__quota.is-paused { color: var(--text-faint); text-decoration: line-through; }
-.bill-row__detail { font-size: 13px; color: var(--text-muted); }
-.fund__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .link-row__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .link-row__title { font-size: var(--fs-body); font-weight: 520; }
 .link-row__detail { font-size: 13px; color: var(--text-muted); }
@@ -43,7 +21,6 @@
 
 .fund { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .fund .bar { height: var(--bar-h-sm); margin-top: 0; }
-.fund .bar__fill--ok { background: var(--committed); }
 
 .bill-preview-box {
   display: flex;
@@ -57,7 +34,6 @@
 .bill-preview { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }
 .bill-preview__soft { color: var(--text-muted); }
 .bill-preview .is-over { color: var(--danger); font-weight: 500; }
-
 
 /* Anteprima della quota mensile nella scheda della bolletta */
 .bill-quota-preview { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: var(--accent-strong); }
@@ -73,68 +49,14 @@
 .choose-kind__option:active { background: var(--surface-press); }
 .choose-kind__title { font-size: var(--fs-body); font-weight: 600; }
 .choose-kind__hint { font-size: 13px; color: var(--text-muted); line-height: 1.4; }
-.hero__status.is-over { color: #F3B89E; }
 
 /* R23 · Quanto costano in un anno */
-.year-card { padding: 14px 16px 4px; }
-.year-card__head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
-.year-card__total { font-size: var(--fs-amount-l); font-weight: 680; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.year-card__split { font-size: 13px; color: var(--text-muted); }
-.year-list { list-style: none; margin: 0; padding: 0; }
-.year-list > li + li { border-top: 1px solid var(--line-soft); }
-.year-list__row {
-  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 8px 0;
-  border: none; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
-}
-.year-list__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.year-list__top { display: flex; justify-content: space-between; gap: 10px; }
-.year-list__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.year-list__amount { flex: none; font-weight: 640; font-variant-numeric: tabular-nums; }
-.year-list__bar { display: block; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
-.year-list__bar > i { display: block; height: 100%; border-radius: 2px; background: var(--save-2); }
 
 /* Spese fisse: tre numeri in alto e "Correggi" per il saldo della Pocket (R30) */
-.fixed-hero { position: relative; }
-.fixed-hero__figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-right: 0; }
-.fixed-hero__v { margin: 2px 0 0; font-size: 24px; font-weight: 680; letter-spacing: -0.02em; white-space: nowrap; }
-.fixed-hero__v.is-over { color: #F3B89E; }
-.fixed-hero .pill-btn.fixed-hero__fix { position: static; align-self: flex-start; margin-top: 10px; }
-@media (max-width: 360px) { .fixed-hero__v { font-size: 20px; } }
 
 /* R32 · Spese fisse per tipo: tre tinte (blu = inevitabili, ambra = rate, lilla = abbonamenti) */
 .dot { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 3px; }
-.dot--due { background: var(--accent); }
-.dot--later { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--line); }
-.dot--short { background: var(--state-over); }
 
 /* La Pocket in una card chiara (al posto del riquadro scuro) */
-.pocket-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.pocket-card__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; }
-.pocket-card__label { font-size: 14px; font-weight: 500; color: var(--text-muted); }
-.pocket-card .text-link { min-height: 44px; margin: -10px -6px -10px 0; padding: 0 6px; border: none; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); }
-.pocket-card__amount { margin: 0; font-size: 30px; font-weight: 680; letter-spacing: -0.025em; line-height: 1.05; }
-.pocket-card__amount.is-over { color: var(--state-over-text); }
-.pocket-card__sub { margin-left: 10px; font-size: 14px; font-weight: 450; letter-spacing: 0; color: var(--text-muted); }
-.pocket-card__bar, .kind-split__bar { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; background: var(--track); }
-.pocket-card__bar > i, .kind-split__bar > i { display: block; height: 100%; flex-basis: 0; min-width: 4px; }
-.pocket-card__bar > i:first-child { background: var(--accent); flex-basis: auto; }
-.pocket-card__bar > i.is-later { background: var(--accent-soft); flex-basis: auto; }
-.pocket-card__bar > i.is-short { background: var(--state-over); flex-basis: auto; }
-.pocket-card__legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
-.pocket-card__legend--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.pocket-card__legend > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pocket-card__k { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
-.pocket-card__legend b { font-size: 17px; font-weight: 650; white-space: nowrap; }
-.pocket-card__legend b.is-over { color: var(--state-over-text); }
-.pocket-card__note { margin: 0; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--text-muted); line-height: 1.4; }
-.pocket-card__note + .pocket-card__note { padding-top: 0; border-top: none; }
-
-.kind-split { margin: 4px 0 -4px; }
-.kind-split .kind-split__bar { height: 8px; }
 
 /* Titolo di gruppo: pallino colorato, nome, "€ X al mese" a destra */
-.kind-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 22px 4px 8px; }
-.kind-head__title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
-.kind-head__tag { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
-.kind-tip { margin: 0; padding: 12px 14px; border-radius: var(--r-row); background: var(--accent-soft); color: var(--text); font-size: 14px; line-height: 1.4; }
-.year-list__name small { font-weight: 450; color: var(--text-muted); }

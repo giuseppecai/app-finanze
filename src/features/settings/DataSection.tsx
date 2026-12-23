@@ -104,7 +104,7 @@ export function PotsGroup({ settings }: { settings: Settings }) {
   );
 }
 
-function NewPotForm({ onDone }: { onDone: () => void }) {
+export function NewPotForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('');
   const [value, setValue] = useState('0');
   const [monthly, setMonthly] = useState('');

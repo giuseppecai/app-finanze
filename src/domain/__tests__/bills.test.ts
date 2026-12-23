@@ -172,6 +172,11 @@ describe('Home · bollette da registrare', () => {
     const vecchia = bill({ id: 'vecchia', estimate: 1000, active: false });
     const txs = [{ billId: 'internet', type: 'expense' as const, periodId: '2026-11' }];
     expect(billsToRegister([luce, internet, gas, vecchia], txs, '2026-11').map((d) => d.bill.id)).toEqual(['luce']);
+    // le periodiche solo quando tocca a loro
+    const due = (nextDue: string) => billsToRegister([{ ...gas, nextDue }], [], '2026-11').map((d) => [d.month, d.late]);
+    expect(due('2026-11')).toEqual([['2026-11', false]]);
+    expect(due('2026-10')).toEqual([['2026-10', true]]);
+    expect(due('2026-12')).toEqual([]);
   });
 });
 

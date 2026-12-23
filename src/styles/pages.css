@@ -1,0 +1,157 @@
+/* Spese fisse, Obiettivi, Pocket, Prestiti "Viva" · tappa 5 (design/redesign-viva, 05–08) */
+
+/* ── Comune ───────────────────────────────────────────────── */
+.stack > .card.tight { padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+.tight > .card-head, .tight > .card-note { padding: 0 4px; }
+.stack ul { list-style: none; margin: 0; padding: 0; }
+.stack p { margin: 0; }
+.stack .is-over { color: var(--state-over-text); }
+.topbar__right { display: flex; align-items: center; gap: 8px; }
+.page-note { padding: 0 6px; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+.stack > .page-empty { text-align: center; color: var(--text-muted); }
+.pill-mark { flex: none; padding: 6px 12px; border-radius: 99px; background: var(--spark); color: var(--text); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.pill-mark.is-warn { background: #FFC09F; }
+.solid-button, .white-button, .soft-button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; font: 600 15px var(--font-text); white-space: nowrap; }
+.white-button { background: #fff; color: var(--accent-text); }
+.soft-button { min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--accent-soft); color: var(--accent-text); font-size: 14px; }
+.is-tall { min-height: 54px; border-radius: 27px; font-size: 16px; }
+.solid-button:disabled { background: var(--disabled-bg); color: var(--disabled-text); }
+.white-button:disabled { opacity: .7; }
+.sheet-note { margin: 0; font-size: 14px; line-height: 1.4; color: var(--text-muted); }
+.sheet-note:empty { display: none; }
+.sheet-note.is-over { color: var(--state-over-text); font-weight: 600; }
+
+.hero-water { min-height: 230px; display: flex; }
+.hero-water .water__content { flex: 1; min-width: 0; height: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.hero-water__head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 28px; }
+.hero-water__head h2 { min-width: 0; font-family: var(--font-text); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.hero-water__amount { font-family: var(--font-display); font-size: 68px; font-weight: 700; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-water__amount.is-long { font-size: 54px; }
+.hero-water__amount.is-xlong { font-size: 44px; }
+.hero-water__sub { position: relative; margin-top: 4px; font-size: 14px; }
+.glass-button { position: absolute; right: 0; bottom: -10px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: rgba(34, 16, 82, .55); color: #fff; font: 600 14px var(--font-text); }
+.hero-figures { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.hero-figures > div { min-width: 0; padding: 9px; border-radius: 14px; background: rgba(34, 16, 82, .55); display: flex; flex-direction: column; gap: 3px; }
+.hero-figures dt { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-figures dd { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 700; white-space: nowrap; }
+
+.stack > .link-card { display: flex; align-items: center; gap: 12px; padding: 16px; color: var(--text); text-decoration: none; }
+.link-card__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-muted); }
+.link-card__text b { font-size: 15px; font-weight: 600; color: var(--text); }
+.link-card__amount { font-family: var(--font-display); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.link-card svg { flex: none; color: var(--text-muted); }
+.stack > .ask-card { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.ask-card h2 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+.ask-card p { font-size: 14px; line-height: 1.45; color: var(--text-muted); }
+.ask-card__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ask-card__actions button { min-height: 44px; font-size: 14px; }
+
+/* ── Spese fisse ──────────────────────────────────────────── */
+.pay-list { display: flex; flex-direction: column; gap: 8px; }
+.pay-list > li { min-height: 60px; padding: 6px 6px 6px 14px; border-radius: 20px; background: var(--surface); display: flex; align-items: center; gap: 10px; }
+.pay-list > .is-paid { background: #EEF9D6; }
+.pay-list__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+.pay-list__text b { font-size: 15px; font-weight: 600; color: var(--text); }
+.pay-list__amount { font-family: var(--font-display); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.pay-list__amount.is-last { padding-right: 10px; }
+.pay-list__tick { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.pay-list__tick i { width: 28px; height: 28px; border: 2px solid #8C84A3; border-radius: 14px; display: grid; place-items: center; color: #fff; }
+.is-paid .pay-list__tick i { border-color: #1C6B45; background: #1C6B45; }
+
+.stack > .fixed-group { gap: 4px; }
+.fixed-group--essential { --tipo: #3F6FE0; }
+.fixed-group--installment { --tipo: #E39A12; }
+.fixed-group--subscription { --tipo: #A67BF0; }
+.fixed-group .card-head { padding-bottom: 6px; }
+.fixed-group h2 { display: flex; align-items: center; gap: 9px; }
+.fixed-group h2 i { width: 12px; height: 12px; border-radius: 6px; background: var(--tipo); }
+.fixed-group li { padding: 5px 4px 9px; display: flex; flex-direction: column; gap: 5px; }
+.fixed-group li > div { display: flex; align-items: center; gap: 10px; }
+.fixed-group__open { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; display: flex; align-items: center; gap: 10px; }
+.fixed-group__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+.fixed-group__text b { font-size: 15px; font-weight: 600; color: var(--text); }
+.fixed-group__amount { font-family: var(--font-display); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fixed-group .is-paused :is(b, .fixed-group__amount) { color: #6B6385; }
+.fixed-group__track { height: 8px; border-radius: 4px; background: #E9E2FB; overflow: hidden; }
+.fixed-group__track i { display: block; height: 100%; border-radius: 4px; background: var(--tipo); transition: width var(--t-livello) var(--ease-molla); }
+
+/* ── Obiettivi ────────────────────────────────────────────── */
+.goal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.goal-actions .is-wide { grid-column: span 2; }
+.goal-list2 { display: flex; flex-direction: column; gap: 12px; }
+.goal-pick { position: relative; width: 100%; min-height: 72px; padding: 10px 16px; border: 2.5px solid transparent; border-radius: 24px; overflow: hidden; background: var(--accent-soft); color: var(--text); font: inherit; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.goal-pick[aria-pressed='true'] { border-color: var(--text); }
+.goal-pick > i { position: absolute; inset: 0 auto 0 0; background: #C3ABFF; transition: width var(--t-livello) var(--ease-molla); }
+.goal-pick > span { position: relative; }
+.goal-pick__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.goal-pick__text b { font-size: 16px; font-weight: 600; }
+.goal-pick__amount { flex: none; font-family: var(--font-display); font-size: 16px; font-weight: 700; white-space: nowrap; }
+
+.pace { padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+.pace > *:not(button) { margin: 0 4px; }
+.pace__big { font-size: 16px; }
+.pace__big b { font-family: var(--font-display); font-size: 60px; font-weight: 700; letter-spacing: -.05em; line-height: 1; margin-right: 4px; }
+.pace__bars { display: flex; flex-direction: column; gap: 12px; }
+.pace__bars p { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 13px; }
+.pace__track { display: block; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .16); }
+.pace__track.is-now { background: #B98AE0; }
+.pace__track i { display: block; height: 100%; border-radius: 6px; background: var(--spark); transition: width var(--t-livello) var(--ease-molla); }
+.pace input { height: 44px; accent-color: var(--spark); touch-action: pan-y; }
+.pace__note { font-size: 13px; line-height: 1.4; color: #F0DDFB; text-align: center; }
+
+.goal-quick { display: flex; flex-direction: column; gap: 8px; }
+.goal-quick > div { display: grid; grid-template-columns: 4fr 5fr; gap: 8px; }
+.goal-quick :is(.text-input, .goal-month) { width: 100%; min-width: 0; height: 48px; }
+.goal-quick .card-note { padding: 0 4px; }
+.goal-month { padding: 0 8px 0 12px; letter-spacing: -.01em; color: var(--text); font: 500 16px var(--font-text); }
+.done-list { padding: 0 4px !important; }
+.done-list li { min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-size: 13px; color: var(--text-muted); }
+.done-list b { font-size: 15px; font-weight: 600; color: var(--text); }
+
+/* ── Pocket ───────────────────────────────────────────────── */
+.pot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pot-card { position: relative; width: 100%; height: 100%; min-height: 92px; padding: 14px 15px; border: 2.5px solid transparent; border-radius: 24px; background: #DFE8FC; color: var(--text); font: inherit; text-align: left; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.pot-card[aria-pressed='true'] { border-color: var(--text); }
+.pot-card span { font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.pot-card b { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
+.pot-card__chev { position: absolute; top: 15px; right: 12px; }
+.pot-grid li:nth-child(4n + 3) .pot-card { background: #F8E0FC; }
+.pot-grid li:nth-child(4n) .pot-card { background: #D9F1EE; }
+.pot-grid li .pot-card.pot-card--savings { background: #E6DDFF; }
+.pot-grid li .pot-card.pot-card--bills { background: #FBEBCB; padding-right: 30px; }
+.pot-grid li .pot-card.pot-card--goals { background: #E2F8B4; padding-right: 30px; }
+
+/* ── Prestiti ─────────────────────────────────────────────── */
+.owed { display: flex; flex-direction: column; gap: 14px; }
+.owed__bar { display: flex; gap: 4px; height: 16px; }
+.owed__bar i { flex-basis: 0; min-width: 8px; border-radius: 8px; transition: flex-grow var(--t-livello) var(--ease-molla); }
+.owed__debt { font-size: 14px; }
+.person-0 { background: #D9B8FF; } .person-1 { background: #FF9CC0; } .person-2 { background: #9CC2FF; } .person-3 { background: #C9F26B; } .person-4 { background: #FFC772; }
+.person-soft-0 { background: #E6DDFF; } .person-soft-1 { background: #FBE0EA; } .person-soft-2 { background: #DFE8FC; } .person-soft-3 { background: #E2F8B4; } .person-soft-4 { background: #FBEBCB; }
+.stack > .person { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.person__head { min-height: 46px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; display: flex; align-items: center; gap: 12px; }
+.person__avatar { flex: none; width: 46px; height: 46px; border-radius: 23px; display: grid; place-items: center; font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.person__who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.person__name { font-size: 16px; font-weight: 600; }
+.person__detail { font-size: 13px; color: var(--text-muted); }
+.person__total { font-family: var(--font-display); font-size: 20px; font-weight: 700; white-space: nowrap; }
+.person__loans { display: flex; flex-direction: column; gap: 6px; }
+.person__loans li { min-height: 44px; padding: 6px 12px; border-radius: 16px; background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.person__loans small { font-size: 13px; color: var(--text-muted); }
+.person__loans b { font-family: var(--font-display); font-weight: 700; }
+.person__right { flex: none; text-align: right; }
+.person__right small { display: block; font-size: 12px; }
+.person__loans .is-closing { background: #EEF9D6; }
+.person__loans .is-closing b { text-decoration: line-through; }
+.person__loans .is-closing small { color: #1C6B45; }
+.person__repay { display: flex; flex-direction: column; gap: 8px; }
+.person__repay label { font-size: 13px; color: var(--text-muted); }
+.person__repay > div { display: flex; gap: 8px; }
+.person__repay .amount-field__box { flex: 1; min-width: 0; height: 48px; }
+.person__repay input { min-width: 0; width: 100%; text-align: left; }
+.person__repay button { min-height: 48px; border-radius: 24px; }
+.stack > .primary-button { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.solid-button, .white-button, .soft-button, .pot-card, .goal-pick):active:not(:disabled) { transform: scale(.97); }
+}

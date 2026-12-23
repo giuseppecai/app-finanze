@@ -10,6 +10,7 @@ import { it } from '../i18n/it';
 import { AmountField } from './AmountField';
 import { BottomSheet } from './BottomSheet';
 import { SegmentedControl } from './SegmentedControl';
+import { announce } from './Toast';
 
 export type PotMode = 'put' | 'take' | 'correct';
 
@@ -22,8 +23,6 @@ export type PotTarget = {
   /** importo proposto */
   amount?: Cents;
   reason?: PotEventReason;
-  /** riga in più (Risparmi: "Su Revolut € …", R31): non mostrata, il sottotitolo dice già il saldo di Revolut */
-  note?: string;
 };
 
 type Props = {
@@ -54,7 +53,9 @@ function PotForm({ target, from, to, onDone }: { target: PotTarget; from: string
   const neg = mode === 'correct' && value.trim().startsWith('-');
   const abs = parseEuro(value.replace('-', ''));
   const cents = abs === null ? null : neg ? -abs : abs;
-  const valid = cents !== null && (mode === 'correct' ? cents !== target.balance : cents > 0);
+  // Prendi non va sotto zero (R30)
+  const tooMuch = mode === 'take' && cents !== null && cents > Math.max(0, target.balance);
+  const valid = cents !== null && !tooMuch && (mode === 'correct' ? cents !== target.balance : cents > 0);
   const after = cents === null ? null : mode === 'put' ? target.balance + cents : mode === 'take' ? target.balance - cents : cents;
 
   function switchMode(m: PotMode) {
@@ -68,8 +69,14 @@ function PotForm({ target, from, to, onDone }: { target: PotTarget; from: string
     setSaving(true);
     setError(null);
     try {
-      await movePot(db, target.id, mode === 'correct' ? { kind: 'correct', balance: cents } : { kind: mode, amount: cents, ...(mode === 'take' ? { reason } : {}) }, today());
+      const event = await movePot(db, target.id, mode === 'correct' ? { kind: 'correct', balance: cents } : { kind: mode, amount: cents, ...(mode === 'take' ? { reason } : {}) }, today());
       onDone();
+      announce(
+        mode === 'correct' ? it.pot.corrected(target.name)
+          : mode === 'put' ? it.pot.moveOnRevolut(formatEuro(cents), it.pot.budgetName, target.name)
+            : reason === 'budget' ? it.pot.moveOnRevolut(formatEuro(cents), target.name, it.pot.budgetName) : it.pot.taken(formatEuro(cents), target.name),
+        () => deletePotEvent(db, event.id),
+      );
     } catch (e) {
       console.error(e);
       setError(it.pot.error);
@@ -90,11 +97,11 @@ function PotForm({ target, from, to, onDone }: { target: PotTarget; from: string
       <AmountField
         id="pot-amount"
         large
-        label={mode === 'correct' ? it.pot.correctLabel : it.pot.amount}
+        label={mode === 'correct' ? it.pot.correctLabel : mode === 'put' ? it.pot.putLabel : it.pot.takeLabel}
         value={value}
         placeholder="0"
         onChange={setValue}
-        invalid={value.trim() !== '' && cents === null}
+        invalid={value.trim() !== '' && (cents === null || tooMuch)}
       />
       {mode === 'take' ? (
         <div className="pot-reasons" role="radiogroup" aria-label={it.pot.reasonLabel}>
@@ -103,9 +110,9 @@ function PotForm({ target, from, to, onDone }: { target: PotTarget; from: string
           ))}
         </div>
       ) : null}
-      <p className="goal-sheet__note">
-        {mode === 'correct' ? it.pot.correctHint : null}
-        {after !== null && valid ? ` ${it.pot.after(formatEuro(after, { decimals: 'always' }))}` : ''}
+      <p className={tooMuch ? 'sheet-note is-over' : 'sheet-note'} aria-live="polite">
+        {tooMuch ? it.pot.onlyThis(formatEuro(target.balance))
+          : after !== null && valid ? it.pot.after(formatEuro(after)) : mode === 'correct' ? it.pot.correctHint : it.pot.now(formatEuro(target.balance))}
       </p>
       {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
       <button type="submit" className="primary-button" disabled={!valid || saving}>

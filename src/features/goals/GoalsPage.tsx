@@ -1,13 +1,11 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useCurrentPeriod, useGoals, usePeriods, usePots, useSettings } from '../../app/data';
 import { AmountField } from '../../components/AmountField';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmPanel } from '../../components/ConfirmPanel';
-import { GoalRow } from '../../components/GoalRow';
+import { HeroWater } from '../../components/HeroWater';
 import { PageHeader } from '../../components/PageHeader';
 import { SegmentedControl } from '../../components/SegmentedControl';
-import { Tile } from '../../components/Symbol';
 import { Switch } from '../../components/Switch';
 import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
 import { SplitGoalsCard } from '../../components/SplitGoalsCard';
@@ -15,16 +13,26 @@ import { announce } from '../../components/Toast';
 import { db } from '../../db/database';
 import { deleteGoal, moveGoal, purchaseGoal, saveGoal, type GoalAccount } from '../../db/repositories';
 import { today } from '../../domain/clock';
-import { addMonthsId, formatShortDate } from '../../domain/dates';
-import { doneGoals, goalProgress, missing, monthlyQuota, monthlyTransfer, monthsLeft, openGoals, planPurchase, reservedTotal, suggestedQuota, validateGoal } from '../../domain/goals';
+import { addMonthsId, formatShortDate, monthsBetween } from '../../domain/dates';
+import { doneGoals, goalProgress, goalStatus, missing, monthlyQuota, monthlyTransfer, monthsLeft, openGoals, paceOptions, planPurchase, reservedTotal, suggestedQuota, validateGoal } from '../../domain/goals';
 import { amountText, formatEuro, parseEuro } from '../../domain/money';
-import { calendarPeriodFor, nextOpeningId, periodName } from '../../domain/periods';
+import { calendarPeriodFor, nextOpeningId } from '../../domain/periods';
 import { suggestSymbol, symbolFor } from '../../domain/symbols';
 import type { Cents, Goal, PeriodId } from '../../domain/types';
-import { it } from '../../i18n/it';
+import { inMonth, it } from '../../i18n/it';
 
 /** Mesi che si possono scegliere come scadenza: dal mese aperto, per 3 anni. */
 const MONTHS_AHEAD = 36;
+
+type Panel = 'add' | 'remove' | 'buy' | 'edit';
+/** quanto propongono "Metti" e "Prendi" */
+const STEP = 1000;
+
+/** "febbraio", o "febbraio 2028" se manca un anno o più */
+function shortMonth(id: PeriodId, from: PeriodId): string {
+  const name = it.months.long[Number(id.slice(5, 7)) - 1] ?? id;
+  return monthsBetween(from, id) >= 11 ? `${name} ${id.slice(0, 4)}` : name;
+}
 
 export function GoalsPage() {
   const goals = useGoals();
@@ -32,84 +40,149 @@ export function GoalsPage() {
   const settings = useSettings();
   const period = useCurrentPeriod();
   const periods = usePeriods();
-  const [params, setParams] = useSearchParams();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
   if (!goals || !pots || !settings || period === undefined || !periods) return null;
 
   // Il mese aperto, o quello di oggi se non ce n'è uno.
   const current: PeriodId = period?.id ?? calendarPeriodFor(today(), settings.periodStartDay).id;
   const savings = pots.find((p) => p.id === 'savings')?.balance ?? 0;
-  const reserved = reservedTotal(goals);
+  /** il prossimo "Inizia il mese": da lì partono le quote (R35) */
   const nextId = nextOpeningId(periods, today(), settings.periodStartDay);
-  const nextMonth = periodName(nextId).toLowerCase();
-  /** R35: il giroconto che ti aspetta al prossimo "Inizia il mese" */
   const transfer = monthlyTransfer(goals, nextId);
   const active = openGoals(goals);
   const done = doneGoals(goals);
+  const goal = active.find((g) => g.id === picked) ?? active[0] ?? null;
+  const status = goal ? goalStatus(goal, addMonthsId(nextId, -1)) : null;
 
-  const openId = params.get('obiettivo');
-  const opened = openId ? goals.find((g) => g.id === openId && g.doneAt === null) ?? null : null;
-  const creating = params.get('nuovo') === '1';
-  const close = () => setParams({}, { replace: true });
+  const headline: [string, string] = !goal || !status ? [it.goals.noneTitle, it.goals.noneAccent]
+    : status.kind === 'reached' ? [it.goals.reachedTitle(goal.name), it.goals.reachedAccent]
+      : status.kind === 'overdue' ? [it.goals.overdueTitle(goal.name), it.goals.overdueAccent]
+        : status.kind === 'manual' ? [it.goals.manualTitle(goal.name, formatEuro(missing(goal))), it.goals.manualAccent]
+          : [it.goals.readyTitle(goal.name), `${inMonth(shortMonth(goal.dueMonth, nextId))}.`];
+  const put = goal ? Math.min(STEP, missing(goal)) : 0;
+  const take = goal ? Math.min(STEP, goal.saved) : 0;
 
   return (
-    <div className="flow">
-      <PageHeader full title={it.goals.title} />
-      <SplitGoalsCard settings={settings} />
-      <section className="hero" aria-label={it.goals.nextTransfer(nextMonth)}>
-        <p className="hero__label">{it.goals.nextTransfer(nextMonth)}</p>
-        <p className="hero__amount hero__amount--medium">{formatEuro(transfer)}</p>
-        <p className="hero-text">{transfer > 0 ? it.goals.nextTransferNote(nextMonth) : it.goals.nextTransferNone}</p>
-        <div className="hero-foot"><span>{it.goals.inPot(formatEuro(reserved))}</span></div>
-      </section>
+    <>
+      <PageHeader full title={headline[0]} accent={headline[1]} chip={{ text: it.goals.pocketChip }} />
+      <div className="stack">
+        <SplitGoalsCard settings={settings} />
+        {goal && status ? (
+          <>
+            <HeroWater
+              id={`goal:${goal.id}`}
+              title={goal.name}
+              pill={`${Math.round(goalProgress(goal) * 100)}%`}
+              amount={goal.saved}
+              level={goalProgress(goal)}
+              sub={<p>{missing(goal) > 0 ? it.goals.ofMissing(formatEuro(goal.target), formatEuro(missing(goal))) : it.goals.ofTargetOnly(formatEuro(goal.target))}</p>}
+            />
+            <div className="goal-actions">
+              {status.kind === 'reached'
+                ? <button type="button" className="solid-button is-tall" onClick={() => setPanel('buy')}>{it.goals.bought}</button>
+                : <button type="button" className="solid-button is-tall" onClick={() => setPanel('add')}>{it.goals.save(it.goals.add, formatEuro(put))}</button>}
+              <button type="button" className="white-button is-tall" disabled={take === 0} onClick={() => setPanel('remove')}>{take > 0 ? it.goals.save(it.goals.remove, formatEuro(take)) : it.goals.remove}</button>
+              {status.kind === 'reached' ? null : <button type="button" className="soft-button" onClick={() => setPanel('buy')}>{it.goals.bought}</button>}
+              <button type="button" className={status.kind === 'reached' ? 'soft-button is-wide' : 'soft-button'} onClick={() => setPanel('edit')}>{it.goals.edit}</button>
+            </div>
 
-      {active.length > 0 ? (
-        <ul className="goal-card">
-          {active.map((g) => (
-            <li key={g.id}>
-              <GoalRow goal={g} current={current} onClick={() => setParams({ obiettivo: g.id }, { replace: true })} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <button type="button" className="goal-add" onClick={() => setParams({ nuovo: '1' }, { replace: true })}>
-        <Tile symbol="plus" tone="goal" />
-        <span className="goal-add__text">
-          <span className="goal-add__title">{active.length === 0 ? it.goals.emptyTitle : it.goals.newGoal}</span>
-          <span className="goal-add__detail">{it.goals.emptyDetail}</span>
-        </span>
-      </button>
-      <p className="muted-note">{it.goals.intro}</p>
+            <section className="card tight" aria-labelledby="goals-list">
+              <div className="card-head"><h2 id="goals-list">{it.goals.list}</h2>{transfer > 0 ? <span>{it.goals.perMonth(formatEuro(transfer))}</span> : null}</div>
+              <ul className="goal-list2">
+                {active.map((g) => (
+                  <li key={g.id}>
+                    <button type="button" className="goal-pick" aria-pressed={g.id === goal.id} onClick={() => setPicked(g.id)}>
+                      <i aria-hidden="true" style={{ width: `${goalProgress(g) * 100}%` }} />
+                      <span className="goal-pick__text"><b>{g.name}</b><span>{listStatus(g, addMonthsId(nextId, -1), nextId)}</span></span>
+                      <span className="goal-pick__amount">{it.goals.ofTarget(formatEuro(g.saved), formatEuro(g.target))}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="card-note">{it.goals.pocketNote(formatEuro(reservedTotal(goals)), transfer > 0 ? formatEuro(transfer) : null, inMonth(shortMonth(nextId, nextId)))}</p>
+            </section>
 
-      {done.length > 0 ? (
-        <section className="sec" aria-labelledby="goals-done">
-          <div className="sec-head"><h2 id="goals-done">{it.goals.done}</h2></div>
-          <ul className="card goals-done">
-            {done.map((g) => (
-              <li key={g.id}>
-                <Tile symbol={symbolFor(g)} tone="goal" size="sm" />
-                <span>
-                  <span className="goal-name">{g.name}</span>
-                  <small>{it.goals.doneRow(formatEuro(g.spent ?? g.saved), formatShortDate((g.doneAt ?? '').slice(0, 10)))}</small>
-                </span>
-              </li>
-            ))}
-          </ul>
+            <PaceCard key={`${goal.id}:${goal.dueMonth}:${goal.saved}`} goal={goal} from={nextId} firstMonth={current} />
+          </>
+        ) : null}
+
+        <section className="card tight" aria-labelledby="goal-new">
+          <div className="card-head"><h2 id="goal-new">{it.goals.newGoal}</h2></div>
+          <GoalForm key={goals.length} quick current={current} from={nextId} onDone={(g) => { if (g) setPicked(g.id); }} />
         </section>
-      ) : null}
 
-      <BottomSheet open={creating} onClose={close} title={it.goals.newGoal}>
-        {creating ? <GoalForm current={current} onDone={close} /> : null}
-      </BottomSheet>
+        {done.length > 0 ? (
+          <section className="card tight" aria-labelledby="goals-done">
+            <div className="card-head"><h2 id="goals-done">{it.goals.done}</h2></div>
+            <ul className="done-list">
+              {done.map((g) => (
+                <li key={g.id}><b>{g.name}</b><span>{it.goals.doneRow(formatEuro(g.spent ?? g.saved), formatShortDate((g.doneAt ?? '').slice(0, 10)))}</span></li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+
       <BottomSheet
-        open={opened !== null}
-        onClose={close}
-        title={opened?.name ?? ''}
-        subtitle={opened ? it.goals.detailSubtitle(formatEuro(opened.saved), formatEuro(opened.target), it.goals.month(opened.dueMonth)) : undefined}
-        lead={opened ? <Tile symbol={symbolFor(opened)} tone="goal" /> : undefined}
+        open={panel !== null && goal !== null}
+        onClose={() => setPanel(null)}
+        title={goal?.name ?? ''}
+        subtitle={goal ? it.goals.detailSubtitle(formatEuro(goal.saved), formatEuro(goal.target), it.goals.month(goal.dueMonth)) : undefined}
       >
-        {opened ? <GoalDetail key={opened.id} goal={opened} current={current} savings={savings} onDone={close} /> : null}
+        {panel && goal ? <GoalPanel key={`${goal.id}:${panel}`} goal={goal} panel={panel} proposed={panel === 'remove' ? take : put} current={current} from={nextId} savings={savings} onDone={() => setPanel(null)} /> : null}
       </BottomSheet>
-    </div>
+    </>
+  );
+}
+
+function listStatus(goal: Goal, current: PeriodId, from: PeriodId): string {
+  const s = goalStatus(goal, current);
+  switch (s.kind) {
+    case 'reached': return it.goals.listReached;
+    case 'overdue': return it.goals.listOverdue(inMonth(shortMonth(goal.dueMonth, from)));
+    case 'manual': return it.goals.listManual;
+    case 'saving': return s.months === 0 ? it.goals.statusLast(formatEuro(s.quota)) : it.goals.perMonth(formatEuro(s.quota));
+  }
+}
+
+/** R35 · "Metti un po' di più": il cursore anticipa la scadenza; il pulsante la salva (nessun dato nuovo). */
+function PaceCard({ goal, from, firstMonth }: { goal: Goal; from: PeriodId; firstMonth: PeriodId }) {
+  const options = paceOptions(goal, from);
+  const [index, setIndex] = useState(1);
+  const [saving, setSaving] = useState(false);
+  const now = options[0];
+  const chosen = options[Math.min(index, options.length - 1)];
+  if (!now || !chosen || options.length < 2) return null;
+  const months = monthsLeft(goal.dueMonth, from);
+  const quota = it.goals.perMonth(formatEuro(chosen.quota));
+
+  async function save() {
+    if (!chosen || chosen.sooner === 0) return;
+    setSaving(true);
+    try {
+      const { id, name, target, dueMonth } = goal;
+      await saveGoal(db, { id, name, target, dueMonth: chosen.dueMonth }, firstMonth);
+      announce(it.goals.paceSaved(goal.name, inMonth(shortMonth(chosen.dueMonth, from)), quota), async () => { await saveGoal(db, { id, name, target, dueMonth }, firstMonth); });
+    } catch (e) {
+      console.error(e);
+      announce(it.goals.errors.generic);
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="card--prugna pace" aria-labelledby="pace-title">
+      <div className="hero-water__head"><h2 id="pace-title">{it.goals.paceTitle}</h2><span className="pill-mark">{it.goals.paceMore(formatEuro(chosen.quota - now.quota))}</span></div>
+      <p className="pace__big"><b>{chosen.sooner}</b> {chosen.sooner === 1 ? it.goals.monthSooner : it.goals.monthsSooner}</p>
+      <div className="pace__bars">
+        <div><p><span>{it.goals.paceNow(it.goals.perMonth(formatEuro(now.quota)))}</span><b>{shortMonth(now.dueMonth, from)}</b></p><span className="pace__track is-now" /></div>
+        <div><p><span>{it.goals.paceSo(quota)}</span><b>{shortMonth(chosen.dueMonth, from)}</b></p><span className="pace__track"><i style={{ width: `${((months - chosen.sooner) / months) * 100}%` }} /></span></div>
+      </div>
+      <input type="range" min={0} max={options.length - 1} step={1} value={Math.min(index, options.length - 1)} aria-label={it.goals.paceSlider} aria-valuetext={`${quota}, ${shortMonth(chosen.dueMonth, from)}`} onChange={(e) => setIndex(Number(e.target.value))} />
+      <button type="button" className="white-button is-tall" disabled={saving || chosen.sooner === 0} onClick={() => void save()}>{chosen.sooner === 0 ? it.goals.paceSame : it.goals.save(it.goals.add, quota)}</button>
+      <p className="pace__note">{it.goals.paceNote}</p>
+    </section>
   );
 }
 
@@ -117,8 +190,8 @@ function monthOptions(current: PeriodId): PeriodId[] {
   return Array.from({ length: MONTHS_AHEAD }, (_, i) => addMonthsId(current, i));
 }
 
-/** Nuovo obiettivo o modifica: cosa, quanto costa, entro quando. */
-function GoalForm({ current, goal, onDone }: { current: PeriodId; goal?: Goal; onDone: () => void }) {
+/** Nuovo obiettivo (nella pagina, `quick`) o modifica (nel pannello): cosa, quanto costa, entro quando. */
+function GoalForm({ current, from, goal, quick = false, onDone }: { current: PeriodId; from: PeriodId; goal?: Goal; quick?: boolean; onDone: (saved?: Goal) => void }) {
   const [name, setName] = useState(goal?.name ?? '');
   const [manualIcon, setManualIcon] = useState<string | null>(goal ? symbolFor(goal) : null);
   const [picking, setPicking] = useState(false);
@@ -136,15 +209,14 @@ function GoalForm({ current, goal, onDone }: { current: PeriodId; goal?: Goal; o
   // Anteprima: con quanto c'è già, quanto al mese dal prossimo mese.
   const saved = goal?.saved ?? 0;
   const draft = { target: target ?? 0, saved, dueMonth: due };
-  const fromMonth = addMonthsId(current, 1);
-  const left = monthsLeft(due, fromMonth);
+  const left = monthsLeft(due, from);
   const preview = target === null || target <= 0
     ? null
     : missing(draft) === 0
       ? it.goals.previewReached
       : left < 1
         ? it.goals.preview(formatEuro(missing(draft)), it.goals.month(due), 1)
-        : it.goals.preview(formatEuro(suggestedQuota(draft, fromMonth)), it.goals.month(due), left);
+        : it.goals.preview(formatEuro(suggestedQuota(draft, from)), it.goals.month(due), left);
 
   async function save() {
     const invalid = validateGoal({ name, target, dueMonth: due }, current);
@@ -155,14 +227,35 @@ function GoalForm({ current, goal, onDone }: { current: PeriodId; goal?: Goal; o
     setSaving(true);
     setError(null);
     try {
-      await saveGoal(db, { id: goal?.id, name, icon, target: target!, dueMonth: due, saving: monthly }, current);
-      onDone();
+      const saved = await saveGoal(db, { id: goal?.id, name, icon, target: target!, dueMonth: due, saving: monthly }, current);
+      onDone(saved);
     } catch (e) {
       console.error(e);
       setError(it.goals.errors.generic);
     } finally {
       setSaving(false);
     }
+  }
+
+  const dueField = (
+    <select id={quick ? 'goal-new-due' : 'goal-due'} aria-label={quick ? it.goals.due : undefined} className="goal-month" value={due} onChange={(e) => setDue(e.target.value)}>
+      {months.map((m) => <option key={m} value={m}>{quick ? it.goals.dueOption(it.months.short[Number(m.slice(5)) - 1]!, m.slice(0, 4)) : it.goals.month(m)}</option>)}
+    </select>
+  );
+  if (quick) {
+    const typed = name.trim() !== '' && target !== null && target > 0;
+    return (
+      <form className="goal-quick" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <input className="text-input" aria-label={it.goals.name} placeholder={it.goals.name} value={name} onChange={(e) => setName(e.target.value)} />
+        <div>
+          <input className="text-input" inputMode="decimal" autoComplete="off" aria-label={it.goals.targetLabel} placeholder={it.goals.target} value={targetText} onChange={(e) => setTargetText(e.target.value)} />
+          {dueField}
+        </div>
+        {preview ? <p className="card-note" aria-live="polite">{preview}</p> : null}
+        {error ? <p className="sheet-note is-over" role="alert">{error}</p> : null}
+        <button type="submit" className="solid-button" disabled={saving || !typed}>{it.goals.createShort}</button>
+      </form>
+    );
   }
 
   return (
@@ -178,9 +271,7 @@ function GoalForm({ current, goal, onDone }: { current: PeriodId; goal?: Goal; o
       <AmountField id="goal-target" label={it.goals.target} value={targetText} onChange={setTargetText} invalid={targetText !== '' && (target === null || target <= 0)} />
       <div className="entry__section">
         <label htmlFor="goal-due" className="entry__label">{it.goals.due}</label>
-        <select id="goal-due" className="goal-month" value={due} onChange={(e) => setDue(e.target.value)}>
-          {months.map((m) => <option key={m} value={m}>{it.goals.month(m)}</option>)}
-        </select>
+        {dueField}
       </div>
       <Switch label={it.goals.saveSwitch} hint={monthly ? it.goals.saveOn : it.goals.saveOff} checked={monthly} onChange={setMonthly} />
       {monthly && preview ? <p className="goal-preview">{preview}</p> : null}
@@ -190,13 +281,11 @@ function GoalForm({ current, goal, onDone }: { current: PeriodId; goal?: Goal; o
   );
 }
 
-type Mode = 'add' | 'remove' | 'buy' | 'edit' | 'delete';
-
-/** Pannello di un obiettivo: metti / prendi, l'ho comprato, modifica, elimina. */
-function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: PeriodId; savings: Cents; onDone: () => void }) {
-  const [mode, setMode] = useState<Mode>('add');
-  const [account, setAccount] = useState<GoalAccount>('gift');
-  const [amountTextValue, setAmountTextValue] = useState('');
+/** Pannello di un obiettivo, aperto già sull'azione toccata: metti / prendi, l'ho comprato, modifica (con elimina). */
+function GoalPanel({ goal, panel, proposed, current, from, savings, onDone }: { goal: Goal; panel: Panel; proposed: Cents; current: PeriodId; from: PeriodId; savings: Cents; onDone: () => void }) {
+  const [mode, setMode] = useState<Panel | 'delete'>(panel);
+  const [account, setAccount] = useState<GoalAccount>(panel === 'remove' ? 'budget' : 'gift');
+  const [amountTextValue, setAmountTextValue] = useState(proposed > 0 ? amountText(proposed) : '');
   const [priceText, setPriceText] = useState(amountText(goal.target));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -219,7 +308,14 @@ function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: P
     }
   }
 
-  if (mode === 'edit') return <GoalForm current={current} goal={goal} onDone={onDone} />;
+  if (mode === 'edit') {
+    return (
+      <>
+        <GoalForm current={current} from={from} goal={goal} onDone={() => onDone()} />
+        <button type="button" className="sheet-actions__button sheet-actions__button--danger" onClick={() => setMode('delete')}>{it.goals.deleteGoal}</button>
+      </>
+    );
+  }
 
   if (mode === 'delete') {
     return (
@@ -227,7 +323,7 @@ function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: P
         message={it.goals.deleteConfirm(goal.name, goal.saved > 0 ? formatEuro(goal.saved) : null)}
         confirmLabel={it.goals.delete}
         onConfirm={() => void run(() => deleteGoal(db, goal.id, today()))}
-        onCancel={() => setMode('add')}
+        onCancel={() => setMode('edit')}
       />
     );
   }
@@ -239,10 +335,9 @@ function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: P
     return (
       <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); if (price !== null && price > 0) void run(() => purchaseGoal(db, goal.id, price, today()), onRevolut); }}>
         <AmountField id="goal-price" large label={it.goals.boughtTitle} value={priceText} onChange={setPriceText} invalid={priceText !== '' && (price === null || price <= 0)} />
-        <p className="goal-sheet__note">{onRevolut}</p>
+        <p className="sheet-note">{onRevolut}</p>
         {error ? <p className="outcome outcome--info" role="alert">{error}</p> : null}
         <button type="submit" className="primary-button" disabled={saving || plan === null}>{plan ? it.goals.boughtConfirm(formatEuro(price!)) : it.goals.bought}</button>
-        <button type="button" className="sheet-actions__button" onClick={() => setMode('add')}>{it.settings.cancel}</button>
       </form>
     );
   }
@@ -252,7 +347,7 @@ function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: P
   const tooMuch = amount !== null && amount > 0 && !validAmount;
   const onRevolut = account === 'gift' ? it.goals.giftRevolut(formatEuro(amount ?? 0)) : null;
   // R35: come cambia la quota dal prossimo mese con questi soldi in più (o in meno)
-  const nextQuota = (saved: Cents) => monthlyQuota({ ...goal, saved }, addMonthsId(current, 1));
+  const nextQuota = (saved: Cents) => monthlyQuota({ ...goal, saved }, from);
   const savedAfter = validAmount ? goal.saved + (mode === 'add' ? amount! : -amount!) : goal.saved;
   const [quotaNow, quotaAfter] = [nextQuota(goal.saved), nextQuota(savedAfter)];
   const quotaNote = !validAmount ? null
@@ -261,12 +356,11 @@ function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: P
   const [fromName, toName] = mode === 'add' ? [it.goals.accounts[account], it.goals.title] : [it.goals.title, it.goals.accounts[account]];
   return (
     <div className="recurring-form">
-      <span className="goal-bar goal-sheet__bar" aria-hidden="true"><i style={{ width: `${goalProgress(goal) * 100}%` }} /></span>
       <SegmentedControl
         label={it.goals.amount}
         options={[{ value: 'add', label: it.goals.add }, { value: 'remove', label: it.goals.remove }]}
         value={mode}
-        onChange={(m) => { setMode(m); setAccount(m === 'add' ? 'gift' : 'budget'); setError(null); }}
+        onChange={(m) => { setMode(m); setAccount(m === 'add' ? 'gift' : 'budget'); setAmountTextValue(''); setError(null); }}
       />
       <form className="recurring-form" onSubmit={(e) => { e.preventDefault(); if (validAmount) void run(() => moveGoal(db, goal.id, amount!, mode, account, today()), onRevolut ?? it.goals.toRevolut(formatEuro(amount!), fromName, toName)); }}>
         <AmountField id="goal-amount" label={it.goals.amount} value={amountTextValue} placeholder="0" onChange={setAmountTextValue} invalid={amountTextValue !== '' && !validAmount} />
@@ -277,7 +371,7 @@ function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: P
           value={account}
           onChange={setAccount}
         />
-        <p className="goal-sheet__note">
+        <p className="sheet-note">
           {tooMuch ? (mode === 'add' ? it.goals.errors.notEnoughFree : it.goals.errors.notEnoughSaved)
             : account === 'gift' ? it.goals.giftNote : account === 'budget' ? it.goals.savingsSame : mode === 'add' ? it.goals.savingsDown : it.goals.savingsUp}
         </p>
@@ -287,13 +381,6 @@ function GoalDetail({ goal, current, savings, onDone }: { goal: Goal; current: P
           {validAmount ? it.goals.save(verb, formatEuro(amount!)) : verb}
         </button>
       </form>
-      <div className="goal-sheet__actions">
-        <button type="button" className="sheet-actions__button" onClick={() => setMode('buy')}>{it.goals.bought}</button>
-        <button type="button" className="sheet-actions__button" onClick={() => setMode('edit')}>{it.goals.edit}</button>
-      </div>
-      <div className="sheet-actions">
-        <button type="button" className="sheet-actions__button sheet-actions__button--danger" onClick={() => setMode('delete')}>{it.goals.delete}</button>
-      </div>
     </div>
   );
 }

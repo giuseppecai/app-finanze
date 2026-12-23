@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyGoalReservations, doneGoals, GOALS_POT, goalsQuotaItem, freeSavings, goalProgress, goalStatus, monthsLeft, moveGoalMoney, openGoals,
-  monthlyQuota, monthlyTransfer, planPurchase, reservedTotal, suggestedQuota, validateGoal,
-} from '../goals';
+  monthlyQuota, monthlyTransfer, planPurchase, reservedTotal, suggestedQuota, validateGoal, paceOptions } from '../goals';
 import { buildNewPeriod, planOpening } from '../opening';
 import { transferChecklist } from '../monthEnd';
 import type { Goal } from '../types';
@@ -153,5 +152,27 @@ describe('R35 · Gli obiettivi accantonano come le spese fisse', () => {
   });
   it('una quota saltata si recupera nei mesi dopo: 60 in 2 mesi = € 30', () => {
     expect(monthlyQuota(gioco, '2027-02')).toBe(3000);
+  });
+});
+
+describe("R35 · Metti un po' di più", () => {
+  const g = goal({ saved: 2000, dueMonth: '2027-03' }); // mancano 60 entro marzo
+
+  it('da dicembre: 15 al mese fino a marzo, 20 a febbraio, 30 a gennaio, 60 a dicembre', () => {
+    expect(paceOptions(g, '2026-12')).toEqual([
+      { dueMonth: '2027-03', quota: 1500, sooner: 0 },
+      { dueMonth: '2027-02', quota: 2000, sooner: 1 },
+      { dueMonth: '2027-01', quota: 3000, sooner: 2 },
+      { dueMonth: '2026-12', quota: 6000, sooner: 3 },
+    ]);
+  });
+  it('a parità di quota conta il mese più vicino', () => {
+    const small = goal({ target: 1000, saved: 700, dueMonth: '2027-06' }); // mancano 3
+    expect(paceOptions(small, '2027-01').map((o) => [o.dueMonth, o.quota])).toEqual([['2027-06', 100], ['2027-02', 200], ['2027-01', 300]]);
+  });
+  it('raggiunto, scaduto o solo a mano: nessun ritmo', () => {
+    expect(paceOptions(goal({ saved: 8000 }), '2027-01')).toEqual([]);
+    expect(paceOptions(g, '2027-04')).toEqual([]);
+    expect(paceOptions({ ...g, saving: false }, '2027-01')).toEqual([]);
   });
 });
