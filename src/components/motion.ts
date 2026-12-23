@@ -14,7 +14,7 @@ export function reducedMotion(): boolean {
 const lastShown = new Map<string, number>();
 
 /** Durata dello scorrimento dei numeri (ms). */
-export const COUNT_MS = 450;
+export const COUNT_MS = 700;
 
 /** Un importo che scorre dal valore visto l'ultima volta (con la stessa chiave) a `value`. */
 export function useCountUp(key: string, value: number, duration = COUNT_MS): number {

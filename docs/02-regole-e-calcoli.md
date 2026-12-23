@@ -13,8 +13,8 @@ L'app non è più un secondo conto da far tornare al centesimo con Revolut: è i
 - **Stima** di una busta nel mese = `allocations[busta]` (il tetto scelto a "Inizia il mese"). Riporti, assegnati e coperti dei mesi vecchi non contano più.
 - **Speso** = Σ spese − Σ rimborsi della busta nel periodo (come prima).
 - **Scostamento** = speso − stima: positivo = **sopra la stima**, negativo = sotto. Ogni busta è indipendente: lo sforamento di una non tocca le altre.
-- In Home una riga per busta: "€ speso **di** € stima" e, sopra la stima, "+ € scostamento" in arancione accanto alla barra (nella stessa riga), barra che **si riempie** con lo speso (larghezza `min(1, speso / stima)`; arancione `--state-over` se speso > stima). Nessuna tacca del giorno sulle barre: sembrava un limite di spesa. Il giorno si legge in alto, "Giorno N di M", con `N = diffDays(calendarStart, oggi) + 1` e `M = diffDays(calendarStart, calendarEnd) + 1`.
-- In cima alla Home, al posto di "Puoi ancora spendere": **"Speso questo mese € Σ speso"** accanto a "stima € Σ stime" e, se ci sono buste sopra la stima, "Sopra la stima in N buste: nomi" (dalla più sopra).
+- *(superato in Home da R36)* In Home una riga per busta: "€ speso **di** € stima" e, sopra la stima, "+ € scostamento" in arancione accanto alla barra (nella stessa riga), barra che **si riempie** con lo speso (larghezza `min(1, speso / stima)`; arancione `--state-over` se speso > stima). Nessuna tacca del giorno sulle barre: sembrava un limite di spesa. Il giorno si legge in alto, "Giorno N di M", con `N = diffDays(calendarStart, oggi) + 1` e `M = diffDays(calendarStart, calendarEnd) + 1`.
+- *(superato in Home da R36, dicembre 2026)* In cima alla Home, al posto di "Puoi ancora spendere": **"Speso questo mese € Σ speso"** accanto a "stima € Σ stime" e, se ci sono buste sopra la stima, "Sopra la stima in N buste: nomi" (dalla più sopra).
 - **Centesimi** come sempre (R1): gli importi si mostrano con i centesimi quando ci sono, ovunque.
 
 **Com'è andata** (prende il posto della Chiusura): per ogni busta stima, speso e scostamento, ordinate dallo scostamento più alto al più basso. Riepilogo: "+ € Σ scostamenti rispetto alla stima" (o "− €" se sotto), "sopra in N buste (+ € Σ positivi), sotto in M (− € Σ negativi)". **Dove potevi spendere meno**: per ogni busta sopra la stima, dalla più sopra, le sue **2 spese più grandi** (a parità la più recente). Se nel mese hai preso soldi dai Risparmi per il Budget del mese (R30), "presi dai Risparmi € X". Restano il proposito (R24) e i suggerimenti sul tetto (R6/R25). Nessuna scelta sull'avanzo: i soldi rimasti nel Budget del mese su Revolut li gestisci tu (con **Metti** in una Pocket se li sposti).
@@ -22,6 +22,25 @@ L'app non è più un secondo conto da far tornare al centesimo con Revolut: è i
 Esempio (dicembre di Giuseppe all'8 dicembre, giorno 12 di 30): stime Trasporti 80, Vita 200, Spesa 40, Shopping 90, Casa 30, Regali 60 = **500**; speso 62, 158,89, 43,51, 109,96, 14,41, 167,58 = **556,35** → in Home "Speso € 556,35 · stima € 500", "Sopra la stima in 3 buste: Regali, Shopping, Spesa". Com'è andata: Regali **+ 107,58**, Shopping **+ 19,96**, Spesa **+ 3,51**, Casa − 15,59, Trasporti − 18, Vita − 41,11; totale **+ 56,35**, sopra in 3 (+ 131,05), sotto in 3 (− 74,70). Dove potevi spendere meno: Regali 121,97 e 30,81; Shopping 44,99 e 30; Spesa 21,82 e 20.
 
 **Inizia il mese** (una schermata): stipendio S (obbligatorio), Spese fisse del mese F = giroconto Pocket Spese fisse (R13/R16) + pagamenti (affitto) + abbonamenti da altri conti (R17), stime per busta (stepper, partono da quelle del mese prima; sotto ognuna "a ‹mese prima›: speso € X"), quote delle Pocket con quota (Viaggi…). `Risparmi = S − F − Σ stime − Σ quote Pocket`; se < 0, arancione "Le stime superano lo stipendio di € X". Sotto, i giroconti da fare su Revolut (stesso calcolo di R7/R17, solo da leggere, niente da spuntare) e il pulsante "Inizia ‹mese›": chiude il mese aperto (fotografa gli avanzi per lo Storico, nessun giroconto di chiusura, `closingSavings = 0`), crea il nuovo con le stime come `allocations`, e aggiorna le Pocket con un movimento "Messo a inizio mese" (R30). Esempio: S 1.753,31, F 963,76 (Spese fisse 381,76 + affitto 582), stime 540, Viaggi 50 → Risparmi **199,55**.
+
+## R36 · Liberi da spendere e quanto al giorno (Home)
+
+Sostituisce, solo in Home, "Speso questo mese" di R29. Le stime e lo scostamento di R29 non cambiano.
+
+- **Liberi** = Σ stime − Σ speso − quanto resta nelle buste **impegnate** (`kind = committed`, es. Rate; mai sotto zero: se un'impegnata sfora, sono soldi veri usciti). Casa è una busta normale. Il livello dell'acqua è liberi / Σ stime delle buste da spendere, tra 0 e 1.
+- **Al giorno** = `floor(max(0, liberi) / giorni)` in euro interi; i giorni vanno da oggi alla fine del mese, oggi compreso. L'ultimo giorno (e dopo): "Puoi spendere ancora € X".
+- **Se continui così**: ritmo = speso delle buste da spendere nei giorni **già finiti** / giorni finiti; fine mese = `liberi − ritmo × giorni`. Sotto zero dice il giorno in cui finiscono: oggi + `floor(liberi / ritmo)`. Niente previsione con meno di 3 giorni finiti o a mese scaduto.
+- **Etichetta**: "Finiti" se liberi ≤ 0, "Rallenta" se la previsione è negativa, altrimenti "In linea". **Seconda frase** del titolo: "Piano con ‹busta più sforata›", poi "Rallenta un po'", poi "Stai andando bene".
+- **Copri da ‹busta›**: se la busta da spendere con più margine basta da sola, sposta lo sforamento da una stima all'altra **solo in questo mese** (`Period.allocations`). Il totale, i tetti di Imposta e Revolut non cambiano; "Annulla" rimette com'era. Com'è andata e lo Storico usano le stime spostate. Salvare Imposta lascia ferme le stime che non hai toccato.
+
+Esempio (demo, 19 novembre): stime 700, speso 448,50, Rate da scalare 20,50 → liberi **€ 231**, 8 giorni → **€ 28 al giorno**. Nei 23 giorni finiti 313 → a fine mese circa **€ 122**. Spesa sfora di 8, Shopping ha 75 → "Copri da Shopping": Spesa 58, Shopping 112, liberi sempre 231. Con 500 di stime e 556,35 spesi: liberi − 56,35, **€ 0 al giorno**, "Finiti".
+
+## R37 · Scrivi una spesa (Home)
+
+"aperitivo 12,50" + Invio = spesa di oggi, con il messaggio e "Annulla".
+
+- **Importo**: la parola con €; altrimenti l'ultima parola, poi la prima, poi l'ultimo numero. Solo numeri scritti per intero: "affitto 1.200" = € 1.200, "7up 2,50" = € 2,50, "12 pizza 4 formaggi" = € 12.
+- **Busta proposta**: quella dell'ultima spesa con la stessa nota; poi con le stesse parole **intere** ("treno" ↔ "Treno Roma", ma "campane" non è "pane"); poi la busta con quel nome. Altrimenti la scegli tu. Senza importo o busta non salva e dice cosa manca.
 
 ## R30 · Pocket: Metti, Prendi, Correggi
 

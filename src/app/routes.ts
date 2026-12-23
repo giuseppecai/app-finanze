@@ -12,6 +12,8 @@ export const routes = {
   onboarding: '/benvenuto',
   bills: '/bollette',
   backup: '/backup',
+  /** R30 · tutte le Pocket con Metti / Prendi / Correggi */
+  pots: '/pocket',
   /** R27 · obiettivi: cose da comprare con una parte dei Risparmi */
   goals: '/obiettivi',
   /** il metodo in 5 righe e i nomi (M10) */

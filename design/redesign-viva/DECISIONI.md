@@ -3,7 +3,7 @@
 Valgono sopra a `ISTRUZIONI.md`, `SCHERMATE.md` e alle immagini. Si lavora una tappa alla volta.
 
 ## Scelte
-1. **"Puoi spendere € X al giorno"** torna in Home come regola nuova (R36, da scrivere alla tappa 2). Oltre la stima: "€ 0 al giorno" e "Finiti".
+1. **"Puoi spendere € X al giorno"** torna in Home come regola nuova (R36). Oltre la stima: "€ 0 al giorno" e "Finiti".
 2. **Nuovo** dopo Salva si chiude, come prima. Il messaggio ha "Annulla e correggi", che riapre tutto compilato.
 3. **Inizia il mese** con le stime sopra lo stipendio: avvisa, non blocca.
 4. **Spunte dei giroconti**: bozza sul telefono, fuori dal database e dal backup, cancellata all'avvio del mese.
@@ -25,7 +25,7 @@ Il posto di ognuna: Home, "Chiudi il mese" al posto della pillola dello stipendi
 
 ## Tappe
 - [x] 1 Base
-- [ ] 2 Home
+- [x] 2 Home (la pagina Pocket esiste già, con la grafica di prima: si ridisegna alla tappa 5)
 - [ ] 3 Nuovo
 - [ ] 4 Movimenti e Storico
 - [ ] 5 Spese fisse, Obiettivi, Pocket, Prestiti

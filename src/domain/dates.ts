@@ -80,6 +80,12 @@ export function formatShortDate(date: ISODate): string {
   return `${d} ${it.months.short[m - 1]}`;
 }
 
+/** "27 novembre" */
+export function formatLongDate(date: ISODate): string {
+  const { m, d } = parseISODate(date);
+  return `${d} ${it.months.long[m - 1]}`;
+}
+
 /** "27 ott – 26 nov" */
 export function formatShortRange(start: ISODate, end: ISODate): string {
   return `${formatShortDate(start)} – ${formatShortDate(end)}`;

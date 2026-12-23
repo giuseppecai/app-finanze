@@ -13,6 +13,7 @@ import { LoansPage } from './features/loans/LoansPage';
 import { MovementsPage } from './features/movements/MovementsPage';
 import { OnboardingPage } from './features/onboarding/OnboardingPage';
 import { OpeningPage } from './features/opening/OpeningPage';
+import { PotsPage } from './features/pots/PotsPage';
 import { BackupPage } from './features/settings/BackupPage';
 import { HowItWorksPage } from './features/help/HowItWorksPage';
 import { SettingsPage } from './features/settings/SettingsPage';
@@ -36,6 +37,7 @@ export function App() {
           <Route path={routes.onboarding} element={<OnboardingPage />} />
           <Route path={routes.bills} element={<BillsPage />} />
           <Route path={routes.backup} element={<BackupPage />} />
+          <Route path={routes.pots} element={<PotsPage />} />
           <Route path={routes.goals} element={<GoalsPage />} />
           <Route path={routes.howItWorks} element={<HowItWorksPage />} />
           <Route path={routes.casa} element={<Navigate to={routes.bills} replace />} />

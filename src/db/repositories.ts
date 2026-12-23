@@ -17,6 +17,7 @@ import { otherAccountsRecurring } from '../domain/accounts';
 import { cleanIntention } from '../domain/insights';
 import { potDeltaOf } from '../domain/pots';
 import { applyGoalReservations, GOALS_POT, goalsQuotaItem, moveGoalMoney, planPurchase, reservedTotal, validateGoal } from '../domain/goals';
+import { moveEstimate } from '../domain/freeToSpend';
 import { potEventDelta, type PotEventInput } from '../domain/estimates';
 import {
   applyRepayment, canDeleteLoan, createLoanEntry, deleteLoanEntry, undoRepayment as undoLoanAllocations,
@@ -51,6 +52,15 @@ export async function getCurrentPeriod(db: FinanzeDB): Promise<Period | null> {
 
 export async function getPeriodTransactions(db: FinanzeDB, periodId: string): Promise<Transaction[]> {
   return db.transactions.where('periodId').equals(periodId).toArray();
+}
+
+/** R36 · "Copri da…": sposta la stima tra due buste del mese aperto. Per annullare, scambia `from` e `to`. */
+export async function moveEstimateInMonth(db: FinanzeDB, periodId: PeriodId, from: string, to: string, amount: Cents): Promise<void> {
+  await db.transaction('rw', db.periods, async () => {
+    const period = await db.periods.get(periodId);
+    if (!period || period.closedAt) throw new Error('Il mese non è aperto');
+    await db.periods.update(periodId, { allocations: moveEstimate(period.allocations, from, to, amount) });
+  });
 }
 
 // ── Movimenti ─────────────────────────────────────────────────────────────────

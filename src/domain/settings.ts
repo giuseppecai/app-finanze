@@ -55,7 +55,10 @@ export function planCapsChange(
   }
   const allocations = { ...current.allocations };
   for (const [id, cap] of Object.entries(caps)) {
-    if (active(id)) allocations[id] = cap;
+    if (!active(id)) continue;
+    // Stima non toccata: resta quella del mese, che "Copri da…" (R36) può aver spostato.
+    if (id in allocations && envelopes.find((e) => e.id === id)?.cap === cap) continue;
+    allocations[id] = cap;
   }
   for (const [id, left] of Object.entries(removed)) {
     if (left === null) delete allocations[id];
