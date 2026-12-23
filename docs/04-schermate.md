@@ -30,11 +30,11 @@ Dove le sezioni sotto dicono altro, vale questo:
 
 ## Navigazione
 
-Barra in basso (solo su Home, Movimenti, Storico, Imposta), alta 84 px con area sicura iOS:
+Barra in basso (solo su Home, Movimenti, Storico, Imposta): pillola scura con soli simboli, i nomi restano per VoiceOver:
 
 | Voce | Va a |
 |---|---|
-| Buste | Home |
+| Home (casetta) | Home |
 | Movimenti | Movimenti |
 | **＋** (cerchio pieno accento, rialzato) | Inserimento rapido |
 | Storico | Storico |

@@ -77,7 +77,7 @@
 
 .icon-button:active { background: var(--surface-press); }
 
-/* Barra in basso: pillola scura staccata dal bordo, solo parole; la scheda attiva è chiara (mai lime) */
+/* Barra in basso: pillola scura staccata dal bordo, solo simboli; la scheda attiva è chiara (mai lime) */
 .tabbar {
   position: fixed;
   left: calc(var(--safe-left) + var(--gutter));
@@ -101,12 +101,11 @@
   align-items: center;
   justify-content: center;
   border-radius: 28px;
-  font-size: 12px;
-  font-weight: 500;
   color: var(--nav-text);
   text-decoration: none;
 }
-.tabbar__item[aria-current='page'] { background: rgba(255, 255, 255, .18); color: #fff; font-weight: 600; }
+.tabbar__item svg { width: 24px; height: 24px; }
+.tabbar__item[aria-current='page'] { background: rgba(255, 255, 255, .18); color: #fff; }
 .tabbar__add {
   justify-self: center;
   width: var(--fab);

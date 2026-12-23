@@ -19,6 +19,7 @@ Valgono sopra a `ISTRUZIONI.md`, `SCHERMATE.md` e alle immagini. Si lavora una t
 - "Prendi" da una Pocket non scende sotto zero.
 - Pocket: il numero grande dei Risparmi è quello di Revolut, sotto il totale con i prestiti (R31).
 - Obiettivi: il titolo dice il mese salvato, non quello del cursore; "X: ci sei" e non "X pronto" (vale anche per nomi plurali).
+- Barra in basso: simboli al posto delle parole dei disegni, chiesto da Giuseppe dopo averla provata.
 - Imposta: le modifiche alle stime si salvano dalla barra, perché spostano soldi veri; il colore si salva subito.
 - Bozza di Inizia il mese: oltre alle spunte tiene stipendio, importi e risposte; una spunta decade se cambia l'importo.
 - Com'è andata: il titolo dice "è finito" solo dall'ultimo giorno del mese, prima "finora".
