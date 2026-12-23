@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountText, formatEuro, keypadCents, keypadDelete, keypadDisplay, keypadText, keypadType, parseEuro, stepCents, type KeypadKey } from '../money';
+import { amountText, formatEuro, formatEuroShort, keypadCents, keypadDelete, keypadDisplay, keypadText, keypadType, parseEuro, stepCents, type KeypadKey } from '../money';
 
 const M = '−';
 /** gli spazi negli importi sono non separabili (U+00A0): niente a capo tra € e cifra */
@@ -121,5 +121,14 @@ describe('stepCents', () => {
     expect(stepCents(14049, 500, -1)).toBe(14000);
     expect(stepCents(14000, 500, 1)).toBe(14500);
     expect(stepCents(14000, 500, -1)).toBe(13500);
+  });
+});
+
+describe('importo corto dei vasi', () => {
+  it('euro interi per difetto, negativi senza spazi', () => {
+    expect(formatEuroShort(5650)).toBe('€\u00a056');
+    expect(formatEuroShort(0)).toBe('€\u00a00');
+    expect(formatEuroShort(-800)).toBe('−€8');
+    expect(formatEuroShort(-801)).toBe('−€9');
   });
 });

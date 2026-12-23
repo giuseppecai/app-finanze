@@ -10,7 +10,7 @@ import { moveEstimateInMonth } from '../../db/repositories';
 import { colorVars, type EnvelopeColor } from '../../domain/envelopeColor';
 import type { EstimateRow } from '../../domain/estimates';
 import { coverSource, worstOver } from '../../domain/freeToSpend';
-import { formatEuro } from '../../domain/money';
+import { formatEuro, formatEuroShort } from '../../domain/money';
 import { it } from '../../i18n/it';
 
 type Props = {
@@ -69,11 +69,9 @@ export function JarsCard({ rows, periodId, onTake }: Props) {
 function Jar({ row, color, on, onPick }: { row: EstimateRow; color: EnvelopeColor | undefined; on: boolean; onPick: () => void }) {
   const left = -row.diff;
   const fill = useFromLast(`jar:${row.envelope.id}`, row.estimate > 0 ? Math.min(100, Math.max(0, (left / row.estimate) * 100)) : 0);
-  // Nel vaso euro interi (per difetto): i centesimi stanno nella riga sotto.
-  const short = formatEuro(Math.floor(left / 100) * 100).replace(/\u00a0/g, left < 0 ? '' : '\u00a0');
   return (
     <button type="button" className={row.over ? 'jar is-over' : 'jar'} style={colorVars(color) as CSSProperties} aria-pressed={on} aria-label={it.jars.jarLabel(row.envelope.name, formatEuro(left))} onClick={onPick}>
-      <span className="jar__glass"><span className="jar__level" style={{ height: `${fill}%` }} /><span className="jar__left">{short}</span></span>
+      <span className="jar__glass"><span className="jar__level" style={{ height: `${fill}%` }} /><span className="jar__left">{formatEuroShort(left)}</span></span>
       <span className="jar__name">{row.envelope.shortName}</span>
     </button>
   );

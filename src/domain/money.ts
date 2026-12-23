@@ -31,6 +31,12 @@ export function formatEuro(cents: Cents, options: FormatEuroOptions = {}): strin
   return body;
 }
 
+/** Nei vasi: euro interi per difetto, sempre su una riga stretta: "€ 57", "−€8". L'importo esatto è scritto accanto. */
+export function formatEuroShort(cents: Cents): string {
+  const text = formatEuro(Math.floor(cents / 100) * 100);
+  return cents < 0 ? text.replaceAll(NBSP, '') : text;
+}
+
 /** Importo da mettere in un campo di testo modificabile: "12,40", "-8,00" (niente simbolo, sempre 2 decimali). */
 export function amountText(cents: Cents): string {
   const abs = Math.abs(cents);

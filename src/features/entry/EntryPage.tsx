@@ -1,30 +1,28 @@
-import { useMemo, useState, type CSSProperties } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   useBills, useCurrentPeriod, useEnvelopeColors, useEnvelopes, useGoals, useLoans, usePeople, usePeriods, usePeriodTransactions, usePots, useSettings, useTransaction,
   useTransactionsSince,
 } from '../../app/data';
 import { routes } from '../../app/routes';
-import { ChipRow, initialOf, type ChipItem } from '../../components/ChipRow';
-import { IconCalendar, IconPencil } from '../../components/icons';
+import { JarPicker, type JarItem } from '../../components/JarPicker';
+import { IconCalendar } from '../../components/icons';
 import { Keypad } from '../../components/Keypad';
 import { MiniToggle } from '../../components/MiniToggle';
-import { SymbolIcon } from '../../components/Symbol';
-import { TypeMenu } from '../../components/TypeMenu';
+import { SegmentedControl } from '../../components/SegmentedControl';
 import { TopBar, useCloseScreen } from '../../components/TopBar';
 import { useConfirmSheet } from '../../components/ConfirmPanel';
 import { announce } from '../../components/Toast';
 import { db } from '../../db/database';
 import {
-  addLoanEntry, addTransaction, deleteTransaction, updateTransaction,
+  addLoanEntry, addTransaction, deleteLoanTransaction, deleteTransaction, updateTransaction,
 } from '../../db/repositories';
 import { today } from '../../domain/clock';
 import { addDays, formatShortDate } from '../../domain/dates';
 import { preselectedEnvelope, sortEnvelopesForPicker, validateEntry } from '../../domain/entry';
 import { summarizePeriod } from '../../domain/envelopes';
-import { colorVars } from '../../domain/envelopeColor';
 import { balanceWith } from '../../domain/loans';
-import { formatEuro, KEYPAD_MAX_CENTS, keypadCents, keypadDisplay, keypadText } from '../../domain/money';
+import { formatEuro, formatEuroShort, KEYPAD_MAX_CENTS, keypadCents, keypadDisplay, keypadText } from '../../domain/money';
 import { GOALS_POT, openGoals } from '../../domain/goals';
 import { entryFeedback } from '../../domain/movements';
 import { potDeltaOf, potLines, refundPots, type PotLine } from '../../domain/pots';
@@ -32,15 +30,25 @@ import type { Card, Cents, Envelope, Goal, ISODate, Loan, LoanDirection, Period,
 import { it } from '../../i18n/it';
 import { BillTxEdit } from './BillTxEdit';
 import { LoanEntryEdit } from './LoanEntryEdit';
-import { PersonChips } from './PersonChips';
+import { PersonJars } from './PersonJars';
 
 type EntryType = 'expense' | 'refund' | 'income' | 'loan';
+
+type RefundTo = 'envelope' | 'pot' | 'goal';
+
+/** Quello che c'era nel modulo: "Annulla e correggi" lo riapre così com'era. */
+type Draft = {
+  type: EntryType; amountInput: string; envelopeId: string | null; refundTo: RefundTo; goalId: string | null; potId: string | null;
+  personId: string | null; direction: LoanDirection; note: string; date: ISODate; impulse: boolean; card: Card | null; source: 'manual' | 'reconcile';
+};
 
 const TYPE_PARAM: Record<string, EntryType> = { spesa: 'expense', rimborso: 'refund', prestito: 'loan' };
 
 /** Inserimento rapido: nuovo movimento, oppure modifica con `?id=…` (da Movimenti). */
 export function EntryPage() {
   const [params] = useSearchParams();
+  const location = useLocation();
+  const draft = (location.state as { draft?: Draft } | null)?.draft ?? null;
   const editId = params.get('id');
   const editing = useTransaction(editId);
   const current = useCurrentPeriod();
@@ -75,7 +83,8 @@ export function EntryPage() {
 
   return (
     <EntryForm
-      key={editing?.id ?? 'new'}
+      key={editing?.id ?? location.key}
+      draft={editing ? null : draft}
       editing={editing}
       period={period}
       envelopes={envelopes}
@@ -106,6 +115,8 @@ function Message({ text, action }: { text: string; action?: { to: string; label:
 }
 
 type FormProps = {
+  /** da "Annulla e correggi" */
+  draft: Draft | null;
   editing: Transaction | null;
   period: Period;
   envelopes: Envelope[];
@@ -129,39 +140,42 @@ function initialAmount(params: URLSearchParams): Cents {
   return Number(raw);
 }
 
-function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs, people, loans, pots, goals, today: now, params }: FormProps) {
+function EntryForm({ draft, editing, period, envelopes, settings, periodTxs, recentTxs, people, loans, pots, goals, today: now, params }: FormProps) {
   const close = useCloseScreen();
+  const navigate = useNavigate();
   const [ask, confirmSheet] = useConfirmSheet();
   const colors = useEnvelopeColors();
   const sorted = useMemo(() => sortEnvelopesForPicker(envelopes, recentTxs, now), [envelopes, recentTxs, now]);
 
   const [type, setType] = useState<EntryType>(() => {
+    if (draft) return draft.type;
     if (editing) return editing.type === 'income' || editing.type === 'refund' ? editing.type : 'expense';
     return TYPE_PARAM[params.get('tipo') ?? ''] ?? 'expense';
   });
   /** testo del tastierino ("12", "12,", "12,5"): l'importo in centesimi si ricava da qui */
-  const [amountInput, setAmountInput] = useState(() => keypadText(editing?.amount ?? initialAmount(params)));
+  const [amountInput, setAmountInput] = useState(() => draft?.amountInput ?? keypadText(editing?.amount ?? initialAmount(params)));
   const amount: Cents = keypadCents(amountInput);
   const [envelopeId, setEnvelopeId] = useState<string | null>(
-    () => editing?.envelopeId ?? preselectedEnvelope(sorted, settings.lastEnvelopeId)?.id ?? null,
+    () => draft?.envelopeId ?? editing?.envelopeId ?? preselectedEnvelope(sorted, settings.lastEnvelopeId)?.id ?? null,
   );
   /** R4: il rimborso va in una busta o in una Pocket (un regalo da mettere da parte) */
-  const [refundTo, setRefundTo] = useState<'envelope' | 'pot' | 'goal'>(() => (editing?.goalId ? 'goal' : editing?.potId ? 'pot' : 'envelope'));
-  const [goalId, setGoalId] = useState<string | null>(() => editing?.goalId ?? goals[0]?.id ?? null);
-  const [potId, setPotId] = useState<string | null>(() => (editing?.goalId ? null : editing?.potId) ?? pots[0]?.id ?? null);
-  const [personId, setPersonId] = useState<string | null>(() => params.get('persona'));
-  const [direction, setDirection] = useState<LoanDirection>('lent');
-  const [note, setNote] = useState(() => editing?.note ?? params.get('nota') ?? '');
-  const [date, setDate] = useState<ISODate>(() => editing?.date ?? now);
+  const [refundTo, setRefundTo] = useState<RefundTo>(() => draft?.refundTo ?? (editing?.goalId ? 'goal' : editing?.potId ? 'pot' : 'envelope'));
+  const [goalId, setGoalId] = useState<string | null>(() => draft?.goalId ?? editing?.goalId ?? goals[0]?.id ?? null);
+  const [potId, setPotId] = useState<string | null>(() => draft?.potId ?? (editing?.goalId ? null : editing?.potId) ?? pots[0]?.id ?? null);
+  const [personId, setPersonId] = useState<string | null>(() => draft?.personId ?? params.get('persona'));
+  const [direction, setDirection] = useState<LoanDirection>(draft?.direction ?? 'lent');
+  const [note, setNote] = useState(() => draft?.note ?? editing?.note ?? params.get('nota') ?? '');
+  const [date, setDate] = useState<ISODate>(() => draft?.date ?? editing?.date ?? now);
   /** R22: spesa d'impulso (solo spese) */
-  const [impulse, setImpulse] = useState(() => editing?.impulse === true);
+  const [impulse, setImpulse] = useState(() => draft?.impulse ?? editing?.impulse === true);
   const [card] = useState<Card | null>(() => {
+    if (draft) return draft.card;
     if (editing) return editing.card;
     const c = params.get('carta');
     return c === 'extra' || c === 'quotidiano' ? c : 'quotidiano';
   });
   // Con un importo già pronto (modifica o parametro) la prima cifra digitata lo sostituisce.
-  const [amountTouched, setAmountTouched] = useState(() => !editing && initialAmount(params) === 0);
+  const [amountTouched, setAmountTouched] = useState(() => !!draft || (!editing && initialAmount(params) === 0));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -195,7 +209,12 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
   });
   const canSave = errors.length === 0 && !saving;
 
-  // Pillola sotto l'importo: effetto della spesa sulla busta, con la mini barra di quanto resterà.
+  // Pillola sotto l'importo: cosa cambia.
+  /** saldo della Pocket (o dell'obiettivo) senza il movimento che sto modificando */
+  const balanceWithout = (line: PotLine): Cents => {
+    const old = editing ? potDeltaOf(editing) : null;
+    return line.balance - (old && (toGoal ? editing?.goalId : old.potId) === line.id ? old.delta : 0);
+  };
   let feedback: { text: string; tone: 'muted' | 'over' | 'accent' } | null = null;
   if (isLoan && person) {
     const after = balanceWith(loans, person.id) + (direction === 'lent' ? amount : -amount);
@@ -206,10 +225,7 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
     };
   } else if (toPot) {
     if (pot) {
-      // Saldo della Pocket senza il movimento che sto modificando.
-      const old = editing ? potDeltaOf(editing) : null;
-      const before = pot.balance - (old && (toGoal ? editing?.goalId : old.potId) === pot.id ? old.delta : 0);
-      feedback = { text: it.entry.feedbackPot(pot.name, formatEuro(before + amount, { decimals: 'always' })), tone: 'accent' };
+      feedback = { text: it.entry.feedbackPot(pot.name, formatEuro(balanceWithout(pot) + amount, { decimals: 'always' })), tone: 'accent' };
     }
   } else if (!isIncome && !isLoan && envelope) {
     const before = remaining[envelope.id] ?? 0;
@@ -220,21 +236,21 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
     else feedback = { text: it.entry.feedbackLeft(envelope.shortName, value), tone: 'muted' };
   }
 
-  // Fila delle buste (ordinate per uso, R12) e delle Pocket: anello di quanto è speso, "restano € X".
-  const envelopeChips: ChipItem[] = pickerEnvelopes.map((e) => {
-    const rest = remaining[e.id] ?? 0;
-    const p = put[e.id] ?? 0;
-    return {
-      id: e.id, initial: initialOf(e.shortName), title: e.shortName, color: colors.get(e.id),
-      sub: rest < 0 ? it.entry.chipOver(formatEuro(-rest)) : it.entry.chipLeft(formatEuro(rest)),
-      fill: p > 0 ? (p - rest) / p : rest < 0 ? 1 : 0, over: rest < 0,
-    };
+  // I vasi: buste ordinate per uso (R12), Pocket, obiettivi. Quello scelto conta già l'importo che scrivi.
+  const envelopeJars: JarItem[] = pickerEnvelopes.map((e) => {
+    const left = (remaining[e.id] ?? 0) + (e.id !== envelopeId ? 0 : type === 'refund' ? amount : -amount);
+    const full = put[e.id] ?? 0;
+    return { id: e.id, title: e.shortName, sub: formatEuroShort(left), fill: full > 0 ? left / full : 0, over: left < 0, color: colors.get(e.id) };
   });
-  const potChips: ChipItem[] = pots.map((p) => ({ id: p.id, initial: initialOf(p.name), title: p.name, sub: formatEuro(p.balance), fill: null }));
-  const goalChips: ChipItem[] = goalLines.map((g) => ({ id: g.id, initial: initialOf(g.name), title: g.name, sub: formatEuro(g.balance), fill: null }));
-  // Il colore della busta scelta tinge cursore, pillola dell'effetto e Salva; prestiti e Pocket restano viola.
-  const look = !isLoan && !toPot && envelope ? (colorVars(colors.get(envelope.id)) as CSSProperties) : undefined;
-  const [whole, decimals] = keypadDisplay(amountInput).split(',');
+  const jarOf = (line: PotLine, full: (after: Cents) => Cents, selected: string | null): JarItem => {
+    const after = balanceWithout(line) + (line.id === selected ? amount : 0);
+    return { id: line.id, title: line.name, sub: formatEuroShort(after), fill: after / Math.max(1, full(after)), over: after < 0 };
+  };
+  const richest = Math.max(1, ...pots.map((p) => p.balance + (p.id === potId ? amount : 0)));
+  const potJars = pots.map((p) => jarOf(p, () => richest / 0.85, potId));
+  const goalJars = goalLines.map((g) => jarOf(g, () => goals.find((x) => x.id === g.id)?.target ?? 0, goalId));
+  const shownAmount = `${type === 'refund' || isIncome ? '+' : ''}€\u00a0${keypadDisplay(amountInput)}`;
+  const amountSize = shownAmount.length > 9 ? 'entry__amount entry__amount--s' : shownAmount.length > 6 ? 'entry__amount entry__amount--m' : 'entry__amount';
 
   const saveLabel = editing
     ? it.entry.saveEdit
@@ -252,6 +268,25 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
           ? it.entry.saveRefund(amountText, (toPot ? pot?.name : envelope?.shortName) ?? '')
           : it.entry.saveExpense(amountText, envelope?.shortName ?? '');
 
+  const source = draft?.source ?? (params.get('fonte') === 'confronta' ? 'reconcile' : 'manual');
+
+  /** "Annulla e correggi": toglie il movimento e riapre il modulo com'era. */
+  function reopen(undo: () => Promise<void>): () => Promise<void> {
+    const before: Draft = { type, amountInput, envelopeId, refundTo, goalId, potId, personId, direction, note, date, impulse, card, source };
+    return async () => {
+      try {
+        await undo();
+      } catch (e) {
+        console.error(e);
+        announce(it.entry.undoError);
+        return;
+      }
+      // il modulo può essere già aperto per un altro movimento: allora si sostituisce
+      const open = window.location.hash.startsWith(`#${routes.entry}`);
+      navigate(routes.entry, { state: { draft: before }, replace: open });
+    };
+  }
+
   async function save() {
     if (!canSave) return;
     setSaving(true);
@@ -259,7 +294,11 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
     try {
       if (isLoan) {
         if (!personId) return;
-        await addLoanEntry(db, { personId, direction, amount, date, reason: note, card });
+        const tx = await addLoanEntry(db, { personId, direction, amount, date, reason: note, card });
+        announce(
+          direction === 'lent' ? it.entry.savedLoan(amountText, person?.name ?? '') : it.entry.savedDebt(amountText, person?.name ?? ''),
+          reopen(() => deleteLoanTransaction(db, tx.id)), it.entry.undoAndFix,
+        );
       } else {
         const t = type as 'expense' | 'refund' | 'income';
         const fields = {
@@ -271,13 +310,13 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
           await updateTransaction(db, editing.id, fields);
         } else {
           const tx = await addTransaction(db, {
-            ...fields, card, source: params.get('fonte') === 'confronta' ? 'reconcile' : 'manual',
+            ...fields, card, source,
             recurringId: null, personId: null, loanAllocations: null, billId: null,
           });
-          // Torna alla schermata di prima con "Salvati € 12,40 in Vita · Annulla".
+          // Torna alla schermata di prima con "Salvati € 12,40 in Vita · Annulla e correggi".
           announce(
             isIncome ? it.entry.savedIncome(amountText) : it.entry.saved(amountText, (toPot ? pot?.name : envelope?.shortName) ?? ''),
-            () => deleteTransaction(db, tx.id),
+            reopen(() => deleteTransaction(db, tx.id)), it.entry.undoAndFix,
           );
         }
       }
@@ -309,8 +348,7 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
 
   return (
     <form
-      className="entry"
-      style={look}
+      className="entry entry--new"
       aria-label={editing ? it.entry.titleEdit : it.entry.titleNew}
       onSubmit={(e) => { e.preventDefault(); void save(); }}
     >
@@ -320,68 +358,56 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
           isIncome ? (
             <span className="entry__type-static">{it.entry.income}</span>
           ) : (
-            <TypeMenu label={it.entry.typeLabel} options={typeOptions} value={type as 'expense' | 'refund' | 'loan'} onChange={setType} />
+            <SegmentedControl label={it.entry.typeLabel} options={typeOptions} value={type as 'expense' | 'refund' | 'loan'} onChange={setType} />
           )
-        }
-        right={
-          /* La data è un chip con la scritta: una data diversa da oggi si vede (diventa scuro). */
-          <label className={date === now ? 'date-chip' : 'date-chip is-changed'} aria-label={it.entry.dateLabel(dateLabel)}>
-            <IconCalendar size={18} />
-            {dateLabel}
-            <input type="date" value={date} onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
-          </label>
         }
       />
 
       <div className="entry__amount-block">
         {isIncome ? <p className="entry__hint">{it.entry.incomeHint}</p> : null}
-        <p className="entry__amount" aria-live="polite">
-          {type === 'refund' || isIncome ? <span className="sign">+</span> : null}<span className="cur">€</span>
-          <span className={amountInput === '' ? 'is-empty' : undefined}>{whole}{decimals !== undefined ? <span className="dec">,{decimals}</span> : null}</span>
-          <span className="caret" aria-hidden="true" />
-        </p>
-        {feedback ? <p className={`effect effect--${feedback.tone}`}>{feedback.text}</p> : null}
+        <p className={amountInput === '' ? `${amountSize} is-zero` : amountSize}>{shownAmount}</p>
+        <div className="entry__effects">
+          {feedback ? <p role="status" className={`effect effect--${feedback.tone}`}>{feedback.text}</p> : null}
+          {/* La data è un chip con la scritta: una data diversa da oggi si vede (diventa scuro). */}
+          <label className={date === now ? 'date-chip' : 'date-chip is-changed'} aria-label={it.entry.dateLabel(dateLabel)}>
+            <IconCalendar size={16} />
+            {dateLabel}
+            <input type="date" value={date} onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
+          </label>
+        </div>
       </div>
 
-      {/* Una sola struttura per Spesa, Rimborso e Prestito: titolo della sezione a sinistra,
-          scelta secondaria (busta/Pocket, chi presta) come interruttore piccolo a destra. */}
+      {/* Prestito e Rimborso: prima la scelta secondaria (chi presta, dove va), poi i vasi. */}
       {isLoan ? (
-        <div className="entry__section">
-          <div className="entry__head">
-            <h2 className="entry__label">{direction === 'lent' ? it.entry.toWhom : it.entry.fromWhom}</h2>
-            <MiniToggle
-              label={it.entry.loanDirection}
-              options={[{ value: 'lent', label: it.entry.loanLent }, { value: 'borrowed', label: it.entry.loanBorrowed }]}
-              value={direction}
-              onChange={setDirection}
-            />
-          </div>
-          <PersonChips people={people} loans={loans} value={personId} onChange={setPersonId} />
-        </div>
+        <>
+          <MiniToggle
+            label={it.entry.loanDirection}
+            options={[{ value: 'lent', label: it.entry.loanLent }, { value: 'borrowed', label: it.entry.loanBorrowed }]}
+            value={direction}
+            onChange={setDirection}
+          />
+          <PersonJars people={people} loans={loans} value={personId} change={direction === 'lent' ? amount : -amount} onChange={setPersonId} />
+        </>
       ) : !isIncome ? (
-        <div className="entry__section">
-          <div className="entry__head">
-            <h2 className="entry__label">{toGoal ? it.entry.whichGoal : toPot ? it.entry.whichPot : type === 'refund' ? it.entry.whereBack : it.entry.whichEnvelope}</h2>
-            {type === 'refund' && pots.length > 0 ? (
-              <MiniToggle
-                label={it.entry.refundTo}
-                options={[{ value: 'envelope', label: it.entry.refundToEnvelope }, { value: 'pot', label: it.entry.refundToPot }, ...(goals.length > 0 ? [{ value: 'goal' as const, label: it.entry.refundToGoal }] : [])]}
-                value={refundTo}
-                onChange={setRefundTo}
-              />
-            ) : null}
-          </div>
+        <>
+          {type === 'refund' && pots.length > 0 ? (
+            <MiniToggle
+              label={it.entry.refundTo}
+              options={[{ value: 'envelope', label: it.entry.refundToEnvelope }, { value: 'pot', label: it.entry.refundToPot }, ...(goals.length > 0 ? [{ value: 'goal' as const, label: it.entry.refundToGoal }] : [])]}
+              value={refundTo}
+              onChange={setRefundTo}
+            />
+          ) : null}
           {toGoal
-            ? <ChipRow label={it.entry.whichGoal} items={goalChips} value={goalId} onChange={setGoalId} />
+            ? <JarPicker key="goals" label={it.entry.whichGoal} items={goalJars} value={goalId} onChange={setGoalId} max={4} />
             : toPot
-            ? <ChipRow label={it.entry.potLabel} items={potChips} value={potId} onChange={setPotId} />
-            : <ChipRow label={it.entry.envelopeLabel} items={envelopeChips} value={envelopeId} onChange={setEnvelopeId} />}
-        </div>
+            ? <JarPicker key="pots" label={it.entry.whichPot} items={potJars} value={potId} onChange={setPotId} max={4} />
+            : <JarPicker key="envelopes" label={type === 'refund' ? it.entry.whereBack : it.entry.whichEnvelope} items={envelopeJars} value={envelopeId} onChange={setEnvelopeId} />}
+        </>
       ) : null}
 
       <div className="entry__section entry__note-row">
         <label htmlFor="entry-note" className="visually-hidden">{isLoan ? it.entry.reason : it.entry.note}</label>
-        <IconPencil size={18} className="entry__note-icon" />
         <input
           id="entry-note"
           className="text-input"
@@ -404,7 +430,6 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
             title={it.insights.impulseHint}
             onClick={() => setImpulse((v) => !v)}
           >
-            <SymbolIcon id="zap" size={16} />
             {it.insights.impulseToggle}
           </button>
         ) : null}

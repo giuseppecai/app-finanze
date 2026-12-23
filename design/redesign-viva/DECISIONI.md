@@ -26,7 +26,7 @@ Il posto di ognuna: Home, "Chiudi il mese" al posto della pillola dello stipendi
 ## Tappe
 - [x] 1 Base
 - [x] 2 Home (la pagina Pocket esiste già, con la grafica di prima: si ridisegna alla tappa 5)
-- [ ] 3 Nuovo
+- [x] 3 Nuovo
 - [ ] 4 Movimenti e Storico
 - [ ] 5 Spese fisse, Obiettivi, Pocket, Prestiti
 - [ ] 6 Imposta, Com'è andata, Inizia il mese

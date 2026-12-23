@@ -1,0 +1,65 @@
+/* Nuovo (＋) "Viva" · tappa 3 (design/redesign-viva, 02-nuovo) */
+.entry { gap: 14px; }
+.entry .topbar .icon-button { background: var(--surface); }
+.entry--new .topbar { display: flex; justify-content: space-between; margin: 0; }
+.entry--new .topbar__center { flex: none; }
+.entry .segmented { display: flex; min-height: 50px; padding: 3px; border-radius: 25px; }
+.entry .segmented__option { flex: none; min-height: 44px; padding: 0 13px; border-radius: 22px; }
+
+/* importo */
+.entry__amount-block { gap: 10px; padding: 8px 0 2px; }
+.entry__amount { font-family: var(--font-display); font-size: var(--fs-keypad); font-weight: 700; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.entry__amount--m { font-size: 60px; }
+.entry__amount--s { font-size: 46px; }
+.entry__amount.is-zero { color: var(--text-faint); }
+.entry:not(.entry--new) .entry__amount { font-size: 56px; }
+.entry__effects { margin: 0; gap: 8px; }
+.effect { min-height: 32px; padding: 6px 14px; border-radius: 16px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; }
+.effect--over { background: #FFD9C7; color: #8A2C06; }
+.date-chip { height: 32px; padding: 0 12px; gap: 6px; border-radius: 16px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; overflow: visible; box-shadow: none; }
+.date-chip.is-changed { background: var(--surface-toast); color: #fff; }
+.date-chip input { inset: -6px 0; height: calc(100% + 12px); } /* tocco da 44 px */
+.date-chip:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+/* scelta secondaria a tutta larghezza */
+.entry .mini-toggle { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 3px; border-radius: 25px; background: var(--accent-soft); }
+.entry .mini-toggle__option { min-height: 44px; padding: 0 4px; border-radius: 22px; color: var(--text); font-size: 14px; font-weight: 600; }
+
+/* vasi */
+.jar-row { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--cols) - 1) * 6px) / var(--cols)); gap: 6px; }
+.jar-row--scroll { margin: -4px calc(-1 * var(--gutter)); padding: 4px var(--gutter); grid-auto-columns: calc((100% - var(--cols) * 6px) / var(--cols)); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--gutter); }
+.jar-row--scroll::-webkit-scrollbar { display: none; }
+.jar-row .jar { gap: 6px; }
+.jar-row .jar__glass { height: 84px; border-radius: 18px; }
+.jar-row .jar__left { top: 7px; padding: 3px 5px; font-family: var(--font-text); font-size: 12px; }
+.jar-row .jar__name { max-width: calc(100% + 5px); font-size: 12px; letter-spacing: -.02em; }
+.jar--add .jar__glass { display: grid; place-items: center; border: 1.5px dashed var(--accent); background: transparent; color: var(--accent-text); }
+
+/* nota, d'impulso */
+.entry .entry__note-row .text-input { height: 48px; min-height: 48px; padding: 0 16px; border-color: #CDBFEF; border-radius: 24px; }
+.entry .entry__note-row .text-input:focus { border-color: var(--accent-vivo); }
+.impulse-toggle { min-height: 48px; padding: 0 14px; border-radius: 24px; background: var(--surface); box-shadow: none; color: var(--text); font-size: 14px; font-weight: 600; }
+.impulse-toggle[aria-pressed='true'] { background: var(--surface-toast); box-shadow: none; color: #fff; }
+
+/* tastierino */
+.keypad { gap: 2px; flex-grow: 0; }
+.keypad__key { min-height: 54px; border-radius: 27px; background: transparent; font-family: var(--font-display); font-size: 28px; font-weight: 500; }
+.keypad__key:active, .keypad__key--fn:active { background: rgba(255, 255, 255, .7) !important; }
+.keypad__key--comma { font-size: 30px; }
+.entry--new .primary-button { min-height: 58px; border-radius: 29px; }
+
+/* La barra di stato e il bordo in basso dell'iPhone tolgono spazio: Salva resta nello schermo */
+@media (max-height: 880px) {
+  .entry--new { gap: 11px; }
+  .entry--new .entry__amount-block { padding: 2px 0 0; }
+  .entry--new .keypad__key { min-height: 50px; }
+  .entry--new .primary-button { min-height: 54px; }
+}
+@media (max-height: 760px) {
+  .entry--new { gap: 8px; }
+  .entry--new .entry__amount-block { gap: 6px; padding: 0; }
+  .entry--new .entry__amount { font-size: 52px; }
+  .entry--new .entry__amount--s { font-size: 42px; }
+  .entry--new .jar__glass { height: 60px; border-radius: 16px; }
+  .entry--new .keypad__key { min-height: 44px; font-size: 24px; }
+}
