@@ -73,6 +73,11 @@ Tre sezioni con titolo grande e una riga di spiegazione, ognuna con un aspetto d
 
 ## 3 · Movimenti (`Movimenti.dc.html`)
 
+**Grafica Viva, vale questa.** "Hai speso € 448,50. *Soprattutto in Vita.*" (con una busta scelta: quanto resta o di quanto sei oltre). La pillola in alto dice il giorno del mese e, toccata, cambia mese. Sotto: Cerca (tutti i mesi, R19), calendario aperto sulla settimana in corso con "Tutto il mese" (i mesi passati si aprono interi), barra divisa e un pulsante per busta con lo speso, una card per giorno. Giorno e busta filtrano insieme totale ed elenco; il filtro resta tornando da un movimento. Le spese sono senza segno, le entrate con il +; la carta si scrive solo se è Extra. Al giorno, D'impulso e Automatici stanno solo nello Storico.
+
+Versione di prima:
+
+
 - Intestazione: "Movimenti", riepilogo "Speso € 448,50 · 16 spese", selettore periodo ("27 ott – 26 nov", apre l'elenco dei periodi).
 - **Filtri** a pillola, scorrevoli: Tutte, poi le buste (nome breve). Con una busta selezionata compare una riga "‹Busta›: speso € X di € Y · resta € Z". Il filtro arriva anche dalla Home (`/movimenti?busta=id`).
 - Lista **raggruppata per giorno** (Oggi, Ieri, "Lunedì 16 novembre"), con il totale del giorno. Riga: iniziale della busta in un quadratino, nome/nota, "‹Busta completa› · ‹Carta›" (+ "· auto" per gli abbonamenti), importo ("− € 24,00"; entrate "+ € 1,12" in colore accento). Prestiti e restituzioni compaiono con l'iniziale della persona e "Prestito · ‹Persona›".
@@ -81,6 +86,11 @@ Tre sezioni con titolo grande e una riga di spiegazione, ognuna con un aspetto d
 Movimenti di esempio (periodo Novembre): 19 Pranzo con colleghi (Vita, 22) · 19 Conad (Spesa, 24) · 18 Aperitivo (Vita, 24) · 17 Interessi conto risparmio (entrata +1,12) · 16 Cinema (Vita, 18) · 15 Prime (Rate, 5, auto) · 15 Treno Roma – Capaccio (Trasporti, 46) · 14 Zalando (Shopping, 45) · 12 Cena fuori (Vita, 42) · 12 Disney+ (Rate, 6, auto) · 10 Lampadine e prese (Casa, 38) · 8 Carrefour (Spesa, 34) · 6 Detersivi e casa (Casa, 25) · 5 Caffè della settimana (Vita, 25) · 5 Spotify (Rate, 8,50, auto) · 3 ATAC (Trasporti, 16) · 1 Rata iPhone (Rate, 70, auto).
 
 ## 4 · Storico (`Storico.dc.html`)
+
+**Grafica Viva, vale questa.** La frase in alto risponde: "Vai piano, e va bene." (sotto il ritmo della stima), "Stai correndo un po'." (sopra il ritmo), "Hai passato la stima.", oppure "A ottobre € 604." per un mese chiuso; sotto, quanto manca o avanza rispetto alla stima. Poi: 6 mesi in colonna (arancioni quelli sopra la stima); "Speso a novembre" con la curva da trascinare contro il ritmo; sei numeri (al giorno, media degli altri mesi chiusi, d'impulso, automatici, giorno più caro, risparmiato); "Dove sono andati" (tocca una busta per i suoi movimenti); "Quando spendi" (tocca un giorno); "Tutto lo stipendio"; "Quanto metti da parte" negli ultimi mesi; proposito; Alza / Tieni. Per un mese chiuso senza movimenti mancano la curva e i numeri presi dai movimenti.
+
+Versione di prima:
+
 
 - Sottotitolo "Ultimi 6 mesi · ogni mese va dal 27 al 26".
 - **Grafico a barre** dei 6 periodi più recenti (spesa totale), linea tratteggiata = somma dei tetti. Barre sopra il budget in arancione chiaro (selezionata: arancione pieno), altre viola chiaro `--accent-3` (selezionata: accento), periodo in corso tratteggiato. Le barre sono pulsanti: tocco → seleziona il periodo. Legenda sotto: "– – Budget € 700", "■ Sopra il budget".

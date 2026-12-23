@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarWeeks, heatLevel, monthStats, spentByDay, spentSplit } from '../monthView';
+import { calendarWeeks, heatLevel, monthStats, spentByDay, spentSplit, dearestDay, monthMood, weekWith } from '../monthView';
 import type { Transaction } from '../types';
 
 const tx = (p: Partial<Transaction>): Transaction => ({
@@ -48,5 +48,41 @@ describe('Movimenti · calendario e riquadri', () => {
   it('speso per busta, rimborsi tolti', () => {
     const txs = [tx({ amount: 3000 }), tx({ type: 'refund', amount: 500 }), tx({ envelopeId: 's', amount: 100 })];
     expect(spentSplit(['v', 's', 'x'], txs)).toEqual([{ id: 'v', spent: 2500 }, { id: 's', spent: 100 }, { id: 'x', spent: 0 }]);
+  });
+});
+
+describe('Movimenti: la settimana aperta', () => {
+  const weeks = calendarWeeks('2026-10-27', '2026-11-26', new Map(), '2026-11-19');
+  const days = (w: ReturnType<typeof weekWith>) => w.map((c) => (c.kind === 'day' ? c.day : null));
+  it('19 novembre → da lunedì 16 a domenica 22', () => {
+    expect(days(weekWith(weeks, '2026-11-19'))).toEqual([16, 17, 18, 19, 20, 21, 22]);
+  });
+  it('una data fuori dal mese → l’ultima settimana', () => {
+    expect(days(weekWith(weeks, '2027-01-01')).slice(0, 4)).toEqual([23, 24, 25, 26]);
+  });
+});
+
+describe('Storico: giorno più caro', () => {
+  it('somma le spese del giorno, toglie i rimborsi, ricorda la spesa più grande', () => {
+    const txs = [
+      tx({ date: '2026-11-01', amount: 7000, note: 'Rata iPhone' }),
+      tx({ date: '2026-11-15', amount: 4600, note: 'Treno' }), tx({ date: '2026-11-15', amount: 3000 }), tx({ date: '2026-11-15', type: 'refund', amount: 1000 }),
+      tx({ date: '2026-11-02', amount: 50000, envelopeId: null }),
+    ];
+    expect(dearestDay(txs)).toMatchObject({ date: '2026-11-01', spent: 7000, top: { note: 'Rata iPhone' } });
+  });
+  it('a parità vince il più recente; senza spese null', () => {
+    expect(dearestDay([tx({ date: '2026-11-01', amount: 100 }), tx({ date: '2026-11-03', amount: 100 })])?.date).toBe('2026-11-03');
+    expect(dearestDay([tx({ type: 'refund', amount: 100 })])).toBeNull();
+  });
+});
+
+describe('Storico: la frase in cima', () => {
+  const m = (spent: number, inProgress = true) => ({ inProgress, spent, estimate: 70000 });
+  it('sotto il ritmo, sopra il ritmo, oltre la stima, mese chiuso', () => {
+    expect(monthMood(m(44850), -9343)).toBe('under');
+    expect(monthMood(m(60000), 5000)).toBe('fast');
+    expect(monthMood(m(70100), 5000)).toBe('over');
+    expect(monthMood(m(80000, false), 0)).toBe('closed');
   });
 });

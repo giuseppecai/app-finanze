@@ -41,11 +41,6 @@
 .forecast { padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
 .forecast__head { padding: 0 4px; display: flex; flex-direction: column; gap: 6px; }
 .forecast__text { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
-.forecast__chart { position: relative; padding-top: 36px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
-.forecast__chart svg { display: block; width: 100%; overflow: visible; }
-.forecast__chart input { position: absolute; inset: 30px 0 0; width: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.forecast__chart:has(input:focus-visible) { outline: 3px solid #fff; outline-offset: 4px; border-radius: 12px; }
-.forecast__tip { position: absolute; top: 0; padding: 6px 12px; border-radius: 99px; background: #fff; color: #2A0F4F; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .forecast__past, .forecast__future { fill: none; stroke: #fff; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .forecast__future { stroke: #C9F26B; stroke-dasharray: 1 7; }
 .forecast__dot { fill: #6A1F8E; }

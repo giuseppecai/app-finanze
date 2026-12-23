@@ -73,8 +73,6 @@
 .toast { width: calc(100% - 2 * var(--gutter)); min-height: 56px; padding: 6px 8px 6px 18px; gap: 10px; border-radius: 28px; font-size: 14px; line-height: 1.4; }
 .toast__action { min-height: var(--touch); padding: 0 12px; color: #fff; font-size: 14px; }
 
-/* ── Finché Movimenti non passa alla nuova grafica: niente fascia piatta sul fondo sfumato ── */
-.day-group__head { position: static; background: none; }
 .effect:not(.effect--over) { background: var(--surface); }
 button.text-link { border: none; background: none; padding: 0 4px; color: var(--accent-text); }
 .pocket-card button.text-link { padding: 0 12px; background: var(--accent-soft); }

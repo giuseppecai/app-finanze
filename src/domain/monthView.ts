@@ -77,3 +77,35 @@ export function spentSplit(envelopeIds: readonly string[], txs: readonly Transac
     return { id, spent: Math.max(0, s) };
   });
 }
+
+/** Movimenti si apre su una settimana sola: quella con `date`, o l'ultima del mese se la data è fuori. */
+export function weekWith(weeks: readonly CalendarCell[][], date: ISODate): CalendarCell[] {
+  return weeks.find((w) => w.some((c) => c.kind === 'day' && c.date === date)) ?? weeks[weeks.length - 1] ?? [];
+}
+
+/** Giorno più caro del mese (spese − rimborsi delle buste) e la sua spesa più grande; null se non c'è speso. */
+export function dearestDay(txs: readonly Transaction[]): { date: ISODate; spent: Cents; top: Transaction } | null {
+  const days = new Map<ISODate, { spent: Cents; top: Transaction | null }>();
+  for (const t of txs) {
+    if (t.envelopeId === null || (t.type !== 'expense' && t.type !== 'refund')) continue;
+    const d = days.get(t.date) ?? { spent: 0, top: null };
+    d.spent += t.type === 'expense' ? t.amount : -t.amount;
+    if (t.type === 'expense' && (!d.top || t.amount > d.top.amount)) d.top = t;
+    days.set(t.date, d);
+  }
+  let best: { date: ISODate; spent: Cents; top: Transaction } | null = null;
+  for (const [date, d] of days) {
+    if (!d.top || d.spent <= 0) continue;
+    if (!best || d.spent > best.spent || (d.spent === best.spent && date > best.date)) best = { date, spent: d.spent, top: d.top };
+  }
+  return best;
+}
+
+export type MonthMood = 'under' | 'fast' | 'over' | 'closed';
+
+/** La frase in cima allo Storico: mese chiuso, oltre la stima, sopra il ritmo, o dentro. */
+export function monthMood(m: { inProgress: boolean; spent: Cents; estimate: Cents }, gap: Cents): MonthMood {
+  if (!m.inProgress) return 'closed';
+  if (m.spent > m.estimate) return 'over';
+  return gap > 0 ? 'fast' : 'under';
+}

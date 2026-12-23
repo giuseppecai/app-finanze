@@ -4,29 +4,25 @@ import { CapSuggestionCard } from '../../components/CapSuggestionCard';
 import { db } from '../../db/database';
 import { keepCap } from '../../db/repositories';
 import { capKeptHides, impulseSummary, monthSavings, recentClosedIds } from '../../domain/insights';
-import { IntentionCard, WhenCard, WholeMonth } from './MonthInsights';
-import { MonthStrip, PaceChart, StatGrid, WhereBullets } from './HistoryViola';
+import { IntentionCard, SavingsTrend, WhenCard, WholeMonth } from './MonthInsights';
+import { KpiGrid, MonthColumns, SpentCard, WhereCard, type Kpi } from './HistoryCards';
+import { monthName } from './monthNames';
 import { useCurrentPeriod, useEnvelopeColors, useEnvelopes, usePeriods, usePeriodTransactions, useSettings } from '../../app/data';
 import { routes } from '../../app/routes';
-import { IconCalendar } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { today } from '../../domain/clock';
-import { diffDays, formatShortRange } from '../../domain/dates';
+import { diffDays, formatShortDate, formatShortRange } from '../../domain/dates';
 import { estimateRows } from '../../domain/estimates';
 import type { EnvelopeBalance } from '../../domain/envelopes';
 import { formatEuro } from '../../domain/money';
+import { dearestDay, monthMood, monthStats } from '../../domain/monthView';
 import { calendarPeriodById } from '../../domain/periods';
-import { capSuggestion, cumulativeSpending, monthPace, recentHistory, roundToEuro, type HistoryPeriod } from '../../domain/stats';
-import type { Envelope, Period, Settings } from '../../domain/types';
-import { it } from '../../i18n/it';
-
-const monthName = (id: string) => it.months.long[Number(id.slice(5, 7)) - 1] ?? id;
-
-type Txs = Parameters<typeof cumulativeSpending>[0];
+import { capSuggestion, cumulativeSpending, estimatePace, monthPace, recentHistory, roundToEuro } from '../../domain/stats';
+import { inMonth, it } from '../../i18n/it';
 
 /**
- * Storico (redesign Viola): il racconto del mese. Striscia dei mesi, card "Speso a novembre" con il
- * ritmo della stima, riquadri 2 × 2, "Dove sono andati", tutto lo stipendio, consiglio sul tetto.
+ * Storico: il racconto del mese. I mesi in colonna, "Speso a novembre" contro il ritmo della stima, i
+ * numeri chiave, dove e quando sono andati, lo stipendio intero; in fondo risparmio, proposito e tetti.
  */
 export function HistoryPage() {
   const periods = usePeriods();
@@ -49,19 +45,6 @@ export function HistoryPage() {
   if (!periods || !envelopes || !settings || current === undefined || !txs || !selTxs || !prevTxs) return null;
 
   const now = today();
-  let header = <PageHeader title={it.history.title} />;
-  if (current) {
-    const days = diffDays(current.calendarStart, current.calendarEnd) + 1;
-    const day = Math.min(days, diffDays(current.calendarStart, now) + 1);
-    header = (
-      <PageHeader
-        title={it.history.title}
-        chip={{ icon: <IconCalendar />, text: it.history.dayOf(day, days) }}
-        muted={formatShortRange(current.calendarStart, current.calendarEnd)}
-      />
-    );
-  }
-
   const order = envelopes.map((e) => e.id);
   // R29: il mese in corso si legge contro la stima (non contano riporti, assegnati e coperti dei mesi vecchi)
   const currentData = current ? {
@@ -72,14 +55,14 @@ export function HistoryPage() {
   if (history.length === 0) {
     return (
       <>
-        {header}
+        <PageHeader title={it.history.title} />
         <p className="placeholder">{it.history.empty}</p>
       </>
     );
   }
 
   const sel = history.find((h) => h.periodId === selId) ?? history[history.length - 1]!;
-  const selPeriod = periods.find((p) => p.id === sel.periodId)!;
+  const period = periods.find((p) => p.id === sel.periodId)!;
   const envById = new Map(envelopes.map((e) => [e.id, e]));
   const lastClosed = recentClosedIds(periods, 3);
   const suggestions = envelopes
@@ -88,108 +71,80 @@ export function HistoryPage() {
     .filter((x) => x.s !== null && x.envelope.cap < x.s.suggestedCap && (keptNow.includes(x.envelope.id) || !capKeptHides(settings.capKept, x.envelope.id, lastClosed[0] ?? null)));
   const trend = history.map((h) => periods.find((p) => p.id === h.periodId)!).filter(Boolean);
 
-  return (
-    <>
-      {header}
-
-      {history.length > 1 ? <MonthStrip history={history} selected={sel.periodId} onSelect={setSelected} /> : null}
-
-      <PaceCard sel={sel} period={selPeriod} txs={selTxs} prevId={prevId} prevStored={periods.find((p) => p.id === prevId) ?? null} startDay={settings.periodStartDay} prevTxs={prevTxs} history={history} now={now} envById={envById} items={settings.monthlyItems} />
-
-      <section className="sec" aria-labelledby="where-title">
-        <div className="sec-head">
-          <h2 id="where-title">{it.history.whereTitle}</h2>
-          <span className="sec-tag">{formatEuro(sel.spent)}</span>
-        </div>
-        <WhereBullets sel={sel} envById={envById} colors={colors} />
-      </section>
-
-      <WholeMonth period={selPeriod} trend={trend} items={settings.monthlyItems} />
-
-      <WhenCard txs={selTxs} />
-
-      <IntentionCard period={selPeriod} />
-
-      {suggestions.map(({ envelope, s }) =>
-        s ? (
-          <CapSuggestionCard
-            key={envelope.id}
-            envelope={envelope}
-            suggestion={s}
-            periodIds={lastClosed}
-            // Un solo modo per cambiare un tetto: il pannello di Imposta, con il tetto suggerito già scritto
-            raise={
-              <Link to={`${routes.settings}?busta=${encodeURIComponent(envelope.id)}&tetto=${s.suggestedCap}`} className="insight__action insight__action--primary">
-                {it.history.raiseCap(formatEuro(s.suggestedCap))}
-              </Link>
-            }
-            onKeep={() => {
-              setKeptNow((k) => [...k, envelope.id]);
-              if (lastClosed[0]) void keepCap(db, envelope.id, lastClosed[0]);
-            }}
-          />
-        ) : null,
-      )}
-    </>
-  );
-}
-
-type PaceProps = {
-  sel: HistoryPeriod;
-  period: Period;
-  txs: Txs;
-  prevId: string | null;
-  prevStored: Period | null;
-  startDay: number;
-  prevTxs: Txs;
-  history: HistoryPeriod[];
-  now: string;
-  envById: Map<string, Envelope>;
-  items: Settings['monthlyItems'];
-};
-
-/** Card viola "Speso a novembre": totale contro la stima, curva lime con il ritmo; sotto, i riquadri 2 × 2. */
-function PaceCard({ sel, period, txs, prevId, prevStored, startDay, prevTxs, history, now, envById, items }: PaceProps) {
   const days = diffDays(period.calendarStart, period.calendarEnd) + 1;
-  const day = sel.inProgress ? Math.min(days, diffDays(period.calendarStart, now) + 1) : days;
-  const curve = cumulativeSpending(txs, period.calendarStart, days).slice(0, day);
-  // Il mese prima com'è stato davvero (può essere finito prima: stipendio in anticipo, R2).
-  const prevPeriod = prevId ? (prevStored ?? calendarPeriodById(prevId, startDay)) : null;
-  const prevDays = prevPeriod ? diffDays(prevPeriod.calendarStart, prevPeriod.calendarEnd) + 1 : 0;
-  const prevCurve = prevPeriod && prevTxs.some((t) => t.envelopeId !== null) ? cumulativeSpending(prevTxs, prevPeriod.calendarStart, prevDays) : null;
-  const closed = history.filter((h) => !h.inProgress);
-  const pace = monthPace({ spent: sel.spent, day, days, previous: prevCurve, closedSpent: closed.map((h) => h.spent) });
-  const prevName = prevId ? monthName(prevId) : '';
-  const prevPerDay = prevCurve && prevCurve.length > 0 ? Math.round(prevCurve[prevCurve.length - 1]! / prevCurve.length) : null;
-  const [whole, cents] = formatEuro(sel.spent, { decimals: 'always' }).split(',');
-  const impulse = impulseSummary(txs as Parameters<typeof impulseSummary>[0], sel.spent);
-  const topName = impulse?.top ? envById.get(impulse.top.envelopeId)?.shortName ?? null : null;
-  const saved = period.salary > 0 ? monthSavings(period, items) : null;
+  const day = sel.inProgress ? Math.max(1, Math.min(days, diffDays(period.calendarStart, now) + 1)) : days;
+  // Un mese chiuso può non avere i movimenti: allora niente curva né numeri presi dai movimenti.
+  const hasTxs = selTxs.some((t) => t.envelopeId !== null);
+  const curve = hasTxs || sel.inProgress ? cumulativeSpending(selTxs, period.calendarStart, days).slice(0, day) : null;
+  const mood = monthMood({ inProgress: sel.inProgress, spent: sel.spent, estimate: sel.capsTotal }, estimatePace(sel.spent, sel.capsTotal, day, days).gap);
+  const title = {
+    under: it.history.moodUnder, fast: it.history.moodFast, over: it.history.moodOver,
+    closed: it.history.moodClosed(monthName(sel.periodId), formatEuro(sel.spent)),
+  }[mood];
+  const left = sel.capsTotal - sel.spent;
+  const accent = left === 0 ? it.history.onEstimate : left > 0 ? it.history.underEstimate(formatEuro(left)) : it.history.overEstimate(formatEuro(-left));
+  const savings = period.salary > 0 ? monthSavings(period, settings.monthlyItems) : null;
+  const savedRate = savings && savings.rate !== null ? `${savings.rate}%` : null;
 
   return (
     <>
-      <section className="hero pace-card" aria-label={it.history.spentIn(monthName(sel.periodId))}>
-        <p className="hero-label pace-card__label">
-          <span>{it.history.spentIn(monthName(sel.periodId))}</span>
-          <span>{it.history.budgetLabel(formatEuro(sel.capsTotal))}</span>
-        </p>
-        <p className="hero-amount pace-card__amount">
-          <span>{whole}<span className="cents">,{cents}</span></span>
-          <span className="hero-amount__of">{it.history.of(formatEuro(sel.capsTotal))}</span>
-        </p>
-        <PaceChart curve={curve} days={days} estimate={sel.capsTotal} start={period.calendarStart} inProgress={sel.inProgress} />
-      </section>
+      <PageHeader title={title} accent={accent} muted={it.history.lastMonths(history.length)} chip={{ text: formatShortRange(period.calendarStart, period.calendarEnd) }} />
 
-      <StatGrid
-        tiles={[
-          { k: it.history.perDay, icon: 'calendar', v: formatEuro(pace.perDay, { decimals: 'always' }), n: it.history.prevPerDay(it.history.sameDay(prevName), prevPerDay === null ? '—' : formatEuro(prevPerDay, { decimals: 'always' })) },
-          { k: it.history.average6, icon: 'chart', v: pace.average === null ? '—' : formatEuro(roundToEuro(pace.average)), n: closed.length > 0 ? it.history.overMonths(closed.filter((h) => h.overBudget).length, closed.length) : '—' },
-          { k: it.insights.impulseTitle, icon: 'zap', v: formatEuro(impulse?.total ?? 0), n: impulse ? it.history.impulseNote(impulse.share, topName && impulse.top ? `${topName}, ${formatEuro(impulse.top.amount)}` : null) : '—' },
-          ...(saved ? [{ k: it.insights.savedLabel, icon: 'piggy-bank' as const, v: saved.rate === null ? '—' : `${saved.rate}%`, n: it.history.savedOf(formatEuro(roundToEuro(saved.saved))), good: true }] : []),
-        ]}
-      />
+      <div className="stack">
+        {history.length > 1 ? <MonthColumns history={history} selected={sel.periodId} onSelect={setSelected} /> : null}
+        <SpentCard key={sel.periodId} sel={sel} mood={mood} curve={curve} days={days} start={period.calendarStart} savedRate={savedRate} />
+        <KpiGrid tiles={kpis()} />
+        <WhereCard sel={sel} envById={envById} colors={colors} />
+        <WhenCard key={`when-${sel.periodId}`} txs={selTxs} />
+        <WholeMonth period={period} previous={periods.find((p) => p.id === prevId) ?? null} items={settings.monthlyItems} />
+        <SavingsTrend periods={trend} selected={sel.periodId} items={settings.monthlyItems} />
+        <IntentionCard period={period} />
+
+        {suggestions.map(({ envelope, s }) =>
+          s ? (
+            <CapSuggestionCard
+              key={envelope.id}
+              envelope={envelope}
+              suggestion={s}
+              periodIds={lastClosed}
+              // Un solo modo per cambiare un tetto: il pannello di Imposta, con il tetto suggerito già scritto
+              raise={
+                <Link to={`${routes.settings}?busta=${encodeURIComponent(envelope.id)}&tetto=${s.suggestedCap}`} className="insight__action insight__action--primary">
+                  {it.history.raiseCap(formatEuro(s.suggestedCap))}
+                </Link>
+              }
+              onKeep={() => {
+                setKeptNow((k) => [...k, envelope.id]);
+                if (lastClosed[0]) void keepCap(db, envelope.id, lastClosed[0]);
+              }}
+            />
+          ) : null,
+        )}
+      </div>
     </>
   );
+
+  /** I sei numeri del mese scelto. */
+  function kpis(): Kpi[] {
+    // Il mese prima com'è stato davvero (può essere finito prima: stipendio in anticipo, R2).
+    const prev = prevId ? periods!.find((p) => p.id === prevId) ?? calendarPeriodById(prevId, settings!.periodStartDay) : null;
+    const prevDays = prev ? diffDays(prev.calendarStart, prev.calendarEnd) + 1 : 0;
+    const prevSpent = prev && prevTxs!.some((t) => t.envelopeId !== null) ? cumulativeSpending(prevTxs!, prev.calendarStart, prevDays)[prevDays - 1]! : null;
+    const others = history.filter((h) => !h.inProgress && h.periodId !== sel.periodId);
+    const pace = monthPace({ spent: sel.spent, day, days, previous: null, closedSpent: others.map((h) => h.spent) });
+    const impulse = impulseSummary(selTxs!, sel.spent);
+    const auto = monthStats(selTxs!, period.calendarStart, period.calendarEnd, now).auto;
+    const dear = dearestDay(selTxs!);
+    const shortName = (id: string | null | undefined) => (id ? envById.get(id)?.shortName ?? null : null);
+    return [
+      { k: it.history.perDay, v: formatEuro(pace.perDay), n: prevSpent === null ? it.history.inDays(day) : it.history.prevPerDay(inMonth(monthName(prevId!)), formatEuro(Math.round(prevSpent / prevDays))) },
+      { k: it.history.average, v: pace.average === null ? '—' : formatEuro(roundToEuro(pace.average)), n: others.length > 0 ? it.history.overMonths(others.filter((h) => h.overBudget).length, others.length) : it.history.noOthers },
+      ...(hasTxs ? [
+        { k: it.history.impulse, v: formatEuro(impulse?.total ?? 0), n: impulse ? it.history.impulseNote(impulse.share, shortName(impulse.top?.envelopeId)) : it.history.none, tone: 'impulse' as const },
+        { k: it.history.auto, v: formatEuro(auto.total), n: it.history.autoNote(auto.count) },
+      ] : []),
+      ...(dear ? [{ k: it.history.dearest, v: formatEuro(dear.spent), n: it.history.dearestNote(formatShortDate(dear.date), dear.top.note || shortName(dear.top.envelopeId) || '') }] : []),
+      ...(savings ? [{ k: it.history.saved, v: formatEuro(savings.saved), n: it.history.savedNote(savedRate ?? '—'), ...(savings.saved > 0 ? { tone: 'good' as const } : {}) }] : []),
+    ];
+  }
 }
-
-

@@ -22,6 +22,7 @@ import './styles/viva.css';
 import './styles/jars.css';
 import './styles/home.css';
 import './styles/entry.css';
+import './styles/insights.css';
 
 // iOS Safari attiva :active (riscontro al tocco) solo se c'è un listener touchstart.
 document.addEventListener('touchstart', () => {}, { passive: true });
