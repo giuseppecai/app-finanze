@@ -1,6 +1,4 @@
 /* Bollette */
-.avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-weight: 650; }
-.group-label { margin: 22px 4px 8px; font-size: 13px; font-weight: 600; color: var(--text-muted); letter-spacing: .01em; }
 
 .fund { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .fund .bar { height: var(--bar-h-sm); margin-top: 0; }
@@ -38,7 +36,6 @@
 /* Spese fisse: tre numeri in alto e "Correggi" per il saldo della Pocket (R30) */
 
 /* R32 · Spese fisse per tipo: tre tinte (blu = inevitabili, ambra = rate, lilla = abbonamenti) */
-.dot { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 3px; }
 
 /* La Pocket in una card chiara (al posto del riquadro scuro) */
 

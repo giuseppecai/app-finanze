@@ -1,8 +1,6 @@
 /* Storico e Imposta */
 /* ── Imposta (vedi settings.css) ─────────────────────────── */
 
-.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-
 /* Promemoria backup in Home */
 .backup-reminder {
   margin-bottom: 12px;

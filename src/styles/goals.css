@@ -1,8 +1,6 @@
 /* R27 · Obiettivi: verde "verso il traguardo" (la barra si RIEMPIE), diverso dalle buste (viola, si svuotano)
    e dalle Pocket (lilla, solo saldo). */
 .tile--goal { background: var(--money-in-soft); color: var(--money-in); }
-
-.goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 /* le righe degli obiettivi in un'unica card (come le buste); la riga per aggiungerne uno resta fuori */
 .goal-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
 
@@ -25,4 +23,3 @@
 
 /* R34: domanda dopo l'aggiornamento e nota sotto le cifre di Inizia il mese */
 .goals-split { margin-top: 22px; }
-.flow .goals-split { margin-top: 0; }

@@ -1,7 +1,5 @@
 /* Prestiti, scelta persona, toast */
 
-.chevron { flex-shrink: 0; color: var(--text-muted); transition: transform 150ms; }
-
 /* ── Scelta persona (inserimento in modalità Prestito) ────── */
 
 .person-picker { display: flex; flex-direction: column; gap: 8px; }

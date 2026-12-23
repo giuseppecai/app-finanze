@@ -590,17 +590,6 @@ export async function removeAccount(db: FinanzeDB, id: string): Promise<void> {
   });
 }
 
-/** Sposta una voce fissa su o giù nell'elenco. */
-export async function moveMonthlyItem(db: FinanzeDB, id: string, delta: -1 | 1): Promise<void> {
-  const settings = await getSettings(db);
-  const list = [...settings.monthlyItems];
-  const i = list.findIndex((x) => x.id === id);
-  const j = i + delta;
-  if (i < 0 || j < 0 || j >= list.length) return;
-  [list[i], list[j]] = [list[j]!, list[i]!];
-  await db.settings.update('settings', { monthlyItems: list });
-}
-
 // ── Abbonamenti ──────────────────────────────────────────────────────────────
 
 /** Crea o aggiorna un abbonamento. L'importo nuovo vale dai prossimi addebiti. */
@@ -1056,11 +1045,6 @@ export async function removePot(db: FinanzeDB, id: string, to: FundsDestination 
   });
 }
 
-export async function setCardReserve(db: FinanzeDB, cardReserve: Cents | null): Promise<void> {
-  if (cardReserve !== null && !Number.isInteger(cardReserve)) throw new Error('Riserva non valida');
-  await db.settings.update('settings', { cardReserve });
-}
-
 // ── M10 · Capire dove vanno i soldi ───────────────────────────────────────────
 
 /** R23 · "Sì, li uso tutti": il prossimo controllo degli abbonamenti tra 6 mesi. */
@@ -1074,10 +1058,4 @@ export async function keepCap(db: FinanzeDB, envelopeId: string, latestClosedId:
     const settings = await getSettings(db);
     await db.settings.update('settings', { capKept: { ...(settings.capKept ?? {}), [envelopeId]: latestClosedId } });
   });
-}
-
-/** R24 · Cambia il proposito del mese aperto (vuoto = toglierlo). */
-export async function setIntention(db: FinanzeDB, periodId: string, text: string): Promise<void> {
-  const intention = cleanIntention(text);
-  await db.periods.update(periodId, { intention: intention ?? undefined });
 }

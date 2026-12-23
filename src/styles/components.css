@@ -149,7 +149,6 @@
 /* Impegnate: un riquadro compatto, barre grigie sottili, riga di contesto */
 .committed { list-style: none; margin: 0; padding: 2px 16px; border-radius: var(--r-card); background: var(--surface); }
 .committed > li + li { border-top: 1px solid var(--line-soft); }
-.chev { flex: none; color: #9C9A93; }
 
 /* Messi da parte: area lilla */
 .save { padding: 16px 16px 4px; border-radius: var(--r-card); background: var(--save-soft); }
@@ -217,23 +216,14 @@
   line-height: 1.05;
   white-space: nowrap;
 }
-.entry__amount .cur { margin-right: 6px; color: var(--text-muted); font-weight: 520; }
 /* niente digitato: lo 0 è un segnaposto grigio, come su Revolut */
 
 .entry__feedback { font-size: 13px; max-width: 320px; }
 .entry__feedback--muted { color: var(--text-muted); }
-.entry__feedback--over { color: var(--danger); font-weight: 500; }
-.entry__feedback--accent { color: var(--accent); font-weight: 500; }
 
 .entry__section { display: flex; flex-direction: column; gap: 6px; }
 .entry__label { margin: 0 2px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .entry__error { font-size: 13px; color: var(--text); background: var(--surface-sunk); border-radius: var(--radius-row); padding: 10px 12px; }
-
-.envelope-picker {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
 
 .envelope-picker__option {
   min-height: 60px;
@@ -294,7 +284,6 @@
 .keypad__key:active { background: var(--surface-press); }
 
 /* Inserimento (redesign): importo con cursore, chip della data e pillola dell'effetto */
-@keyframes caret-blink { 50% { opacity: 0; } }
 .entry__effects { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; }
 .date-chip {
   position: relative;
@@ -362,8 +351,7 @@
 .pay-chip svg { width: 15px; height: 15px; flex: none; }
 .period-chip { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px 0 11px; border-radius: var(--r-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .period-chip svg { width: 14px; height: 14px; }
-.period-chip::after { content: ""; position: absolute; inset: -8px -2px; }
-.period-chip select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.period-chip select { position: absolute; top: -8px; left: 0; width: 100%; height: 44px; opacity: 0; cursor: pointer; }
 
 /* Card chiara: schermate con un solo saldo (Bollette, Prestiti) */
 
@@ -433,13 +421,8 @@
 .pot-events__amt.is-out { color: var(--state-over-text); }
 
 /* R29 · Com'è andata */
-.report-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; padding: 6px 14px; }
-.report-row + .report-row { border-top: 1px solid var(--line-soft); }
 
 /* R29 · Inizia il mese */
-.start-move { grid-template-columns: minmax(0, 1fr) auto; }
-
-.report-cut { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; }
 
 /* Nuovo · titolo della sezione con l'interruttore piccolo a destra */
 .mini-toggle { display: inline-flex; flex: none; padding: 2px; border-radius: var(--r-pill); background: var(--surface-sunk); }

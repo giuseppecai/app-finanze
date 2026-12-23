@@ -37,4 +37,4 @@ Il posto di ognuna: Home, "Chiudi il mese" al posto della pillola dello stipendi
 - [x] 5 Spese fisse, Obiettivi, Pocket, Prestiti
 - [x] 6 Imposta, Com'è andata, Inizia il mese
 - [x] 7 Schermate non disegnate
-- [ ] 8 Pulizia
+- [x] 8 Pulizia (tolti stili, testi, icone e funzioni senza uso; le funzioni di calcolo coperte solo dai test restano, sono gli esempi delle regole)

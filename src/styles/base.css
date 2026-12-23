@@ -65,7 +65,6 @@ input, select, textarea { font: inherit; font-size: 16px; }
 /* Riscontro al tocco: su iPhone :hover non esiste e l'evidenziazione di Safari è spenta,
    quindi ogni elemento toccabile risponde subito (lieve rimpicciolimento, righe di elenco scurite). */
 button, a, label, summary { transition: background-color 120ms ease-out, opacity 120ms ease-out; }
-.list-row--button:active,
 .list-row--action:active { background: var(--surface-sunk); }
 
 @media (prefers-reduced-motion: no-preference) {

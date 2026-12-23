@@ -7,7 +7,6 @@
   --surface-sunk:   #EEE7FC; /* riquadri informativi, chip in pausa */
   --surface-press:  #E4DCF7; /* premuto di righe e tasti bianchi */
   --surface-ink:    #5B32D6; /* CARD PRINCIPALE: ora viola acceso, non più viola notte */
-  --surface-ink-2:  rgba(34,16,82,.55); /* riquadri dentro la card principale */
   --surface-toast:  #1C1433; /* toast: l'unico elemento scuro rimasto */
   --surface-muted:  #EEE7FC;
   --scrim:          rgba(28, 20, 51, .45);
@@ -17,14 +16,11 @@
   --text-muted:     #4B4365; 
   --text-faint:     #6F6888; 
   --text-on-ink:    #FFFFFF; 
-  --text-on-ink-muted: #E4DBFF; 
-  --link-on-ink:    #C9F26B;
 
   /* --- Linee e binari ----------------------------------------------------- */
   --line:           #DCD3F3; /* bordi di campi e pulsanti secondari */
   --line-soft:      #EFEAF9; /* filetti tra righe */
   --track:          #E9E2FB; /* binario delle barre */
-  --track-on-ink:   #4424A8; /* binario sulla card principale */
 
   /* --- Azione ------------------------------------------------------------- */
   --accent:         #5B32D6; 
@@ -36,7 +32,6 @@
 
   /* --- Stato delle buste ------------------------------------------------- */
   --state-ok:       #5B32D6; /* barra in salute */
-  --state-notch:    #1C1433; /* tacca della stima nello Storico */
   --state-low:      #C27A00; /* ambra: "da registrare", D'impulso */
   --state-low-text: #875400; 
   --state-low-soft: #FFF1D2;
@@ -44,19 +39,13 @@
   --state-over-text:#A3360B; 
   --state-over-soft:#FFE3D4;
   --state-over-strong:#8A2E08;
-  --state-empty:    #6F6888;
 
   /* --- Entrate e obiettivi ------------------------------------------------ */
   --money-in:       #1C7A4D; 
-  --money-in-bar:   #2F9461;
   --money-in-soft:  #E4F4EA;
   --done-text:      #155E3B;
 
   /* --- Tipi di spesa fissa (blu, ambra, lilla) --------------------------- */
-  --type-inevitabili: #3F6FE0;  --type-inevitabili-soft: #DFE8FC;
-  --type-rate:        #E39A12;  --type-rate-soft:        #FBEBCB;
-  --type-abbonamenti: #A67BF0;  --type-abbonamenti-soft: #F0E7FF;
-
   
   --pal-viola: #7B4DFF;  --pal-viola-soft: #E6DDFF;  --pal-viola-text: #4A2BB8;
   --pal-lilla: #A67BF0;  --pal-lilla-soft: #F0E7FF;  --pal-lilla-text: #6D45B3;
@@ -69,12 +58,6 @@
   --pal-ocra: #E39A12;  --pal-ocra-soft: #FBEBCB;  --pal-ocra-text: #7A5206;
   --pal-grafite: #6A6284;  --pal-grafite-soft: #E4E1EC;  --pal-grafite-text: #5A5370;
   /* Colori predefiniti delle buste (nell'app: style="--busta: var(--pal-…)" sulla riga) */
-  --busta-vita: var(--pal-viola);
-  --busta-rate: var(--pal-grafite);
-  --busta-casa: var(--pal-blu);
-  --busta-trasporti: var(--pal-verde-acqua);
-  --busta-spesa: var(--pal-rosa);
-  --busta-shopping: var(--pal-ocra);
 
   /* --- Simboli (tile) ----------------------------------------------------- */
   --tile-spend-bg:     #E9E2FB;
@@ -97,11 +80,7 @@
   --fs-keypad:   80px;
   --fs-title:    34px;
   --fs-section:  20px;
-  --fs-amount-l: 22px;
   --fs-body:     15px;
-  --fs-amount:   16px;
-  --fs-small:    13px;
-  --fs-micro:    12px;
 
   /* --- Spaziature, raggi, ombre ------------------------------------------- */
   --gutter: 20px;        /* un solo rientro: card e titoli (titoli +4px) */
@@ -113,7 +92,6 @@
   --r-btn:   27px;
   --r-pill:  999px;
   --r-sheet: 34px;
-  --shadow-fab:   none;
   --shadow-sheet: 0 -8px 32px rgba(28, 20, 51, .16);
   --shadow-float: 0 8px 24px rgba(28, 20, 51, .25);
   --shadow-seg:   0 1px 3px rgba(28, 20, 51, .12);
@@ -150,7 +128,6 @@
   --shadow-notte:  0 18px 36px rgba(30, 20, 90, .24);
   --shadow-nav:    0 12px 28px rgba(28, 20, 51, .35);
   --acqua-alta: #7B4DFF;  --acqua-bassa: #4A22C4;
-  --spesa-alta: #FF9CC0;  /* giorni in cui spendi di piu, mai lime */
   --surface-sheet: #F7F3FF; /* pannelli dal basso */
   --accent-vivo: #7B4DFF; /* ＋ nella barra, su fondo scuro */
   --nav-text: #D8CFF0;
@@ -164,24 +141,15 @@
   --t-livello: 600ms;
 
   /* --- Alias dei nomi di prima (usati dai componenti) --------------------- */
-  --surface-dark: var(--surface-ink);
   --text-on-dark: var(--text-on-ink);
-  --text-on-dark-muted: var(--text-on-ink-muted);
-  --link-on-dark: var(--link-on-ink);
   --accent-strong: var(--accent-press);
-  --accent-2: var(--save-2);
-  --accent-3: var(--save-3);
   --danger: var(--state-over-text);
   --danger-strong: var(--state-over-strong);
   --danger-soft: var(--state-over-soft);
-  --danger-light: #FFB08A;
-  --warning: var(--state-low);
   --warning-soft: var(--state-low-soft);
   --warning-text: var(--state-low-text);
   --neutral-bar: var(--text-faint);
-  --committed: var(--text-faint);
   --font-text: var(--font);
-  --radius-hero: var(--r-hero);
   --radius-card: var(--r-card);
   --radius-row: var(--r-row);
 }

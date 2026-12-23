@@ -34,7 +34,7 @@
 .pill-button { padding: 0 16px 0 12px; background: var(--surface); }
 .insight__action, .outcome__button--secondary, .sheet-actions__button:not(.sheet-actions__button--danger) { border: none; box-shadow: none; background: var(--accent-soft); color: var(--accent-text); }
 .insight__action--primary { background: var(--accent); color: #fff; }
-.primary-button--danger, .outcome__button--dark, .outcome__button--danger { background: var(--surface-toast); color: #fff; }
+.primary-button--danger, .outcome__button--dark { background: var(--surface-toast); color: #fff; }
 
 @media (prefers-reduced-motion: no-preference) {
   .primary-button:active:not(:disabled), .tabbar__add:active { transform: scale(.96); }

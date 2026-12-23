@@ -352,6 +352,7 @@ function EntryForm({ draft, editing, period, envelopes, settings, periodTxs, rec
       aria-label={editing ? it.entry.titleEdit : it.entry.titleNew}
       onSubmit={(e) => { e.preventDefault(); void save(); }}
     >
+      <h1 className="visually-hidden">{editing ? it.entry.titleEdit : it.entry.titleNew}</h1>
       <TopBar
         cross
         center={

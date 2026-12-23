@@ -52,7 +52,6 @@ h1, h2, .screen-title, .hdr h1, .hdr h1.month, .section-title, .sheet__title, .e
 
 /* ── Card e righe generiche ───────────────────────────────── */
 .card { border-radius: var(--r-card); }
-.chev { color: var(--text-faint); }
 .intention-card { background: var(--accent-soft); }
 .intention-card--row { padding: 14px 16px; border-radius: var(--r-card); }
 .intention-card--row .tile { width: 36px; height: 36px; border-radius: 11px; background: var(--accent); color: #fff; }
