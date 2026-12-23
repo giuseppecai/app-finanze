@@ -30,7 +30,7 @@ export function BillTxEdit({ tx, billName }: { tx: Transaction; billName: string
 
   return (
     <div className="entry">
-      <TopBar center={<span className="entry__type-static">{billName}</span>} />
+      <TopBar cross center={<span className="entry__type-static">{billName}</span>} />
       <div className="entry__amount-block">
         <p className="entry__hint">{formatDayHeading(tx.date)}</p>
         <p className="entry__amount">{formatEuro(tx.amount, { decimals: 'always' })}</p>

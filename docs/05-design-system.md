@@ -1,5 +1,13 @@
 # 05 · Design system
 
+> **In corso: la grafica "Viva"** (`design/redesign-viva/`: `ISTRUZIONI.md`, `SCHERMATE.md`, immagini; **`DECISIONI.md`** ha le
+> scelte prese e le tappe fatte). Vale prima di tutto il resto. La base (tappa 1) è in `src/styles/viva.css`, caricato per ultimo:
+> - fondo sfumato fisso `--bg-mesh`; card chiare `--card-vetro`; tre card scure `card--viola`, `card--prugna`, `card--notte`;
+> - `PageHeader`: riga in alto (testo o freccia, pillola bianca), titolo e seconda frase `accent` in corsivo Instrument Serif;
+> - barra in basso scura, staccata dal bordo, solo parole; la scheda attiva è chiara, mai lime;
+> - interruttori con binario scuro, campi con bordo scuro, pannelli `--surface-sheet`, messaggio scuro con "Annulla";
+> - i colori `--pal-*` sono più chiari: il testo bianco va su `--pal-*-text`, non sul colore pieno. Rate è grafite.
+
 > **Da dicembre 2026 vale il redesign "Viola"** (`design/redesign-viola/`): `HANDOFF.md` con le specifiche,
 > `NOTE.md` con le scelte, `schermate/` e `mockup/` per ogni schermata. In breve:
 > - card principale **viola acceso** `#5B32D6` con la barra **lime** `--spark` (il lime solo sopra il viola);

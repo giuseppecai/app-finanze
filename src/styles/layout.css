@@ -9,7 +9,7 @@
 
 /* Schermate con tab bar: spazio in fondo per non finirci sotto */
 .screen--tabbed {
-  padding-bottom: calc(64px + max(var(--safe-bottom), 10px) + 32px);
+  padding-bottom: calc(var(--above-nav) + 20px);
 }
 
 .screen--full {
@@ -17,18 +17,17 @@
   z-index: 1; /* sopra la copia delle schede mentre sale */
   padding-top: calc(var(--safe-top) + 12px);
   padding-bottom: calc(var(--safe-bottom) + 24px);
-  background: var(--bg);
 }
 
 /* Movimento tra schede e schermate a tutto schermo (05-design-system: salgono in 220 ms).
    Le copie le crea components/motion.ts; con "Riduci movimento" non vengono create. */
-.screen--full.is-entering { animation: screen-in var(--t-base) var(--ease-out); box-shadow: var(--shadow-sheet); }
+.screen--full.is-entering { background: var(--bg-mesh) 0 0 / 100% 100lvh no-repeat, var(--bg); animation: screen-in var(--t-base) var(--ease-out); box-shadow: var(--shadow-sheet); }
 .route-ghost {
   position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background: var(--bg);
+  background: var(--bg-mesh), var(--bg);
 }
 .route-ghost__page { will-change: transform; }
 .route-ghost--under { z-index: 0; }
@@ -84,58 +83,49 @@
 
 .icon-button:active { background: var(--surface-press); }
 
-/* Tab bar: 64 px di contenuto + area sicura, vetro smerigliato, ＋ centrale rialzato */
+/* Barra in basso: pillola scura staccata dal bordo, solo parole; la scheda attiva è chiara (mai lime) */
 .tabbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: calc(var(--safe-left) + var(--gutter));
+  right: calc(var(--safe-right) + var(--gutter));
+  bottom: var(--nav-bottom);
   z-index: 40;
-  max-width: 430px;
+  max-width: 390px;
+  height: var(--nav-h);
   margin: 0 auto;
+  padding: 0 6px;
   display: grid;
-  grid-template-columns: 1fr 1fr 76px 1fr 1fr;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  min-height: 64px;
-  padding: 4px var(--safe-right) max(var(--safe-bottom), 10px) var(--safe-left);
-  background: rgba(250, 249, 246, .92);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  border-top: 1px solid var(--line);
+  border-radius: calc(var(--nav-h) / 2);
+  background: var(--surface-toast);
+  box-shadow: var(--shadow-nav);
 }
-
 .tabbar__item {
-  min-height: var(--touch);
+  height: 56px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  font-size: 11.5px;
-  font-weight: 520;
-  color: var(--text-muted);
+  border-radius: 28px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nav-text);
   text-decoration: none;
 }
-.tabbar__item svg { width: 23px; height: 23px; stroke-width: 1.9; }
-.tabbar__item[aria-current='page'] { color: var(--accent); font-weight: 650; }
-.tabbar__item[aria-current='page'] svg { stroke-width: 2.3; }
-.tabbar__item:active { opacity: .6; }
-
+.tabbar__item[aria-current='page'] { background: rgba(255, 255, 255, .18); color: #fff; font-weight: 600; }
 .tabbar__add {
   justify-self: center;
   width: var(--fab);
   height: var(--fab);
-  margin-top: -14px;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
   display: grid;
   place-items: center;
-  box-shadow: var(--shadow-fab);
-  transition: transform var(--t-press) var(--ease-out), background-color var(--t-press);
+  background: var(--accent-vivo);
+  color: #fff;
 }
-.tabbar__add svg { width: 28px; height: 28px; stroke-width: 2.4; }
-.tabbar__add:active { transform: scale(.92); background: var(--accent-press); color: #fff; }
+.tabbar__add svg { width: 24px; height: 24px; stroke-width: 2.6; }
+.tabbar :focus-visible { outline-color: #fff; outline-offset: -3px; }
+@media (hover: hover) { .tabbar a:hover { color: #fff; } }
 
 /* Schermata di errore */
 .fatal { display: flex; flex-direction: column; gap: 12px; justify-content: center; }

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home</title>
+<style>
+@font-face{font-family:'Inter';src:url(../caratteri/inter.woff2);font-weight:100 900}
+@font-face{font-family:'Space Grotesk';src:url(../caratteri/space-grotesk.woff2);font-weight:300 700}
+@font-face{font-family:'Instrument Serif';src:url(../caratteri/instrument-serif-italic.woff2);font-style:italic}
+html{background:#D9D0EC}#app{width:390px;margin:0 auto}body{margin:0}
+a{color:#5B32D6}a:hover{color:#4424A8}
+.press{transition:transform .15s}.press:active{transform:scale(.96)}
+.lev{transition:height .7s cubic-bezier(.3,1.4,.5,1)}
+@media (prefers-reduced-motion:reduce){.press,.lev{transition:none}}
+</style></head><body>
+<div id="app"></div>
+<template id="modello">
+<div style="width: 390px; height: 1990px; box-sizing: border-box; background: radial-gradient(420px 380px at 0% 0%, #CFE0FF 0%, rgba(207,224,255,0) 100%), radial-gradient(460px 460px at 100% 22%, #E3CCFF 0%, rgba(227,204,255,0) 100%), radial-gradient(520px 520px at 10% 78%, #FFD9E6 0%, rgba(255,217,230,0) 100%), #F1ECFC; font-family: Inter, system-ui, sans-serif; color: #1C1433; position: relative; overflow: hidden">
+<div style="padding: 28px 20px 120px; display: flex; flex-direction: column; gap: 14px">
+
+<div style="padding: 0 4px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px"><span style="color: #4B4365">Giovedì 19 novembre</span><span style="background: #FFFFFF; border-radius: 99px; padding: 6px 12px; font-weight: 600">Stipendio tra 8 giorni</span></div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.04">Puoi spendere {{perDay}} al giorno.<br><span style="font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 36px; letter-spacing: -0.01em; color: #5B32D6">{{advice}}</span></h1>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; background: #FFFFFF; border: 1.5px solid #1C1433; border-radius: 30px; padding: 5px">
+<input ref="{{inputRef}}" value="{{text}}" onChange="{{type}}" onKeyDown="{{key}}" aria-label="Scrivi una spesa" placeholder="Scrivi: aperitivo 12" autocomplete="off" style="flex: 1; min-width: 0; height: 46px; border: 0; outline: 0; background: transparent; padding: 0 14px; font: 500 16px Inter, sans-serif; color: #1C1433">
+<button type="button" class="press" onClick="{{add}}" style="height: 46px; padding: 0 18px; border: 0; border-radius: 24px; background: {{addBg}}; color: {{addFg}}; font: 600 15px Inter, sans-serif; cursor: pointer">Aggiungi</button>
+</div>
+<sc-if value="{{typing}}" hint-placeholder-val="{{false}}"><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button type="button" class="press" onClick="{{c.pick}}" style="height: 44px; padding: 0; border: 0; border-radius: 22px; background: {{c.bg}}; color: {{c.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{c.name}}</button></sc-for></div></sc-if>
+<sc-if value="{{msg}}" hint-placeholder-val="{{false}}"><div role="status" style="min-height: 44px; border-radius: 22px; background: #1C1433; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 16px; font-size: 14px"><span>{{msg}}</span><button type="button" onClick="{{undo}}" style="height: 44px; padding: 0 12px; border: 0; background: transparent; color: #FFFFFF; text-decoration: underline; font: 600 14px Inter, sans-serif; cursor: pointer">Annulla</button></div></sc-if>
+</div>
+
+<section onPointerMove="{{stir}}" onPointerDown="{{splash}}" style="position: relative; height: 300px; border-radius: 32px; overflow: hidden; background: linear-gradient(180deg, #221052 0%, #5B32D6 100%); color: #FFFFFF; box-shadow: 0 18px 36px rgba(64,30,160,.28)">
+<canvas ref="{{waterRef}}" aria-hidden="true" style="position: absolute; inset: 0; width: 350px; height: 300px"></canvas>
+<div style="position: relative; height: 100%; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 600">Liberi da spendere</span><span style="border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 700; background: {{stBg}}; color: #1C1433">{{status}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 76px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums">{{shown}}</span><span style="font-size: 14px">fino al 27 novembre</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><sc-for list="{{calc}}" as="k" hint-placeholder-count="4"><div style="border-radius: 14px; padding: 9px 9px; background: rgba(34,16,82,.55); display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px">{{k.n}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; white-space: nowrap">{{k.v}}</span></div></sc-for></div>
+</div>
+</section>
+
+<section style="border-radius: 32px; padding: 20px 16px 16px; background: radial-gradient(260px 220px at 88% 0%, #C04BD8 0%, rgba(192,75,216,0) 100%), linear-gradient(160deg, #2A0F4F 0%, #6A1F8E 100%); color: #FFFFFF; box-shadow: 0 18px 36px rgba(90,20,120,.22); display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 0 4px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px; font-weight: 600">Se continui così</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15">{{forecast}}</span></div>
+<div style="position: relative; height: 186px">
+<span style="position: absolute; top: 0; left: {{tipX}}; width: 124px; box-sizing: border-box; text-align: center; border-radius: 99px; background: #FFFFFF; color: #2A0F4F; padding: 6px 4px; font-size: 13px; font-weight: 600; white-space: nowrap">{{tip}}</span>
+<svg aria-hidden="true" viewBox="0 0 318 150" width="318" height="150" style="position: absolute; left: 0; top: 36px; overflow: visible"><sc-for list="{{bars}}" as="b" hint-placeholder-count="23"><rect x="{{b.x}}" y="{{b.y}}" width="6" height="{{b.h}}" rx="3" fill="#FFFFFF" fill-opacity="{{b.o}}"></rect></sc-for><path d="{{past}}" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path><path d="{{future}}" fill="none" stroke="#C9F26B" stroke-width="3" stroke-dasharray="1 7" stroke-linejoin="round" stroke-linecap="round"></path><line x1="{{px}}" x2="{{px}}" y1="0" y2="146" stroke="#FFFFFF" stroke-opacity=".4"></line><circle cx="{{px}}" cy="{{py}}" r="8" fill="#FFFFFF"></circle><circle cx="{{px}}" cy="{{py}}" r="4" fill="#6A1F8E"></circle></svg>
+<input type="range" min="0" max="31" step="1" value="{{day}}" onChange="{{scrub}}" aria-label="Scorri i giorni del mese" aria-valuetext="{{tip}}" style="position: absolute; left: 0; top: 30px; width: 318px; height: 156px; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y">
+</div>
+<div style="display: flex; justify-content: space-between; padding: 0 4px; font-size: 13px; color: #F0DDFB"><span>27 ott</span><span>Trascina sul grafico</span><span>27 nov</span></div>
+</section>
+
+<section style="border-radius: 32px; padding: 20px 16px; background: rgba(255,255,255,.82); display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 0 4px; display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.02em">Buste</h2><span style="font-size: 13px; color: #4B4365">quanto resta</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{jars}}" as="j" hint-placeholder-count="4"><button type="button" class="press" onClick="{{j.pick}}" aria-pressed="{{j.on}}" style="border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; font-family: Inter, sans-serif; color: #1C1433; cursor: pointer"><span style="position: relative; display: block; width: 100%; height: 132px; box-sizing: border-box; border-radius: 22px; overflow: hidden; background: {{j.soft}}; border: 2.5px solid {{j.ring}}"><span class="lev" style="position: absolute; left: 0; right: 0; bottom: 0; height: {{j.h}}; background: {{j.c}}"></span><span style="position: absolute; left: 0; right: 0; top: 10px; text-align: center"><span style="display: inline-block; border-radius: 99px; padding: 4px 8px; background: #FFFFFF; color: {{j.fg}}; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; white-space: nowrap">{{j.left}}</span></span></span><span style="font-size: 13px; font-weight: 600">{{j.name}}</span></button></sc-for></div>
+<div style="min-height: 48px; border-radius: 18px; background: #EEE7FC; padding: 6px 6px 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 14px; line-height: 1.35">{{jarText}}</span><sc-if value="{{canCover}}" hint-placeholder-val="{{true}}"><button type="button" class="press" onClick="{{cover}}" style="flex: none; height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #5B32D6; color: #FFFFFF; font: 600 14px Inter, sans-serif; cursor: pointer">{{coverText}}</button></sc-if></div>
+</section>
+
+<section style="border-radius: 32px; padding: 20px 16px 12px; background: rgba(255,255,255,.82); display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 0 4px 4px; display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.02em">In arrivo</h2><span style="font-size: 13px; color: #4B4365">€ 55, già coperti</span></div>
+<div style="border-radius: 18px; background: #FFFFFF; box-shadow: 0 6px 16px rgba(64,30,160,.12); padding: 14px; display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600"><span style="background: #1C1433; color: #FFFFFF; border-radius: 99px; padding: 6px 11px; font-size: 13px">Tra 2 giorni</span><span style="flex: 1">Luce</span><span style="font-family: 'Space Grotesk', sans-serif">€ 40</span></div>
+<div style="padding: 9px 14px; display: flex; gap: 12px; font-size: 15px"><span style="width: 56px; color: #4B4365">23 nov</span><span style="flex: 1; font-weight: 600">Internet</span><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600">€ 14</span></div>
+<div style="padding: 9px 14px; display: flex; gap: 12px; font-size: 15px"><span style="width: 56px; color: #4B4365">24 nov</span><span style="flex: 1; font-weight: 600">iCloud</span><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600">€ 1</span></div>
+<div style="border-radius: 18px; background: #C9F26B; padding: 13px 14px; display: flex; gap: 12px; font-size: 15px; font-weight: 600"><span style="width: 56px">27 nov</span><span style="flex: 1">Stipendio</span><span>si riparte</span></div>
+</section>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><a href="07-pocket.html" class="press" style="min-height: 92px; box-sizing: border-box; border-radius: 26px; background: #E6DDFF; color: #1C1433; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none"><span style="font-size: 14px; font-weight: 600">Risparmi e Viaggi</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.03em">€ 1.495</span></a><a href="05-spese-fisse.html" class="press" style="min-height: 92px; box-sizing: border-box; border-radius: 26px; background: #FBEBCB; color: #1C1433; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none"><span style="font-size: 14px; font-weight: 600">Spese fisse</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.03em">€ 134</span></a><a href="06-obiettivi.html" class="press" style="min-height: 92px; box-sizing: border-box; border-radius: 26px; background: #E2F8B4; color: #1C1433; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none"><span style="font-size: 14px; font-weight: 600">Obiettivi</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.03em">€ 65</span></a><a href="08-prestiti.html" class="press" style="min-height: 92px; box-sizing: border-box; border-radius: 26px; background: #FBE0EA; color: #1C1433; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none"><span style="font-size: 14px; font-weight: 600">Prestiti</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.03em">€ 55</span></a></div>
+
+<section style="border-radius: 32px; padding: 18px 20px; background: #1C1433; color: #FFFFFF; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #CFC8F2">Il proposito di novembre</span><span style="font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 26px; line-height: 1.15">Massimo 2 aperitivi a settimana</span></section>
+</div>
+
+<nav aria-label="Schermate" style="position: absolute; left: 20px; right: 20px; bottom: 20px; height: 68px; border-radius: 34px; background: #1C1433; box-shadow: 0 12px 28px rgba(28,20,51,.35); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 6px; box-sizing: border-box">
+<a href="01-home.html" aria-current="page" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: rgba(255,255,255,.18); color: #FFFFFF; font-size: 12px; font-weight: 600; text-decoration: none">Home</a>
+<a href="03-movimenti.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: transparent; color: #D8CFF0; font-size: 12px; font-weight: 500; text-decoration: none">Movimenti</a>
+<a href="02-nuovo.html" aria-label="Nuovo movimento" class="press" style="justify-self: center; width: 52px; height: 52px; border-radius: 26px; background: #7B4DFF; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M12 5v14"></path></svg></a>
+<a href="04-storico.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: transparent; color: #D8CFF0; font-size: 12px; font-weight: 500; text-decoration: none">Storico</a>
+<a href="09-imposta.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: transparent; color: #D8CFF0; font-size: 12px; font-weight: 500; text-decoration: none">Imposta</a>
+</nav>
+</div>
+</template>
+<script src="anteprima.js"></script>
+<script>
+class Component extends DCLogic {
+constructor(p) {
+  super(p);
+  this.state = { text: '', sel: null, caps: [100, 200, 50, 120], spent: [62, 131, 58, 45], shown: 174, day: 23, jar: 2, msg: '', prev: null };
+  this.level = 174 / 470; this.goal = this.level;
+  this.h = new Array(60).fill(0); this.v = new Array(60).fill(0);
+  this.waterRef = (el) => { if (el && el !== this.cv) { this.cv = el; this.start(); } if (!el) { this.stop(); this.cv = null; } };
+  this.inputRef = (el) => { this.inp = el; };
+}
+start() {
+  this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  this.cv.width = 700; this.cv.height = 600;
+  this.onMq = () => { cancelAnimationFrame(this.raf); this.tick(0); };
+  this.mq.addEventListener('change', this.onMq);
+  this.tick(0);
+}
+stop() { cancelAnimationFrame(this.raf); cancelAnimationFrame(this.num); if (this.mq) this.mq.removeEventListener('change', this.onMq); }
+componentWillUnmount() { this.stop(); }
+tick(t) {
+  if (!this.cv) return;
+  const still = this.mq.matches, h = this.h, v = this.v, n = h.length;
+  if (still) { this.level = this.goal; h.fill(0); v.fill(0); } else {
+    this.level += (this.goal - this.level) * 0.05;
+    for (let i = 0; i < n; i++) { const a = h[Math.max(0, i - 1)], b = h[Math.min(n - 1, i + 1)]; v[i] = (v[i] + (a + b - 2 * h[i]) * 0.22 - h[i] * 0.012) * 0.975; }
+    for (let i = 0; i < n; i++) h[i] += v[i];
+  }
+  const c = this.cv.getContext('2d'), W = 700, H = 600, base = H - 40 - this.level * 480, s = t / 1000;
+  c.clearRect(0, 0, W, H);
+  const wave = (off, amp, sp, fill) => {
+    c.beginPath(); c.moveTo(0, H);
+    for (let i = 0; i < n; i++) { const x = i / (n - 1) * W; c.lineTo(x, base + off + Math.sin(x / 95 + s * sp) * amp + Math.sin(x / 47 - s * sp * 0.7) * amp * 0.4 + h[i]); }
+    c.lineTo(W, H); c.closePath(); c.fillStyle = fill; c.fill();
+  };
+  wave(-18, 12, 0.9, 'rgba(164,128,255,.35)');
+  const g = c.createLinearGradient(0, base, 0, H); g.addColorStop(0, '#7B4DFF'); g.addColorStop(1, '#4A22C4');
+  wave(0, 9, -1.2, g);
+  c.fillStyle = 'rgba(255,255,255,.28)';
+  for (let k = 0; k < 14; k++) { const d = H - base, y = H - ((s * (14 + k * 3) + k * 71) % Math.max(d, 1)); if (y > base + 24) { c.beginPath(); c.arc((k * 137) % W + Math.sin(s + k) * 8, y, 3 + k % 4 * 2, 0, 7); c.fill(); } }
+  if (!still) this.raf = requestAnimationFrame((x) => this.tick(x));
+}
+poke(e, f) {
+  if (!this.cv || this.mq.matches) return;
+  const r = this.cv.getBoundingClientRect(), i = Math.round((e.clientX - r.left) / r.width * 59);
+  for (let k = -3; k <= 3; k++) if (this.v[i + k] !== undefined) this.v[i + k] += f * (1 - Math.abs(k) / 4);
+}
+apply(next) {
+  const s = Object.assign({}, this.state, next), to = s.caps.reduce((a, b) => a + b, 0) - s.spent.reduce((a, b) => a + b, 0), from = this.state.shown;
+  this.goal = Math.max(0, Math.min(1, to / 470));
+  this.setState(next);
+  cancelAnimationFrame(this.num);
+  if (!this.mq || this.mq.matches) { this.setState({ shown: to }); if (this.cv) this.tick(0); return; }
+  if (to !== from) for (let k = 26; k < 34; k++) this.v[k] += 9;
+  const t0 = performance.now(), run = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / 700)), e = 1 - Math.pow(1 - p, 3); this.setState({ shown: p === 1 ? to : Math.round(from + (to - from) * e) }); if (p < 1) this.num = requestAnimationFrame(run); };
+  this.num = requestAnimationFrame(run);
+}
+renderVals() {
+  const s = this.state, N = ['Trasporti', 'Vita', 'Spesa', 'Shopping'], C = ['#12A594', '#7B4DFF', '#E0457F', '#E39A12'], S = ['#D9F1EE', '#E6DDFF', '#FBE0EA', '#FBEBCB'];
+  const words = [['treno', 'bus', 'metro', 'taxi', 'benzina', 'biglietto'], ['aperitivo', 'cena', 'pizza', 'caff', 'bar', 'cinema', 'birra'], ['spesa', 'conad', 'lidl', 'pane', 'supermercato'], ['maglia', 'scarpe', 'amazon', 'zalando', 'tigot', 'crema']];
+  const fmt = (n) => { const x = Math.round(Math.abs(n) * 100) / 100; return (n < 0 ? '−' : '') + '€ ' + (x % 1 ? x.toFixed(2).replace('.', ',') : x); };
+  const sum = (a) => a.reduce((x, y) => x + y, 0), spent = sum(s.spent), free = Math.round((470 - spent) * 100) / 100;
+  const left = N.map((_, i) => Math.round((s.caps[i] - s.spent[i]) * 100) / 100);
+  const m = s.text.match(/\d+(?:[.,]\d{1,2})?/), val = m ? parseFloat(m[0].replace(',', '.')) : 0, low = s.text.toLowerCase();
+  const guess = words.findIndex((l) => l.some((w) => low.indexOf(w) >= 0)), sel = s.sel !== null ? s.sel : (guess >= 0 ? guess : null), ready = val > 0 && sel !== null;
+  const worst = left.indexOf(Math.min.apply(null, left)), rich = left.indexOf(Math.max.apply(null, left));
+  const H = [0, 0, 0, 0, 0, 0, 0, 16, 0, 25, 0, 0, 34, 0, 0, 0, 42, 0, 45, 46, 18, 0, 24];
+  const bal = [470]; H.forEach((x, i) => bal.push(bal[i] - x));
+  const pace = sum(H) / 23, end = free - pace * 8, at = (d) => (d < 23 ? bal[d] : (d === 31 ? 470 : free - pace * (d - 23)));
+  const X = (d) => 4 + d / 31 * 310, Y = (v) => 142 - Math.max(0, v) / 470 * 126;
+  let past = 'M' + X(0) + ' ' + Y(470); for (let d = 1; d <= 23; d++) past += ' L' + X(d) + ' ' + Y(bal[d]); past += ' V' + Y(free);
+  const dry = end < 0 ? 23 + Math.floor(free / pace) : 0, date = (d) => (d < 5 ? 27 + d + ' ott' : d - 4 + ' nov');
+  const add = () => { if (!ready) return; const sp = s.spent.slice(); sp[sel] += val; this.apply({ prev: { spent: s.spent, caps: s.caps }, spent: sp, text: '', sel: null, jar: sel, day: 23, msg: fmt(val) + ' in ' + N[sel] }); };
+  const j = s.jar, need = -left[j], can = need > 0 && left[rich] >= need;
+  return {
+    waterRef: this.waterRef, inputRef: this.inputRef, focus: () => { if (this.inp) this.inp.focus(); },
+    stir: (e) => this.poke(e, 1.6), splash: (e) => this.poke(e, 12),
+    perDay: '€ ' + Math.max(0, Math.floor(free / 8)), shown: fmt(s.shown),
+    advice: left[worst] < 0 ? 'Piano con ' + ['i trasporti', 'le uscite', 'la spesa', 'lo shopping'][worst] + '.' : 'Stai andando bene.',
+    status: free < 0 ? 'Finiti' : (end < 0 ? 'Rallenta' : 'In linea'), stBg: end < 0 ? '#FFC09F' : '#C9F26B',
+    calc: [{ n: 'Budget', v: '€ 700' }, { n: 'Speso', v: '−€ ' + Math.round(spent + 152.5) }, { n: 'Casa', v: '−€ 57' }, { n: 'Rate', v: '−€ 20' }],
+    text: s.text, typing: s.text.length > 0, type: (e) => this.setState({ text: e.target.value, sel: null, msg: '' }), key: (e) => { if (e.key === 'Enter') add(); }, add,
+    addBg: ready ? '#5B32D6' : '#E6E0F5', addFg: ready ? '#FFFFFF' : '#544B70',
+    chips: N.map((n, i) => ({ name: n, bg: i === sel ? '#5B32D6' : '#FFFFFF', fg: i === sel ? '#FFFFFF' : '#4A2BB8', pick: () => this.setState({ sel: i }) })),
+    msg: s.msg, undo: () => this.apply(Object.assign({ msg: '', prev: null }, s.prev)),
+    forecast: end < 0 ? 'finisci i soldi il ' + date(dry) : 'arrivi al 27 con circa ' + fmt(Math.round(end)),
+    past, future: 'M' + X(23) + ' ' + Y(free) + ' L' + X(30.6) + ' ' + Y(end) + ' L' + X(31) + ' ' + Y(470),
+    bars: H.map((x, i) => ({ x: X(i) - 3 + 5, y: 146 - x * 1.3, h: x * 1.3, o: i === s.day ? 0.9 : 0.25 })),
+    day: s.day, scrub: (e) => this.setState({ day: Number(e.target.value) }),
+    px: X(s.day), py: Y(at(s.day)), tip: (s.day === 23 ? 'oggi' : date(s.day)) + ' · ' + (s.day > 23 && s.day < 31 ? 'circa ' : '') + fmt(Math.round(Math.max(0, at(s.day)))), tipX: Math.max(0, Math.min(194, X(s.day) - 62)) + 'px',
+    jars: N.map((n, i) => ({ name: n, left: fmt(left[i]), fg: left[i] < 0 ? '#A3360B' : '#1C1433', c: C[i], soft: left[i] < 0 ? '#FFD9C7' : S[i], ring: i === j ? '#1C1433' : 'rgba(28,20,51,0)', on: i === j, h: Math.max(0, Math.min(100, left[i] / s.caps[i] * 100)) + '%', pick: () => this.setState({ jar: i }) })),
+    jarText: left[j] < 0 ? N[j] + ': sfori di ' + fmt(need) : N[j] + ': speso ' + fmt(s.spent[j]) + ' di ' + fmt(s.caps[j]),
+    canCover: can, coverText: 'Copri da ' + N[rich],
+    cover: () => { const c = s.caps.slice(); c[j] += need; c[rich] -= need; this.apply({ prev: { spent: s.spent, caps: s.caps }, caps: c, msg: fmt(need) + ' da ' + N[rich] + ' a ' + N[j] }); }
+  };
+}
+}
+avvia(Component);
+</script>
+</body></html>

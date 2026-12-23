@@ -1,27 +1,42 @@
 import type { ReactNode } from 'react';
+import { TopBar } from './TopBar';
 
 type Props = {
+  /** la risposta della schermata ("Puoi spendere € 21 al giorno.") */
   title: string;
-  /** pillola lilla con l'informazione più utile della schermata (icona + testo) */
-  chip?: { icon: ReactNode; text: string } | null;
-  /** testo grigio accanto alla pillola (es. "27 ott – 26 nov") */
+  /** seconda frase, in corsivo viola ("Piano con la spesa.") */
+  accent?: string;
+  /** testo grigio in alto a sinistra (es. "27 ott – 26 nov") */
   muted?: ReactNode;
-  /** elemento in fondo alla riga della pillola (es. il selettore del periodo in Movimenti) */
+  /** pillola bianca in alto a destra (icona facoltativa + testo) */
+  chip?: { icon?: ReactNode; text: string } | null;
+  /** al posto della pillola: un comando (es. il selettore del periodo, "+ Aggiungi") */
   extra?: ReactNode;
-  /** schermata a tutto schermo (sotto la X): titolo un po' più piccolo */
+  /** schermata a tutto schermo: la riga in alto ha la freccia per tornare indietro */
   full?: boolean;
 };
 
-/** Intestazione uniforme di tutte le schede: titolo grande e, sotto, pillola + testo grigio. */
-export function PageHeader({ title, chip, muted, extra, full = false }: Props) {
+/** Intestazione di tutte le schermate: riga in alto (testo o freccia, pillola) e titolo che risponde. */
+export function PageHeader({ title, accent, chip, muted, extra, full = false }: Props) {
+  const pill = chip ? <span className="pay-chip">{chip.icon}{chip.text}</span> : null;
+  // A tutto schermo a sinistra c'è la freccia: quello che non sta in alto scende sotto il titolo.
+  const below = full && (muted || (extra && pill));
   return (
     <header className={full ? 'hdr hdr--full' : 'hdr'}>
-      <h1 className="month">{title}</h1>
-      {chip || muted || extra ? (
+      {full ? <TopBar right={extra ?? pill} /> : muted || pill || extra ? (
+        <div className="hdr__top">
+          <span className="hdr__muted">{muted}</span>
+          {extra ?? pill}
+        </div>
+      ) : null}
+      <h1 className="month">
+        {title}
+        {accent ? <> <span className="hdr__accent">{accent}</span></> : null}
+      </h1>
+      {below ? (
         <div className="month-meta">
-          {chip ? <span className="pay-chip">{chip.icon}{chip.text}</span> : null}
+          {extra ? pill : null}
           {muted ? <span className="month-meta__muted">{muted}</span> : null}
-          {extra}
         </div>
       ) : null}
     </header>

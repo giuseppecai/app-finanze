@@ -12,7 +12,6 @@ import { Switch } from '../../components/Switch';
 import { SymbolPicker, TileEdit } from '../../components/SymbolPicker';
 import { SplitGoalsCard } from '../../components/SplitGoalsCard';
 import { announce } from '../../components/Toast';
-import { TopBar } from '../../components/TopBar';
 import { db } from '../../db/database';
 import { deleteGoal, moveGoal, purchaseGoal, saveGoal, type GoalAccount } from '../../db/repositories';
 import { today } from '../../domain/clock';
@@ -54,7 +53,6 @@ export function GoalsPage() {
 
   return (
     <div className="flow">
-      <TopBar />
       <PageHeader full title={it.goals.title} />
       <SplitGoalsCard settings={settings} />
       <section className="hero" aria-label={it.goals.nextTransfer(nextMonth)}>

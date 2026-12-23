@@ -114,7 +114,7 @@
   left: 50%;
   transform: translateX(-50%);
   width: min(calc(100% - 32px), 398px);
-  bottom: calc(64px + max(var(--safe-bottom), 10px) + 12px);
+  bottom: var(--above-nav);
   z-index: 45;
   min-height: 52px;
   padding: 4px 6px 4px 16px;

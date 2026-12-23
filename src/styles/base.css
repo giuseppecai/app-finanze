@@ -5,9 +5,12 @@ html {
   text-size-adjust: 100%;
 }
 
+html { background: var(--bg); }
+/* il fondo sfumato resta fermo mentre si scorre (background-attachment: fixed su iOS non va) */
+body::before { content: ""; position: fixed; inset: 0; height: 100lvh; z-index: -1; background: var(--bg-mesh); pointer-events: none; }
+
 html, body {
   margin: 0;
-  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: var(--fs-body);
@@ -36,7 +39,7 @@ button {
 input, select, textarea { font: inherit; font-size: 16px; }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -68,5 +71,5 @@ button, a, label, summary { transition: background-color 120ms ease-out, opacity
 @media (prefers-reduced-motion: no-preference) {
   button, a, summary { transition: transform 120ms ease-out, background-color 120ms ease-out, opacity 120ms ease-out; }
   button:not(:disabled):not(.list-row):active,
-  a:not(.list-row):active { transform: scale(0.97); }
+  a:not(.list-row):active { transform: scale(0.96); }
 }

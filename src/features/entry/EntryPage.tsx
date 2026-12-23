@@ -315,6 +315,7 @@ function EntryForm({ editing, period, envelopes, settings, periodTxs, recentTxs,
       onSubmit={(e) => { e.preventDefault(); void save(); }}
     >
       <TopBar
+        cross
         center={
           isIncome ? (
             <span className="entry__type-static">{it.entry.income}</span>

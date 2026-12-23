@@ -1,7 +1,7 @@
 // Icone Lucide (lucide-react, l'unica dipendenza UI ammessa), tratto 2 e currentColor come nel redesign.
 // I nomi Icon* restano quelli di prima, così i componenti non cambiano.
 import {
-  ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpRight, Calendar, ChartColumn, Check, ChevronDown, ChevronRight,
+  ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpRight, Calendar, ChartColumn, Check, ChevronDown, ChevronLeft, ChevronRight,
   CircleCheck, Coffee, LayoutGrid, Sparkles, TrendingDown, CreditCard, Delete, Download, HandCoins, House, Info, Lightbulb, List, Minus, Pencil, PiggyBank,
   Plus, Receipt, Repeat, Settings, Share, ShoppingBag, ShoppingBasket, SlidersHorizontal, TrainFront, Trash2,
   TriangleAlert, Upload, Wallet, X, type LucideIcon, type LucideProps,
@@ -24,6 +24,7 @@ export const IconSettings = make(Settings);
 export const IconClose = make(X);
 export const IconSliders = make(SlidersHorizontal);
 export const IconCalendar = make(Calendar, { size: 20 });
+export const IconBack = make(ChevronLeft, { size: 24, strokeWidth: 2.4 });
 export const IconChevronRight = make(ChevronRight, { size: 18 });
 export const IconChevronDown = make(ChevronDown, { size: 18 });
 export const IconBackspace = make(Delete, { size: 24 });

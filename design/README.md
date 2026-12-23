@@ -1,6 +1,6 @@
 # Design
 
-**Riferimento attuale: [`redesign-viola/`](redesign-viola/)** (Claude Design, dicembre 2026): `HANDOFF.md` con le specifiche, `NOTE.md` con le scelte, `schermate/` (PNG) e `mockup/`. Il redesign precedente resta sotto come storico.
+**Riferimento attuale: [`redesign-viva/`](redesign-viva/)** (dicembre 2026, in corso): `DECISIONI.md` con le scelte e le tappe, `ISTRUZIONI.md`, `SCHERMATE.md`, `immagini/`. Il redesign "Viola" ([`redesign-viola/`](redesign-viola/)) vale per le schermate non ancora passate.
 
 Redesign precedente: [`redesign-2026-11/`](redesign-2026-11/)** (Claude Design, novembre 2026). Apri `redesign-2026-11/index.html` nel browser per la galleria delle schermate e `componenti.html` per gli stati; `NOTE.md` spiega le scelte, i cambi di struttura e le interazioni. I token sono in `src/styles/tokens.css`.
 

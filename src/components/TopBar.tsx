@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { routes } from '../app/routes';
 import { it } from '../i18n/it';
-import { IconClose } from './icons';
+import { IconBack, IconClose } from './icons';
 
 /** Chiude una schermata a tutto schermo: indietro, o alla Home se è stata aperta direttamente. */
 export function useCloseScreen(): () => void {
@@ -14,15 +14,20 @@ export function useCloseScreen(): () => void {
   };
 }
 
-type Props = { center?: ReactNode; right?: ReactNode };
+type Props = {
+  center?: ReactNode;
+  right?: ReactNode;
+  /** X al posto della freccia: schermate che si annullano (Nuovo) */
+  cross?: boolean;
+};
 
-/** Barra in alto delle schermate a tutto schermo: chiudi a sinistra, contenuto al centro e a destra. */
-export function TopBar({ center, right }: Props) {
+/** Barra in alto delle schermate a tutto schermo: indietro a sinistra, contenuto al centro e a destra. */
+export function TopBar({ center, right, cross = false }: Props) {
   const close = useCloseScreen();
   return (
     <div className="topbar">
-      <button type="button" className="icon-button" onClick={close} aria-label={it.nav.close}>
-        <IconClose />
+      <button type="button" className="icon-button" onClick={close} aria-label={cross ? it.nav.close : it.nav.back}>
+        {cross ? <IconClose /> : <IconBack />}
       </button>
       <div className="topbar__center">{center}</div>
       {right ? <div className="topbar__right">{right}</div> : null}

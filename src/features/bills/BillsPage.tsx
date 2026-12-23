@@ -11,7 +11,6 @@ import { SymbolIcon, Tile } from '../../components/Symbol';
 import { db } from '../../db/database';
 import { markFixedReviewed } from '../../db/repositories';
 import { annualCost, fixedThisMonth, reviewDue } from '../../domain/insights';
-import { TopBar } from '../../components/TopBar';
 import { PageHeader } from '../../components/PageHeader';
 import { ScheduleRow } from '../../components/ScheduleRow';
 import { billMonthOf, billsToRegister, expectedShare, fundStatus, isPeriodic, isSaving, monthlyQuota, unpaidMonths } from '../../domain/bills';
@@ -107,10 +106,10 @@ export function BillsPage() {
 
   return (
     <div className="flow">
-      <TopBar right={<button type="button" className="pill-button" onClick={() => setChoosing(true)}><IconPlus size={20} />{it.common.add}</button>} />
       <PageHeader
         full
         title={it.casa.title}
+        extra={<button type="button" className="pill-button" onClick={() => setChoosing(true)}><IconPlus size={20} />{it.common.add}</button>}
         chip={toRegister > 0
           ? { icon: <IconReceipt />, text: it.casa.toRegisterChip(toRegister) }
           : next ? { icon: <IconReceipt />, text: it.fixed.nextCharge(next.recurring.name, statusLabel(next.status, now)) } : null}

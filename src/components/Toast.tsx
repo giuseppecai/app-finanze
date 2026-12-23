@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { it } from '../i18n/it';
-import { IconCircleCheck } from './icons';
 
 type Props = {
   text: string;
@@ -11,7 +10,7 @@ type Props = {
   duration?: number;
 };
 
-/** Avviso in basso, viola notte, con "Annulla" (resta 6 secondi o fino alla prossima azione). */
+/** Avviso in basso, scuro, con "Annulla" (resta 6 secondi o fino alla prossima azione). */
 export function Toast({ text, onUndo, onDismiss, duration = 6000 }: Props) {
   useEffect(() => {
     const t = window.setTimeout(onDismiss, duration);
@@ -20,7 +19,7 @@ export function Toast({ text, onUndo, onDismiss, duration = 6000 }: Props) {
 
   return (
     <div className="toast" role="status">
-      <span className="toast__text"><IconCircleCheck className="toast__icon" />{text}</span>
+      <span className="toast__text">{text}</span>
       {onUndo ? <button type="button" className="toast__action" onClick={onUndo}>{it.loans.undo}</button> : null}
     </div>
   );

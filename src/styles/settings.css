@@ -169,7 +169,7 @@
 /* Barra di salvataggio: card bianca che galleggia sopra la tab bar, compare solo con modifiche */
 .save-bar {
   position: sticky;
-  bottom: calc(64px + max(var(--safe-bottom), 10px) + 8px);
+  bottom: var(--above-nav);
   z-index: 45;
   margin: 6px -12px 0;
   padding: 12px;

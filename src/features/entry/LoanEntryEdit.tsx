@@ -41,7 +41,7 @@ export function LoanEntryEdit({ tx, people }: { tx: Transaction; people: Person[
 
   return (
     <form className="entry" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <TopBar center={<span className="entry__type-static">{lent ? it.entry.types.loan : it.entry.debt}</span>} />
+      <TopBar cross center={<span className="entry__type-static">{lent ? it.entry.types.loan : it.entry.debt}</span>} />
       <div className="entry__amount-block">
         <p className="entry__hint">{formatDayHeading(tx.date)}</p>
         <p className="entry__amount">{formatEuro(tx.amount, { decimals: 'always' })}</p>

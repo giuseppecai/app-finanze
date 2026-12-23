@@ -137,7 +137,11 @@ export function useEnterFromTabs(ref: RefObject<HTMLElement | null>): void {
     if (!el || !enter.pending) return;
     enter.pending = false;
     el.classList.add('is-entering');
-    const done = () => el.classList.remove('is-entering');
+    const done = () => {
+      // finita la salita la schermata torna trasparente sul fondo sfumato: via la copia delle schede sotto
+      document.querySelectorAll('.route-ghost--under').forEach((g) => g.remove());
+      el.classList.remove('is-entering');
+    };
     el.addEventListener('animationend', done, { once: true });
     const safety = window.setTimeout(done, 400);
     return () => { window.clearTimeout(safety); el.removeEventListener('animationend', done); };

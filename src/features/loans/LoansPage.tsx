@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { useLoans, usePeople } from '../../app/data';
 import { IconChevronDown, IconPiggyBank } from '../../components/icons';
 import { Toast } from '../../components/Toast';
-import { TopBar } from '../../components/TopBar';
 import { PageHeader } from '../../components/PageHeader';
 import { InfoBox } from '../../components/InfoBox';
 import { db } from '../../db/database';
@@ -62,7 +61,6 @@ export function LoansPage() {
   return (
     <div className="flow">
       {/* Un solo modo per creare un prestito: ＋ → Prestito (nota in fondo) */}
-      <TopBar />
       <PageHeader full title={it.loans.title} chip={{ icon: <IconPiggyBank />, text: it.loans.backToSavings }} />
 
       <section className="hero">

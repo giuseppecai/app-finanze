@@ -1,0 +1,80 @@
+/* ==========================================================================
+   Grafica "Viva" (dicembre 2026) · design/redesign-viva/ISTRUZIONI.md
+   Base comune: intestazione che risponde, card, pulsanti, campi, pannello,
+   messaggio. Caricato per ultimo. Le regole di viola.css spariscono man mano
+   che le schermate passano alla nuova grafica.
+   ========================================================================== */
+
+/* ── Intestazione ─────────────────────────────────────────── */
+.hdr { padding: 12px 4px 14px; display: flex; flex-direction: column; gap: 10px; }
+.hdr--full { padding-top: 0; }
+.hdr__top { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 28px; font-size: 13px; }
+.hdr__muted { color: var(--text-muted); }
+.hdr h1.month, .hdr h1, .screen-title { font-size: var(--fs-title); font-weight: 700; letter-spacing: -0.04em; line-height: 1.04; text-wrap: pretty; }
+.hdr--full h1.month { font-size: var(--fs-title); }
+.hdr__accent { display: block; font-family: var(--font-corsivo); font-style: italic; font-weight: 400; font-size: var(--fs-corsivo); letter-spacing: -0.01em; color: var(--accent); }
+.hdr .month-meta { margin-top: 0; }
+.pay-chip, .period-chip { height: 28px; padding: 0 12px; background: var(--surface); box-shadow: none; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+/* ── Card ─────────────────────────────────────────────────── */
+.card, .est-list, .env-list, .committed, .goal-card, .insight, .stat-tile, .hero.hero--light { background: var(--card-vetro); }
+.sheet .est-list, .sheet .card { background: var(--surface); }
+/* le tre card scure: numero principale, previsioni, giorni e liste da spuntare */
+.hero, .card--viola { background: var(--card-viola); color: var(--text-on-ink); box-shadow: var(--shadow-viola); }
+.hero.hero--light { box-shadow: none; }
+.card--prugna { background: var(--card-prugna); color: var(--text-on-ink); box-shadow: var(--shadow-prugna); }
+.card--notte { background: var(--card-notte); color: var(--text-on-ink); box-shadow: var(--shadow-notte); }
+.card--viola, .card--prugna, .card--notte { border-radius: var(--r-hero); padding: 20px; }
+.card--viola :focus-visible, .card--prugna :focus-visible, .card--notte :focus-visible, .hero :focus-visible, .toast :focus-visible { outline-color: #fff; }
+/* misura di prima finché la schermata non ha la card con l'acqua */
+.hero-amount, .hero__amount--medium { font-size: 52px; }
+
+/* ── Pulsanti ─────────────────────────────────────────────── */
+.primary-button { min-height: 54px; }
+.primary-button:disabled { background: var(--disabled-bg); color: var(--disabled-text); }
+.pill-button, .insight__action, .outcome__button, .sheet-actions__button, .save-bar__discard, .save-bar__save { min-height: var(--touch); border-radius: 22px; }
+.pill-button { padding: 0 16px 0 12px; background: var(--surface); }
+.insight__action, .outcome__button--secondary, .sheet-actions__button:not(.sheet-actions__button--danger) { border: none; box-shadow: none; background: var(--accent-soft); color: var(--accent-text); }
+.insight__action--primary { background: var(--accent); color: #fff; }
+.primary-button--danger, .outcome__button--dark, .outcome__button--danger { background: var(--surface-toast); color: #fff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .primary-button:active:not(:disabled), .tabbar__add:active { transform: scale(.96); }
+}
+
+/* ── Interruttori: binario scuro, scelta bianca ───────────── */
+.segmented { min-height: 54px; padding: 4px; border-radius: 27px; background: var(--surface-toast); }
+.segmented__option { min-height: 46px; border-radius: 23px; color: #fff; font-size: 14px; font-weight: 600; }
+.segmented__option[aria-checked='true'] { background: var(--surface); color: var(--text); box-shadow: none; }
+.segmented__option:focus-visible { outline-color: var(--accent-vivo); outline-offset: -3px; }
+.mini-toggle { border-radius: 22px; }
+.mini-toggle__option { border-radius: 19px; }
+
+/* ── Campi ────────────────────────────────────────────────── */
+.text-input, .amount-field__box, .goal-month { border: 1.5px solid var(--text); border-radius: 24px; background: var(--surface); box-shadow: none; }
+.text-input { padding: 0 16px; }
+.amount-field__box { padding-left: 16px; padding-right: 16px; }
+.amount-field--large .amount-field__box { height: 60px; border-radius: 30px; }
+.text-input:focus, .amount-field__box:focus-within, .goal-month:focus { border-color: var(--accent-vivo); box-shadow: 0 0 0 1.5px var(--accent-vivo); outline: none; }
+.amount-field__box.is-invalid { border-color: var(--state-over-text); }
+.search-field .text-input { box-shadow: none; }
+.search-field .text-input:focus { box-shadow: 0 0 0 1.5px var(--accent-vivo); }
+.entry__note-row .text-input, .impulse-toggle { border-radius: 26px; }
+
+/* ── Pannello dal basso ───────────────────────────────────── */
+.sheet { background: var(--surface-sheet); }
+.sheet__grab::before { background: var(--line); }
+.sheet .icon-button, .sheet__head .icon-button { background: var(--accent-soft); color: var(--accent-text); }
+.sheet-foot { background: var(--surface-sheet); }
+.tile-edit__badge { box-shadow: 0 0 0 3px var(--surface-sheet); }
+.sheet .est-list--preview { background: var(--surface); }
+
+/* ── Messaggio con Annulla ────────────────────────────────── */
+.toast { width: calc(100% - 2 * var(--gutter)); min-height: 56px; padding: 6px 8px 6px 18px; gap: 10px; border-radius: 28px; font-size: 14px; line-height: 1.4; }
+.toast__action { min-height: var(--touch); padding: 0 12px; color: #fff; font-size: 14px; }
+
+/* ── Finché Movimenti non passa alla nuova grafica: niente fascia piatta sul fondo sfumato ── */
+.day-group__head { position: static; background: none; }
+.effect:not(.effect--over) { background: var(--surface); }
+button.text-link { border: none; background: none; padding: 0 4px; color: var(--accent-text); }
+.pocket-card button.text-link { padding: 0 12px; background: var(--accent-soft); }

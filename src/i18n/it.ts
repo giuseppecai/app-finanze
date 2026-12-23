@@ -9,7 +9,7 @@ export const it = {
   },
   weekdays: ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'],
   tabs: {
-    envelopes: 'Buste',
+    home: 'Home',
     movements: 'Movimenti',
     add: 'Aggiungi spesa',
     history: 'Storico',
@@ -18,6 +18,7 @@ export const it = {
   nav: {
     main: 'Navigazione principale',
     close: 'Chiudi',
+    back: 'Indietro',
   },
   demo: 'Demo · dati di prova',
   cards: { quotidiano: 'Quotidiano', extra: 'Extra' } satisfies Record<Card, string>,

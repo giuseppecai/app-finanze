@@ -1,3 +1,4 @@
-/* Inter (testo) e Space Grotesk (titoli e importi), SIL OFL 1.1, self-hosted: l'app funziona offline. */
+/* Inter (testo), Space Grotesk (titoli e importi) e Instrument Serif corsivo (seconda frase dei titoli), SIL OFL 1.1, self-hosted: l'app funziona offline. */
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./fonts/Inter-Variable-latin.woff2') format('woff2'); }
 @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 300 700; font-display: swap; src: url('./fonts/SpaceGrotesk-Variable-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url('./fonts/InstrumentSerif-Italic-latin.woff2') format('woff2'); }

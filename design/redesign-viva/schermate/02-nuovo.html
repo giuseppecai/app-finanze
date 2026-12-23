@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nuovo movimento</title>
+<style>
+@font-face{font-family:'Inter';src:url(../caratteri/inter.woff2);font-weight:100 900}
+@font-face{font-family:'Space Grotesk';src:url(../caratteri/space-grotesk.woff2);font-weight:300 700}
+@font-face{font-family:'Instrument Serif';src:url(../caratteri/instrument-serif-italic.woff2);font-style:italic}
+html{background:#D9D0EC}#app{width:390px;margin:0 auto}body{margin:0}
+a{color:#5B32D6}a:hover{color:#4424A8}
+.press{transition:transform .15s}.press:active{transform:scale(.96)}
+.lev{transition:height .6s cubic-bezier(.3,1.4,.5,1),width .6s cubic-bezier(.3,1.2,.5,1)}
+@media (prefers-reduced-motion:reduce){.press,.lev{transition:none}}
+</style></head><body>
+<div id="app"></div>
+<template id="modello">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: radial-gradient(420px 380px at 0% 0%, #CFE0FF 0%, rgba(207,224,255,0) 100%), radial-gradient(460px 460px at 100% 30%, #E3CCFF 0%, rgba(227,204,255,0) 100%), radial-gradient(520px 520px at 10% 85%, #FFD9E6 0%, rgba(255,217,230,0) 100%), #F1ECFC; font-family: Inter, system-ui, sans-serif; color: #1C1433; position: relative; overflow: hidden">
+<div style="padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 14px">
+
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><a href="01-home.html" aria-label="Chiudi" class="press" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; color: #1C1433; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
+<div style="display: flex; padding: 3px; border-radius: 25px; background: #1C1433"><sc-for list="{{types}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height: 44px; padding: 0 13px; border: 0; border-radius: 22px; background: {{t.bg}}; color: {{t.fg}}; font: 600 14px Inter, sans-serif; cursor: pointer">{{t.n}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0 2px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 68px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 80px; color: {{amtC}}">{{amt}}</span>
+<span role="status" style="min-height: 32px; box-sizing: border-box; border-radius: 16px; padding: 7px 14px; background: {{effBg}}; color: {{effC}}; font-size: 14px; font-weight: 600">{{eff}}</span>
+<sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" class="press" onClick="{{undo}}" style="height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #E6DDFF; color: #4A2BB8; font: 600 14px Inter, sans-serif; cursor: pointer; white-space: nowrap">Annulla e correggi</button></sc-if>
+</div>
+<sc-if value="{{hasSw}}" hint-placeholder-val="{{false}}"><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 23px; background: #E6DDFF"><sc-for list="{{sw}}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="height: 44px; border: 0; border-radius: 22px; background: {{o.bg}}; color: #1C1433; font: 600 14px Inter, sans-serif; cursor: pointer">{{o.n}}</button></sc-for></div></sc-if>
+<div style="display: grid; grid-template-columns: repeat({{cols}}, minmax(0, 1fr)); gap: 6px"><sc-for list="{{jars}}" as="j" hint-placeholder-count="6"><button type="button" class="press" onClick="{{j.pick}}" aria-pressed="{{j.on}}" style="padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: Inter, sans-serif; color: #1C1433; cursor: pointer"><span style="position: relative; display: block; width: 100%; height: 84px; box-sizing: border-box; border-radius: 18px; overflow: hidden; background: {{j.soft}}; border: 2.5px solid {{j.ring}}"><span class="lev" style="position: absolute; left: 0; right: 0; bottom: 0; height: {{j.h}}; background: {{j.c}}"></span><span style="position: absolute; left: 0; right: 0; top: 7px; text-align: center"><span style="display: inline-block; border-radius: 99px; padding: 3px 5px; background: #FFFFFF; font-size: 12px; font-weight: 700; color: {{j.fg}}; white-space: nowrap">{{j.sub}}</span></span></span><span style="font-size: 12px; font-weight: 600; white-space: nowrap">{{j.n}}</span></button></sc-for></div>
+<div style="display: flex; gap: 8px"><input value="{{note}}" onChange="{{setNote}}" aria-label="Nota" placeholder="{{noteP}}" style="box-sizing: border-box; height: 48px; border: 1.5px solid #1C1433; border-radius: 24px; background: #FFFFFF; padding: 0 16px; font: 500 16px Inter, sans-serif; color: #1C1433; outline-color: #7B4DFF; flex: 1; min-width: 0; border-color: #CDBFEF"><sc-if value="{{spesa}}" hint-placeholder-val="{{true}}"><button type="button" class="press" onClick="{{impT}}" aria-pressed="{{imp}}" style="height: 48px; padding: 0 14px; border: 0; border-radius: 24px; background: {{impBg}}; color: {{impC}}; font: 600 14px Inter, sans-serif; cursor: pointer">D’impulso</button></sc-if></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><sc-for list="{{keys}}" as="k" hint-placeholder-count="12"><button type="button" class="press" onClick="{{k.go}}" aria-label="{{k.l}}" style="height: 54px; border: 0; border-radius: 27px; background: transparent; color: #1C1433; font: 500 28px 'Space Grotesk', sans-serif; cursor: pointer">{{k.n}}</button></sc-for></div>
+<button type="button" class="press" onClick="{{save}}" style="height: 54px; border: 0; border-radius: 27px; background: #5B32D6; color: #FFFFFF; font: 600 16px Inter, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; height: 58px; border-radius: 29px; background: {{saveBg}}; color: {{saveC}}">{{saveT}}</button>
+</div>
+</div>
+</template>
+<script src="anteprima.js"></script>
+<script>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { a: '12,5', t: 0, sel: 0, side: 0, note: '', imp: false, done: '', prev: null, spent: [131, 89.5, 63, 62, 58, 45], pk: [1240, 180, 75], pe: [0, 40, 15] }; }
+renderVals() {
+  const s = this.state, B = this.buste(), v = this.num(s.a), sp = s.t === 0, ref = s.t === 1, loan = s.t === 2, pocket = ref && s.side === 1;
+  const P = [['Risparmi', '#5B32D6', '#E6DDFF'], ['Viaggi', '#A67BF0', '#F0E7FF'], ['Regali', '#C04BD8', '#F8E0FC']], Q = ['Elisa', 'Mamma', 'Marco'];
+  const list = loan ? Q.map((n, i) => { const x = s.pe[i] + (i === s.sel ? (s.side ? -v : v) : 0); return { n, sub: x ? this.f(x) : 'pari', h: Math.abs(x), c: '#7B4DFF', soft: '#E6DDFF' }; })
+    : pocket ? P.map((x, i) => { const y = s.pk[i] + (i === s.sel ? v : 0); return { n: x[0], sub: this.f(Math.round(y)), h: y / 14, c: x[1], soft: x[2] }; })
+    : B.map((b, i) => { const y = b[1] - s.spent[i] + (i === s.sel ? (ref ? v : -v) : 0); return { n: b[0], left: y, sub: this.f(Math.round(y)), h: y / b[1] * 100, c: b[3], soft: y < 0 ? '#FFD9C7' : b[4] }; });
+  const cur = list[s.sel], over = !loan && !pocket && cur.left < 0;
+  let eff = 'Scrivi un importo', verb = '';
+  if (s.done && !v) eff = s.done; else if (v) {
+    if (sp) { eff = over ? cur.n + ': sfori di ' + this.f(-cur.left) : cur.n + ': restano ' + this.f(cur.left); verb = 'Salva ' + this.f(v) + ' in ' + cur.n; }
+    else if (pocket) { eff = cur.n + ' sale a ' + this.f(s.pk[s.sel] + v); verb = 'Rimborso in ' + cur.n; }
+    else if (ref) { eff = cur.n + ': tornano a ' + this.f(cur.left); verb = 'Rimborso in ' + cur.n; }
+    else { const x = s.pe[s.sel] + (s.side ? -v : v); eff = x > 0 ? cur.n + ' ti deve ' + this.f(x) : (x < 0 ? 'Devi ' + this.f(-x) + ' a ' + cur.n : 'Siete pari'); verb = s.side ? 'Ricevi ' + this.f(v) + ' da ' + cur.n : 'Presta ' + this.f(v) + ' a ' + cur.n; }
+  }
+  const press = (k) => { let a = s.a; if (k === '⌫') a = a.length > 1 ? a.slice(0, -1) : '0'; else if (k === ',') { if (a.indexOf(',') < 0) a += ','; } else { const i = a.indexOf(','); if (i >= 0 && a.length - i > 2) return; if (i < 0 && a.length > 3) return; a = a === '0' ? k : a + k; } this.setState({ a, done: '' }); };
+  return {
+    types: ['Spesa', 'Rimborso', 'Prestito'].map((n, i) => ({ n, on: i === s.t, bg: i === s.t ? '#FFFFFF' : 'transparent', fg: i === s.t ? '#1C1433' : '#FFFFFF', pick: () => this.setState({ t: i, sel: 0, side: 0, done: '' }) })),
+    amt: (ref ? '+' : '') + '€ ' + s.a, amtC: v ? '#1C1433' : '#6F6888', eff, effBg: over ? '#FFD9C7' : (s.done && !v ? '#C9F26B' : '#FFFFFF'), effC: over ? '#8A2C06' : '#1C1433',
+    canUndo: !!s.done && !v && !!s.prev, undo: () => this.setState(Object.assign({ done: '', prev: null }, s.prev || {})),
+    hasSw: ref || loan, sw: (loan ? ['Presto io', 'Mi presta'] : ['In una busta', 'In una Pocket']).map((n, i) => ({ n, on: i === s.side, bg: i === s.side ? '#FFFFFF' : 'transparent', pick: () => this.setState({ side: i, sel: 0 }) })),
+    cols: list.length, jars: list.map((x, i) => ({ n: x.n, sub: x.sub, c: x.c, soft: x.soft, fg: x.left < 0 ? '#A3360B' : '#1C1433', h: Math.max(0, Math.min(100, x.h)) + '%', on: i === s.sel, ring: i === s.sel ? '#1C1433' : 'rgba(28,20,51,0)', pick: () => this.setState({ sel: i }) })),
+    note: s.note, setNote: (e) => this.setState({ note: e.target.value }), noteP: loan ? 'Motivo, es. Homescapes' : (ref ? 'Nota, es. reso Zalando' : 'Aggiungi una nota'),
+    spesa: sp, imp: s.imp, impT: () => this.setState({ imp: !s.imp }), impBg: s.imp ? '#1C1433' : '#FFFFFF', impC: s.imp ? '#FFFFFF' : '#1C1433',
+    keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'].map((n) => ({ n, l: n === '⌫' ? 'Cancella' : (n === ',' ? 'virgola' : n), go: () => press(n) })),
+    saveT: v ? verb : 'Scrivi un importo', saveBg: v ? '#5B32D6' : '#DCD0F5', saveC: v ? '#FFFFFF' : '#4B4365',
+    save: () => { if (!v) return; const o = { prev: { spent: s.spent, pk: s.pk, pe: s.pe, a: s.a, note: s.note, imp: s.imp }, a: '0', note: '', imp: false, done: 'Salvato: ' + this.f(v) + (sp ? ' in ' : (loan ? ' con ' : ' tornati in ')) + cur.n };
+      if (loan) { o.pe = s.pe.slice(); o.pe[s.sel] += s.side ? -v : v; } else if (pocket) { o.pk = s.pk.slice(); o.pk[s.sel] += v; } else { o.spent = s.spent.slice(); o.spent[s.sel] += ref ? -v : v; } this.setState(o); }
+  };
+}
+f(n, sign) { const x = Math.round(Math.abs(n) * 100) / 100, s = (x % 1 ? x.toFixed(2) : String(x)).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return (n < -0.004 ? '−' : (sign && n > 0 ? '+' : '')) + '€ ' + s; }
+num(t) { const x = parseFloat(String(t).replace(/\./g, '').replace(',', '.')); return isNaN(x) ? 0 : Math.max(0, x); }
+buste() { return [['Vita', 200, 131, '#7B4DFF', '#E6DDFF'], ['Rate', 110, 89.5, '#6A6284', '#E4E1EC'], ['Casa', 120, 63, '#3F6FE0', '#DFE8FC'], ['Trasporti', 100, 62, '#12A594', '#D9F1EE'], ['Spesa', 50, 58, '#E0457F', '#FBE0EA'], ['Shopping', 120, 45, '#E39A12', '#FBEBCB']]; }
+
+}
+avvia(Component);
+</script>
+</body></html>

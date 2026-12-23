@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { it } from '../i18n/it';
 import { IconClose } from './icons';
 import { reducedMotion } from './motion';
@@ -28,6 +28,8 @@ type Drag = { id: number; startY: number; lastY: number; lastT: number; velocity
  */
 export function BottomSheet({ open, onClose, title, subtitle, lead, tall = false, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  // un pannello può aprirne un altro: ogni titolo ha il suo id
+  const titleId = useId();
   const [closing, setClosing] = useState(false);
   // Contenuto dell'ultimo momento da aperto: chi usa il pannello spesso smette di renderizzarlo appena chiude.
   const last = useRef({ title, subtitle, lead, children });
@@ -121,7 +123,7 @@ export function BottomSheet({ open, onClose, title, subtitle, lead, tall = false
     <dialog
       ref={ref}
       className={className}
-      aria-labelledby="sheet-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         // Esc: invece di sparire di colpo, scende come con la X
         if (e.target !== e.currentTarget) return;
@@ -151,7 +153,7 @@ export function BottomSheet({ open, onClose, title, subtitle, lead, tall = false
           <div className={shown.lead ? 'sheet__head sheet__head--lead' : 'sheet__head'}>
             {shown.lead}
             <div className="sheet__titles">
-              <h2 id="sheet-title" className="sheet__title">{shown.title}</h2>
+              <h2 id={titleId} className="sheet__title">{shown.title}</h2>
               {shown.subtitle ? <p className="sheet__subtitle">{shown.subtitle}</p> : null}
             </div>
             <button type="button" className="icon-button" aria-label={it.nav.close} onClick={onClose}>

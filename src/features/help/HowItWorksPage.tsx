@@ -1,12 +1,10 @@
 import { PageHeader } from '../../components/PageHeader';
-import { TopBar } from '../../components/TopBar';
 import { it } from '../../i18n/it';
 
 /** Come funziona: il metodo in 5 righe e il glossario dei nomi (02-regole-e-calcoli.md § Nomi). */
 export function HowItWorksPage() {
   return (
     <div className="flow">
-      <TopBar />
       <PageHeader full title={it.insights.howTitle} />
       <ol className="card how-steps">
         {it.insights.howSteps.map((step, i) => (

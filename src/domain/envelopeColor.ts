@@ -24,11 +24,11 @@ export function isEnvelopeColor(x: unknown): x is EnvelopeColor {
   return typeof x === 'string' && IDS.has(x);
 }
 
-/** Colori predefiniti per nome (Vita Viola, Rate Lilla, Casa Blu, Trasporti Verde acqua, Spesa Rosa, Shopping Ocra). */
+/** Colori predefiniti per nome (Vita Viola, Rate Grafite, Casa Blu, Trasporti Verde acqua, Spesa Rosa, Shopping Ocra). */
 export function defaultColorByName(name: string): EnvelopeColor | null {
   const n = name.toLowerCase();
   if (/\bvita\b/.test(n)) return 'viola';
-  if (/\brate\b|abbonament/.test(n)) return 'lilla';
+  if (/\brate\b|abbonament/.test(n)) return 'grafite';
   if (/\bcasa\b/.test(n)) return 'blu';
   if (/trasport/.test(n)) return 'verde-acqua';
   if (/\bspesa\b/.test(n)) return 'rosa';
@@ -52,7 +52,10 @@ export function envelopeColors(envelopes: readonly Colorable[]): Map<string, Env
   for (const e of sorted) {
     if (out.has(e.id)) continue;
     const d = defaultColorByName(e.name);
-    if (d && !used.has(d)) { out.set(e.id, d); used.add(d); }
+    if (!d || used.has(d)) continue;
+    out.set(e.id, d); used.add(d);
+    // Rate prima era Lilla: il suo posto resta occupato, così le altre buste non cambiano colore.
+    if (d === 'grafite') used.add('lilla');
   }
   for (const e of sorted) {
     if (out.has(e.id)) continue;

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Movimenti</title>
+<style>
+@font-face{font-family:'Inter';src:url(../caratteri/inter.woff2);font-weight:100 900}
+@font-face{font-family:'Space Grotesk';src:url(../caratteri/space-grotesk.woff2);font-weight:300 700}
+@font-face{font-family:'Instrument Serif';src:url(../caratteri/instrument-serif-italic.woff2);font-style:italic}
+html{background:#D9D0EC}#app{width:390px;margin:0 auto}body{margin:0}
+a{color:#5B32D6}a:hover{color:#4424A8}
+.press{transition:transform .15s}.press:active{transform:scale(.96)}
+.lev{transition:height .6s cubic-bezier(.3,1.4,.5,1),width .6s cubic-bezier(.3,1.2,.5,1)}
+@media (prefers-reduced-motion:reduce){.press,.lev{transition:none}}
+</style></head><body>
+<div id="app"></div>
+<template id="modello">
+<div style="width: 390px; height: 2800px; box-sizing: border-box; background: radial-gradient(420px 380px at 0% 0%, #CFE0FF 0%, rgba(207,224,255,0) 100%), radial-gradient(460px 460px at 100% 30%, #E3CCFF 0%, rgba(227,204,255,0) 100%), radial-gradient(520px 520px at 10% 85%, #FFD9E6 0%, rgba(255,217,230,0) 100%), #F1ECFC; font-family: Inter, system-ui, sans-serif; color: #1C1433; position: relative; overflow: hidden">
+<div style="padding: 24px 20px 120px; display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 0 4px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px"><span style="color: #4B4365">27 ott, 26 nov</span><span style="background: #FFFFFF; border-radius: 99px; padding: 6px 12px; font-weight: 600">Giorno 24 di 31</span></div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.04">Hai speso {{tot}}.<br><span style="font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 36px; letter-spacing: -0.01em; color: #5B32D6">{{ital}}</span></h1>
+</div>
+
+<input value="{{q}}" onChange="{{setQ}}" aria-label="Cerca un movimento" placeholder="Cerca, es. cinema" style="box-sizing: border-box; height: 48px; border: 1.5px solid #1C1433; border-radius: 24px; background: #FFFFFF; padding: 0 16px; font: 500 16px Inter, sans-serif; color: #1C1433; outline-color: #7B4DFF; height: 52px; border-radius: 26px">
+<section style="border-radius: 32px; padding: 20px 16px; background: radial-gradient(280px 240px at 90% 0%, #4A46D8 0%, rgba(74,70,216,0) 100%), linear-gradient(165deg, #171038 0%, #2C1F78 100%); color: #FFFFFF; box-shadow: 0 18px 36px rgba(30,20,90,.24); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px"><span style="font-size: 15px; font-weight: 600">{{calT}}</span><sc-if value="{{hasDay}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{clearDay}}" style="height: 44px; margin: -10px 0; border: 0; background: transparent; color: #FFFFFF; text-decoration: underline; font: 600 14px Inter, sans-serif; cursor: pointer">Togli il filtro</button></sc-if></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; text-align: center; font-size: 12px; color: #CFC8F2"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px"><sc-for list="{{cells}}" as="c" hint-placeholder-count="35"><button type="button" class="press" onClick="{{c.pick}}" disabled="{{c.off}}" aria-label="{{c.l}}" style="height: 42px; padding: 0; border: 2px solid {{c.ring}}; border-radius: 14px; background: {{c.bg}}; color: {{c.fg}}; font: 600 14px 'Space Grotesk', sans-serif; cursor: pointer">{{c.n}}</button></sc-for></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px"><span style="font-size: 13px; color: #CFC8F2">Più è acceso, più hai speso</span><button type="button" class="press" onClick="{{more}}" aria-expanded="{{full}}" style="height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: rgba(255,255,255,.16); color: #FFFFFF; font: 600 14px Inter, sans-serif; cursor: pointer">{{moreT}}</button></div>
+</section>
+<div style="display: flex; height: 20px; gap: 3px"><sc-for list="{{seg}}" as="g" hint-placeholder-count="6"><span class="lev" style="width: {{g.w}}; border-radius: 10px; background: {{g.c}}; opacity: {{g.o}}"></span></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="6"><button type="button" class="press" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 54px; border: 0; border-radius: 20px; background: {{c.bg}}; color: {{c.fg}}; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 0 12px; font-family: Inter, sans-serif; cursor: pointer"><span style="font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px"><span style="width: 9px; height: 9px; border-radius: 5px; background: {{c.c}}"></span>{{c.n}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 14px">{{c.v}}</span></button></sc-for></div>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><div style="border-radius: 32px; padding: 20px 16px; background: rgba(255,255,255,.82); display: flex; flex-direction: column; gap: 12px; font-size: 15px">Nessun movimento con questi filtri.</div></sc-if>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="8"><section style="border-radius: 26px; padding: 14px 16px 6px; background: rgba(255,255,255,.82)"><div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 6px"><span style="font-size: 13px; font-weight: 600; color: #4B4365">{{d.l}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; color: #4B4365">{{d.t}}</span></div><sc-for list="{{d.items}}" as="i" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 12px; min-height: 58px"><span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 14px; background: {{i.soft}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 16px; color: #1C1433">{{i.l}}</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{i.n}}</span><span style="font-size: 13px; color: #4B4365">{{i.s}}</span></span><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 16px; color: {{i.fg}}">{{i.a}}</span></div></sc-for></section></sc-for>
+</div>
+<nav aria-label="Schermate" style="position: absolute; left: 20px; right: 20px; bottom: 20px; height: 68px; border-radius: 34px; background: #1C1433; box-shadow: 0 12px 28px rgba(28,20,51,.35); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 6px; box-sizing: border-box">
+<a href="01-home.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: transparent; color: #D8CFF0; font-size: 12px; font-weight: 500; text-decoration: none">Home</a>
+<a href="03-movimenti.html" aria-current="page" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: rgba(255,255,255,.18); color: #FFFFFF; font-size: 12px; font-weight: 600; text-decoration: none">Movimenti</a>
+<a href="02-nuovo.html" aria-label="Nuovo movimento" class="press" style="justify-self: center; width: 52px; height: 52px; border-radius: 26px; background: #7B4DFF; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M12 5v14"></path></svg></a>
+<a href="04-storico.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: transparent; color: #D8CFF0; font-size: 12px; font-weight: 500; text-decoration: none">Storico</a>
+<a href="09-imposta.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: transparent; color: #D8CFF0; font-size: 12px; font-weight: 500; text-decoration: none">Imposta</a>
+</nav>
+</div>
+</template>
+<script src="anteprima.js"></script>
+<script>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { f: null, day: null, q: '', full: false }; }
+
+giorni() { return [[23, 'Oggi, giovedì 19', [['Pranzo con colleghi', 'Quotidiano', 22, 'Vita', ''], ['Conad', 'Quotidiano', 24, 'Spesa', '']]], [22, 'Ieri, mercoledì 18', [['Aperitivo', 'Quotidiano', 24, 'Vita', 'imp']]], [21, 'Martedì 17', [['Interessi conto risparmio', 'Entrata', 1.12, 'in', '']]], [20, 'Lunedì 16', [['Cinema', 'Quotidiano', 18, 'Vita', '']]], [19, 'Domenica 15', [['Treno Roma Capaccio', 'Quotidiano', 46, 'Trasporti', ''], ['Prime', 'Extra', 5, 'Rate', 'auto']]], [18, 'Sabato 14', [['Zalando', 'Quotidiano', 45, 'Shopping', 'imp']]], [16, 'Giovedì 12', [['Cena fuori', 'Quotidiano', 42, 'Vita', 'imp'], ['Biglietto concerto', 'Prestato a Marco', 15, 'prestito', ''], ['Disney+', 'Extra', 6, 'Rate', 'auto']]], [14, 'Martedì 10', [['Lampadine e prese', 'Extra', 38, 'Casa', '']]], [12, 'Domenica 8', [['Carrefour', 'Quotidiano', 34, 'Spesa', '']]], [10, 'Venerdì 6', [['Detersivi e casa', 'Quotidiano', 25, 'Casa', '']]], [9, 'Giovedì 5', [['Caffè della settimana', 'Quotidiano', 25, 'Vita', ''], ['Spotify', 'Extra', 8.5, 'Rate', 'auto']]], [7, 'Martedì 3', [['ATAC', 'Quotidiano', 16, 'Trasporti', '']]], [5, 'Domenica 1', [['Rata iPhone', 'Extra', 70, 'Rate', 'auto']]], [0, 'Martedì 27 ottobre', [['Monete Homescapes', 'Prestato a Mamma', 20, 'prestito', '']]]]; }
+
+renderVals() {
+  const s = this.state, B = this.buste(), D = this.giorni(), C = {}; B.forEach((b) => { C[b[0]] = b; });
+  const ok = (i) => (!s.f || i[3] === s.f) && (!s.q || i[0].toLowerCase().indexOf(s.q.toLowerCase().trim()) >= 0);
+  const per = {}; D.forEach((d) => { per[d[0]] = d[2].filter((i) => C[i[3]] && ok(i)).reduce((a, i) => a + i[2], 0); });
+  const mx = Math.max.apply(null, Object.keys(per).map((k) => per[k]).concat([1])), R = ['rgba(255,255,255,.1)', '#4B3A9E', '#7250E8', '#B79CFF', '#FF9CC0'];
+  const cells = []; for (let i = -1; i < 34; i++) { const inn = i >= 0 && i < 31, fut = i > 23, v = per[i] || 0, l = v ? Math.min(4, 1 + Math.floor(v / mx * 3.999)) : 0, n = new Date(2026, 9, 27 + i).getDate();
+    cells.push({ n: inn ? String(n) : '', off: !inn || fut, l: inn ? n + ', ' + this.f(v) : 'vuoto', bg: inn && !fut ? R[l] : 'transparent', fg: fut ? '#A89FD8' : (l > 2 ? '#1C1433' : '#FFFFFF'), ring: s.day === i ? '#FFFFFF' : (i === 23 ? '#CFC8F2' : 'transparent'), pick: () => this.setState({ day: s.day === i ? null : i }) }); }
+  const vis = D.filter((d) => s.day === null || d[0] === s.day).map((d) => ({ l: d[1], items: d[2].filter(ok) })).filter((d) => d.items.length);
+  const tot = vis.reduce((a, d) => a + d.items.filter((i) => C[i[3]]).reduce((x, i) => x + i[2], 0), 0), b = C[s.f];
+  return {
+    tot: this.f(tot), ital: s.day !== null ? 'In un giorno solo.' : (b ? (b[1] < b[2] ? 'Oltre di ' + this.f(b[2] - b[1]) + '.' : 'Restano ' + this.f(b[1] - b[2]) + '.') : (s.q ? 'Con la tua ricerca.' : 'Soprattutto in uscite.')),
+    q: s.q, setQ: (e) => this.setState({ q: e.target.value }), full: s.full, more: () => this.setState({ full: !s.full }), moreT: s.full ? 'Riduci' : 'Tutto il mese', calT: s.f || (s.full ? 'Il tuo mese' : (s.day !== null && s.day < 20 ? 'Quella settimana' : 'Questa settimana')), hasDay: s.day !== null, clearDay: () => this.setState({ day: null }), cells: s.full ? cells : cells.slice(Math.floor(((s.day === null ? 23 : s.day) + 1) / 7) * 7).slice(0, 7),
+    seg: B.map((x) => ({ w: x[2] / 448.5 * 100 + '%', c: x[3], o: !s.f || s.f === x[0] ? 1 : 0.25 })),
+    chips: B.map((x) => { const on = s.f === x[0]; return { n: x[0], v: this.f(x[2]), c: x[3], on, bg: on ? '#1C1433' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C1433', pick: () => this.setState({ f: on ? null : x[0], day: null }) }; }),
+    empty: !vis.length,
+    days: vis.map((d) => ({ l: d.l, t: (() => { const t = d.items.filter((i) => C[i[3]]).reduce((a, i) => a + i[2], 0); return t ? this.f(t) : ''; })(), items: d.items.map((i) => ({ n: i[0], l: i[0][0], soft: C[i[3]] ? C[i[3]][4] : (i[3] === 'in' ? '#E2F8B4' : '#E9E5F5'), s: (C[i[3]] ? i[3] : i[1]) + (i[4] === 'imp' ? ', d’impulso' : (i[4] === 'auto' ? ', automatico' : '')), a: (i[3] === 'in' ? '+' : '') + this.f(i[2]), fg: i[3] === 'in' ? '#1C6B45' : '#1C1433' })) }))
+  };
+}
+f(n, sign) { const x = Math.round(Math.abs(n) * 100) / 100, s = (x % 1 ? x.toFixed(2) : String(x)).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return (n < -0.004 ? '−' : (sign && n > 0 ? '+' : '')) + '€ ' + s; }
+num(t) { const x = parseFloat(String(t).replace(/\./g, '').replace(',', '.')); return isNaN(x) ? 0 : Math.max(0, x); }
+buste() { return [['Vita', 200, 131, '#7B4DFF', '#E6DDFF'], ['Rate', 110, 89.5, '#6A6284', '#E4E1EC'], ['Casa', 120, 63, '#3F6FE0', '#DFE8FC'], ['Trasporti', 100, 62, '#12A594', '#D9F1EE'], ['Spesa', 50, 58, '#E0457F', '#FBE0EA'], ['Shopping', 120, 45, '#E39A12', '#FBEBCB']]; }
+
+}
+avvia(Component);
+</script>
+</body></html>
